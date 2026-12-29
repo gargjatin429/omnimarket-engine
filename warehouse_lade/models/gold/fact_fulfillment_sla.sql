@@ -1,0 +1,41 @@
+MODEL (
+  name gold.fact_fulfillment_sla,
+  kind FULL,
+  grain (scenario, city_code, order_id),
+  description 'Order-leg grain Gold fact (10.65M rows) with exact 08:00-20:00 daily business-hour dwell, explicit off-hours tracking, and LaDe-P SLA decomposition.'
+);
+
+SELECT
+    order_id,
+    scenario,
+    city_code,
+    region_id,
+    courier_id,
+    aoi_id,
+    aoi_type,
+    ds,
+    accept_ts,
+    finish_ts,
+    accept_hour,
+    h3_res7,
+    h3_res8,
+    h3_res9,
+    accept_to_stop_km,
+    finish_to_stop_km,
+    raw_elapsed_sec,
+    active_dwell_sec,
+    off_hours_elapsed_sec,
+    is_off_hours_only,
+    effective_dwell_min,
+    raw_elapsed_min,
+    sensitivity_weekday_nonholiday_dwell_sec,
+    is_weekend_2022,
+    is_china_holiday_2022,
+    has_benign_gps_skew,
+    is_overnight_span,
+    early_pickup_flag,
+    is_late_sla_breach,
+    sla_status,
+    sla_margin_sec,
+    accept_gps_skew_sec
+FROM silver.int_lade_business_dwell;

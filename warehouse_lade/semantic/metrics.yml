@@ -1,0 +1,48 @@
+version: 1
+pillar: "Pillar 2 — Cainiao-AI/LaDe Last-Mile Fulfillment"
+reference_year_assumption: 2022
+operating_hours_primary: "08:00-20:00 daily (7-day courier schedule)"
+
+metrics:
+  - name: effective_dwell_min
+    model: gold.fact_fulfillment_sla
+    expression: "AVG(effective_dwell_min)"
+    epistemic_tag: "[Empirical Fact]"
+    description: >
+      Mean effective operating dwell minutes under the 08:00-20:00 daily clock; orders
+      accepted and finished entirely outside 08:00-20:00 retain their explicit off-hours
+      elapsed minutes rather than being clamped to zero.
+
+  - name: raw_elapsed_min
+    model: gold.fact_fulfillment_sla
+    expression: "AVG(raw_elapsed_min)"
+    epistemic_tag: "[Empirical Fact]"
+    description: "Naive wall-clock elapsed minutes (finish_ts - accept_ts) including overnight sleep hours."
+
+  - name: pickup_late_sla_breach_rate
+    model: gold.fact_fulfillment_sla
+    filter: "scenario = 'pickup'"
+    expression: "SUM(CASE WHEN is_late_sla_breach THEN 1 ELSE 0 END) * 1.0 / COUNT(*)"
+    epistemic_tag: "[Empirical Fact]"
+    description: "True late pickup SLA breach rate (finish_ts > time_window_end_ts); early pickups excluded."
+
+  - name: pickup_early_rate
+    model: gold.fact_fulfillment_sla
+    filter: "scenario = 'pickup'"
+    expression: "SUM(CASE WHEN early_pickup_flag THEN 1 ELSE 0 END) * 1.0 / COUNT(*)"
+    epistemic_tag: "[Empirical Fact]"
+    description: "Share of LaDe-P pickups completed prior to promised time_window_start_ts."
+
+  - name: h3_hourly_arrival_rate
+    model: gold.fact_h3_hourly_ops
+    expression: "AVG(order_count)"
+    epistemic_tag: "[Empirical Fact]"
+    description: "Mean hourly package arrivals per active H3 Res-7 hexagon for Erlang-X staffing calibration."
+
+  - name: trajectory_stationary_dwell_share
+    model: gold.fact_trajectory_kinematics_summary
+    expression: "stationary_sec * 1.0 / valid_interval_sec"
+    epistemic_tag: "[Empirical Fact]"
+    description: >
+      Independent 51.12M-ping courier kinematics benchmark (Mar-Apr, planar meters, zero join
+      to May-Oct orders): share of active shift time spent stationary (< 0.5 m/s).

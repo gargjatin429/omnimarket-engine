@@ -1,0 +1,38 @@
+- name: bronze.lade_events
+  columns:
+    order_id: BIGINT
+    scenario: VARCHAR
+    city_code: VARCHAR
+    region_id: BIGINT
+    courier_id: BIGINT
+    aoi_id: BIGINT
+    aoi_type: BIGINT
+    ds: VARCHAR
+    accept_ts: TIMESTAMP
+    finish_ts: TIMESTAMP
+    accept_gps_ts: TIMESTAMP
+    time_window_start_ts: TIMESTAMP
+    time_window_end_ts: TIMESTAMP
+    raw_elapsed_sec: BIGINT
+    has_benign_gps_skew: BOOLEAN
+    is_overnight_span: BOOLEAN
+    early_pickup_flag: BOOLEAN
+    is_late_sla_breach: BOOLEAN
+    has_missing_accept_gps: BOOLEAN
+    has_missing_finish_gps: BOOLEAN
+    h3_res7: VARCHAR
+    h3_res8: VARCHAR
+    h3_res9: VARCHAR
+    hilbert_idx: UBIGINT
+    accept_to_stop_km: DOUBLE
+    finish_to_stop_km: DOUBLE
+
+- name: bronze.lade_roads_h3
+  columns:
+    h3_res8: VARCHAR
+    city_code: VARCHAR
+    road_segment_count: BIGINT
+    major_road_segments: BIGINT
+    service_road_segments: BIGINT
+    bridge_tunnel_segments: BIGINT
+    oneway_segments: BIGINT
