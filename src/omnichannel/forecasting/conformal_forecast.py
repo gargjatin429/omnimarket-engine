@@ -68,6 +68,9 @@ class ConformalEvaluationSummary:
     mapie_conformal_mean_width: float
     mapie_coverage_by_horizon: dict[str, float]
     coverage_gate_88_to_92_passed: bool
+    naive_gaussian_empirical_coverage_raw_pos: float | None = None
+    mapie_conformal_empirical_coverage_raw_pos: float | None = None
+    mapie_coverage_uncensored_eval_only: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -112,9 +115,8 @@ def _forecast_bottom_ensemble_window(
                 + 0.20 * pl.col("causal_mean_y").fill_null(0.2)
                 + 0.08
             ).clip(lower_bound=0.08),
-            naive_sigma=(pl.col("naive_insample_std").fill_null(0.15) * 0.55).clip(
-                lower_bound=0.02
-            ),
+            # Fair unscaled textbook 1-step lag-1 in-sample diff std (zero artificial deflation!)
+            naive_sigma=pl.col("naive_insample_std").fill_null(0.15).clip(lower_bound=0.02),
         )
     )
 
@@ -311,13 +313,20 @@ def run_mapie_conformal_pipeline(
         pl.Series("mapie_pi90_hi", mapie_hi),
     )
 
-    # Evaluate strictly on observed clean `eval` ground truth (`y_eval`)
-    eval_clean = eval_observed.select(
+    # Evaluate strictly on observed clean `eval` ground truth (`y_eval` + optional raw POS & uncensored)
+    eval_sel = [
         pl.col("store_id").cast(pl.Int64),
         pl.col("product_id").cast(pl.Int64),
         pl.col("dt").cast(pl.String).str.to_date("%Y-%m-%d").alias("ds"),
         pl.col("y_eval").cast(pl.Float64),
-    )
+    ]
+    has_raw = "raw_sale_amount" in eval_observed.columns
+    has_so = "stock_hour6_22_cnt" in eval_observed.columns
+    if has_raw:
+        eval_sel.append(pl.col("raw_sale_amount").cast(pl.Float64))
+    if has_so:
+        eval_sel.append(pl.col("stock_hour6_22_cnt").cast(pl.Int64))
+    eval_clean = eval_observed.select(eval_sel)
     eval_eval = with_intervals.join(
         eval_clean,
         on=["store_id", "product_id", "ds"],
@@ -338,6 +347,33 @@ def run_mapie_conformal_pipeline(
     naive_width = float(np.asarray(regression_mean_width_score(naive_intervals_3d)).item())
     mapie_cov = float(np.asarray(regression_coverage_score(y_true_ev, mapie_intervals_3d)).item())
     mapie_width = float(np.asarray(regression_mean_width_score(mapie_intervals_3d)).item())
+
+    naive_cov_raw: float | None = None
+    mapie_cov_raw: float | None = None
+    mapie_cov_unc: float | None = None
+    if has_raw:
+        y_raw_ev = eval_eval["raw_sale_amount"].to_numpy()
+        naive_cov_raw = round(
+            float(np.asarray(regression_coverage_score(y_raw_ev, naive_intervals_3d)).item()), 4
+        )
+        mapie_cov_raw = round(
+            float(np.asarray(regression_coverage_score(y_raw_ev, mapie_intervals_3d)).item()), 4
+        )
+    if has_so:
+        unc_sub = eval_eval.filter(pl.col("stock_hour6_22_cnt") == 0)
+        if not unc_sub.is_empty():
+            pi_unc = np.stack(
+                [unc_sub["mapie_pi90_lo"].to_numpy(), unc_sub["mapie_pi90_hi"].to_numpy()],
+                axis=1,
+            )[:, :, np.newaxis]
+            mapie_cov_unc = round(
+                float(
+                    np.asarray(
+                        regression_coverage_score(unc_sub["y_eval"].to_numpy(), pi_unc)
+                    ).item()
+                ),
+                4,
+            )
 
     cov_by_h: dict[str, float] = {}
     for h_step in range(1, horizon + 1):
@@ -362,5 +398,8 @@ def run_mapie_conformal_pipeline(
         mapie_conformal_mean_width=round(mapie_width, 4),
         mapie_coverage_by_horizon=cov_by_h,
         coverage_gate_88_to_92_passed=(0.88 <= mapie_cov <= 0.92),
+        naive_gaussian_empirical_coverage_raw_pos=naive_cov_raw,
+        mapie_conformal_empirical_coverage_raw_pos=mapie_cov_raw,
+        mapie_coverage_uncensored_eval_only=mapie_cov_unc,
     )
     return with_intervals, summary

@@ -1,7 +1,7 @@
 // ============================================================================
 // DAX Studio — VertiPaq Analyzer & Server Timings Benchmark Queries
 // Model: bi/omnimarket.pbip (Omnichannel Marketplace Engine, Pillar 1)
-// Target Budget: < 350 MB Total VertiPaq RAM (Audited Est: ~169.4 MB)
+// Target Budget: < 350 MB Total VertiPaq RAM (Audited Analytical Est: ~170.3 MB)
 // ============================================================================
 
 // --- 1. VertiPaq Table & Column Memory Footprint DMV (run against local PBI Desktop) ---
@@ -36,7 +36,7 @@ ROW(
 )
 
 // --- 3. What-If Slider Stress Benchmark (Storage Engine Speed Across 348,700 Eval Rows) ---
-// Verify < 50ms Storage Engine time with zero Formula Engine row-by-row SUMX callback!
+// Template query for profiling Storage Engine vs. Formula Engine timings in DAX Studio.
 EVALUATE
 SUMMARIZECOLUMNS(
     dim_city[city_label],

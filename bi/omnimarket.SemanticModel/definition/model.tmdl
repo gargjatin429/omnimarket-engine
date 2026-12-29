@@ -35,7 +35,6 @@ ref table Param_SpoilageSalvagePct
 ref table Param_FixedDropCost
 ref table Param_GoodwillPenalty
 ref table CG_TimeIntelligence
-ref table CG_DemandRegime
 ref table FP_ExecutiveKPI
 
 ref role Regional_City_Manager

@@ -70,7 +70,7 @@ def test_4d_rvine_copula_rank_correlation_and_tail_dependence() -> None:
 
 def test_layer1_scm_doubleml_95ci_recovery_censoring_attenuation_and_placebo() -> None:
     """Prove DoubleML recovers true ATE* in 95% CI, beats Naive OLS, detects censoring attenuation & passes placebo."""
-    sim_df, sim_summary = generate_calibrated_scm_dataset(n_samples=8_000, seed=42)
+    sim_df, sim_summary = generate_calibrated_scm_dataset(n_samples=10_000, seed=42)
     x = (
         sim_df.select(
             [
@@ -102,7 +102,7 @@ def test_layer1_scm_doubleml_95ci_recovery_censoring_attenuation_and_placebo() -
         n_folds=3,
         n_estimators=60,
         min_child_samples=40,
-        n_jobs=2,
+        n_jobs=1,
         seed=42,
     )
     dml_censored = fit_doubleml_plr_elasticity(
@@ -114,7 +114,7 @@ def test_layer1_scm_doubleml_95ci_recovery_censoring_attenuation_and_placebo() -
         n_folds=3,
         n_estimators=60,
         min_child_samples=40,
-        n_jobs=2,
+        n_jobs=1,
         seed=42,
     )
     placebo = run_placebo_permutation_test(
@@ -125,7 +125,7 @@ def test_layer1_scm_doubleml_95ci_recovery_censoring_attenuation_and_placebo() -
         n_folds=3,
         n_estimators=50,
         min_child_samples=40,
-        n_jobs=2,
+        n_jobs=1,
         seed=77,
     )
 
@@ -215,5 +215,9 @@ def test_toy_ascm_cupac_recovers_known_storm_shock_and_placebo() -> None:
     assert res["ridge_ascm"]["pre_rmspe"] <= res["classic_scm"]["pre_rmspe"] + 1e-6
     # 3. ASCM + CUPAC accurately recovers true `-0.1625` log (-15.0%) shock
     assert res["ascm_cupac"]["att_log_points"] == pytest.approx(-0.1625, abs=0.035)
+    # 3b. Strictly exogenous calendar-only CUPAC sensitivity also recovers the shock cleanly
+    cal_sens = res["sensitivity_calendar_only_cupac_ascm"]
+    assert cal_sens["cupac_pre_variance_reduction_pct"] > 30.0
+    assert cal_sens["ascm_fit"]["att_log_points"] == pytest.approx(-0.1625, abs=0.04)
     # 4. In-time placebo (fake pre-storm date) stays near 0.0
     assert abs(res["in_time_placebo"]["att_log_points"]) < 0.04

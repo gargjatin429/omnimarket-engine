@@ -37,6 +37,7 @@ cache/
 # Power BI transient local caches (PBIP/TMDL source files ARE tracked)
 *.pbix
 *.pbit
+bi/**/.pbi/
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
 

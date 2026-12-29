@@ -68,7 +68,7 @@ def evaluate_sla_gates(
             severity_if_failed="SEV-1",
             passed=bool(metrics["warehouse_leakage_passed"]),
             observed_value=f"passed={metrics['warehouse_leakage_passed']}",
-            threshold="0 static LEAD/FOLLOWING violations & 0.0 future perturbation delta",
+            threshold="0 static SQLGlot AST LEAD/FOLLOWING violations (toy counterfactual verified in pytest)",
             root_cause_playbook=(
                 "Reject model PR immediately. Inspect SQLGlot AST report for forward window frames "
                 "(`LEAD`, `FOLLOWING`, `UNBOUNDED FOLLOWING`) or unlagged target joins."

@@ -12,7 +12,7 @@
     },
     {
       "name": "Page2_ForecastingAndMAPIE",
-      "displayName": "2. Two-Tier Reconciliation & MAPIE Conformal [Empirical]",
+      "displayName": "2. Two-Tier Reconciliation & MAPIE Conformal [Empirical + MNAR]",
       "ordinal": 1,
       "width": 1280,
       "height": 720,

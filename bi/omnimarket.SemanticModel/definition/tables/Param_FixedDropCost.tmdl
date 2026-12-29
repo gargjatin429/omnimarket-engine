@@ -1,4 +1,4 @@
-/// [Calibrated Simulation] What-If cold-chain tote drop cost parameter ($0.50-$6.00, default $3.20).
+/// [Calibrated Simulation] What-If cold-chain tote drop cost parameter ($0.50-$6.00 in $0.05 steps, default $3.20).
 table Param_FixedDropCost
 
 	column 'Fixed Drop Cost'
@@ -14,5 +14,5 @@ table Param_FixedDropCost
 
 	partition Param_FixedDropCost-calc = calculated
 		mode: import
-		source = GENERATESERIES(0.50, 6.00, 0.25)
+		source = GENERATESERIES(0.50, 6.00, 0.05)
 

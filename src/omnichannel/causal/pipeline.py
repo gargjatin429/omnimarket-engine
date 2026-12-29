@@ -90,10 +90,10 @@ def _load_full_train_causal_matrix(settings: Settings) -> pl.DataFrame:
             f.avg_temperature,
             f.avg_humidity,
             f.avg_wind_level,
-            COALESCE(f.lag_1d_sale_amount, f.rolling_7d_mean_sale, r.latent_prior_open_rate, 0.0) AS lag_1d_sale_amount,
-            COALESCE(f.lag_7d_sale_amount, f.rolling_7d_mean_sale, r.latent_prior_open_rate, 0.0) AS lag_7d_sale_amount,
-            COALESCE(f.rolling_7d_mean_sale, r.latent_prior_open_rate, 0.0) AS rolling_7d_mean_sale,
-            COALESCE(f.rolling_7d_stockout_rate, 0.0) AS rolling_7d_stockout_rate,
+            f.lag_1d_sale_amount,
+            f.lag_7d_sale_amount,
+            f.rolling_7d_mean_sale,
+            f.rolling_7d_stockout_rate,
             r.discount_depth,
             LN(1.0 + r.raw_sale_amount) AS y_log_raw,
             LN(1.0 + r.mnar_recovered_demand) AS y_log_recovered
@@ -250,7 +250,7 @@ def run_module4_pipeline(settings: Settings, *, console: Console | None = None) 
     n_real = real_df.height
 
     pooled_cols = [*FULL_CONTROL_COLS, "activity_flag"]
-    x_pooled = real_df.select(pooled_cols).to_numpy().astype(np.float32)
+    x_pooled = real_df.select(pooled_cols).to_numpy(allow_copy=True).astype(np.float32)
     d_pooled = real_df["discount_depth"].to_numpy()
     y_raw_pooled = real_df["y_log_raw"].to_numpy()
     y_rec_pooled = real_df["y_log_recovered"].to_numpy()
@@ -295,7 +295,7 @@ def run_module4_pipeline(settings: Settings, *, console: Console | None = None) 
 
     # Stratified by `activity_flag`: Planned Campaigns (1) vs. Unplanned Clearance (0)
     act_mask = (real_df["activity_flag"] == 1).to_numpy()
-    x_strat = real_df.select(list(FULL_CONTROL_COLS)).to_numpy().astype(np.float32)
+    x_strat = real_df.select(list(FULL_CONTROL_COLS)).to_numpy(allow_copy=True).astype(np.float32)
 
     dml_planned_raw = fit_doubleml_plr_elasticity(
         x_strat[act_mask],
@@ -509,7 +509,10 @@ def run_module4_pipeline(settings: Settings, *, console: Console | None = None) 
             "identification_boundary_note": (
                 "Unobserved perishable freshness/expiry is absent from FreshRetailNet-50K. "
                 "Planned campaigns (activity_flag=1) provide cleaner causal identification than "
-                "unplanned markdowns (activity_flag=0), which likely reflect unobserved expiry clearance."
+                "unplanned markdowns (activity_flag=0), which likely reflect unobserved expiry clearance. "
+                "Standard errors are cross-fitted i.i.d. orthogonal-score SEs (not two-way store/day clustered). "
+                "Because Module 3 MNAR recovery uses a discount-dependent prior slope (b_disc) on censored hours, "
+                "the Raw-vs-Recovered Elasticity Delta includes both genuine censoring removal and imputation sensitivity."
             ),
         },
         "ascm_cupac_rainstorm": {

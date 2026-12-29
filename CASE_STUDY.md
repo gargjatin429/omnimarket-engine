@@ -51,7 +51,7 @@ All statistics below are **`[Empirical Fact]`** verified programmatically by `sr
   - Zero null cells, zero negative `sale_amount` rows, and zero duplicate `(store_id, product_id, dt)` keys across all `4,850,000` rows.
   - **Module 0 Empirical Discovery (Why Quarantine Changes Science, Not Just Hygiene):** In raw `train.parquet` (before quarantining `discount == 0.0`), the `< 0.50` bucket appeared to have `50.1%` `activity_flag = 1` and `66.0%` stockouts. Separating the `16,039` `discount == 0.0` anomalies from the `15,886` legitimate deep-discount rows (`0 < discount < 0.50`) reveals two completely different regimes:
     - Legitimate deep discounts (`0 < discount < 0.50`, `n = 15,886`): `99.99%` planned campaigns (`activity_flag = 1`), `53.83%` open-hour stockouts, `2.16` mean units/day.
-    - Corrupted/sentinel zero-discount rows (`discount == 0.0`, `n = 16,039`): `0.75%` `activity_flag = 1`, `77.95%` open-hour stockouts, and **`14.48` mean units/day** (~6.7× higher velocity). Failing to quarantine `discount == 0.0` would severely corrupt deep-discount elasticity estimates.
+    - Zero-discount rows (`discount == 0.0`, `n = 16,039` in `train` + `1,300` in `eval` = `17,339` total): `0.75%` `activity_flag = 1`, `77.95%` open-hour stockouts, and **`14.48` mean units/day** (~6.7× higher velocity). Specifically, **`114` `(store_id, product_id)` pairs (`11,058` rows)** carry `discount == 0.0` on *every* observed day (strongly indicative of unpriced/placeholder SKUs), while the remaining **`6,315` rows** are intermittent mid-series zeros whose upstream cause is unproven; quarantining all `discount == 0.0` rows is therefore documented as an explicit filtering assumption leaving **`49,886` active clean store-SKU pairs** (`4,832,627` clean rows) downstream.
 - **Measured Discount–Stockout Censoring Signal:**
   - Open-hour (`06:00–22:00`) stockouts hit `44.27%` of daily rows (mean `3.18` stockout hours/day).
   - Within-`(store_id, product_id)` demeaned `corr(1 - discount, stockout_flag) = +0.0643` on clean valid-discount rows (`+0.0634` uncleaned).
@@ -77,11 +77,11 @@ Executed end-to-end on local Windows CPU (`4GB` DuckDB memory cap, zero silent s
 - **Adversarial Operational Replay & ACID Verification:**
   - Late Restatement (`MERGE` update): `500` rows restored to exact ground truth; time-travel verified preliminary vs. restated states.
   - Delayed Backfill (`MERGE` insert + idempotent duplicate replay): `25,811` rows landed late; second identical replay inserted **`0` duplicates**.
-  - Compliance Purge (`DELETE`): `200` synthetic retraction rows purged (`0` remaining); Change Data Feed logged `4,832,827` inserts, `26,311` `update_preimage`/`update_postimage` pairs, and `200` deletes.
-  - Chaos Crash-Recovery: uncommitted orphan `.parquet` + `.json.tmp` crash artifacts completely ignored by Delta ACID log; SHA-256 Merkle root (`aabdc983dce7d8e7...`) verified across all 5 monthly partitions with 1-micro-unit tamper rejection.
-- **ADBC Zero-Copy vs. Naive Python `executemany` (DuckDB Control Load):**
-  - On `25,000` rows: naive `executemany` = `13.2546s` vs. native ADBC Arrow stream = `0.0315s` → **`420.77x` speedup**. Full `4,832,627`-row load completed in `5.48s`.
-- **Physical Storage & Pruning Benchmark (Full `4,483,927` Clean Train Rows, 45 Row Groups):**
+  - Compliance Purge (`DELETE`): `200` synthetic retraction rows purged (`0` remaining); Change Data Feed logged `4,832,827` inserts, `26,311` `update_preimage`/`update_postimage` pairs (`500` true late-restatement updates + `25,811` idempotent-replay rewrite pairs from Delta `MERGE` verifying zero duplicate insertion), and `200` deletes.
+  - Chaos Crash-Recovery & Merkle Integrity: Delta ACID transaction log completely ignored synthetic uncommitted orphan `.parquet` + `.json.tmp` artifacts placed in the table directory; SHA-256 Merkle root (`aabdc983dce7d8e7...`) commits aggregate per-partition checksums across all 5 monthly partitions, with tamper rejection verified via an in-memory 1-micro-unit synthetic leaf perturbation.
+- **ADBC Arrow Stream vs. Naive Python `executemany` (DuckDB Control Load):**
+  - On `25,000` rows: naive Python row-loop `executemany` = `13.2546s` vs. native ADBC Arrow stream = `0.0315s` → **`420.77×` speedup over row-by-row `executemany`** (note: benchmarked against Python row loops rather than DuckDB's in-process Arrow `register()`). Full `4,832,627`-row load completed in `5.48s`.
+- **Physical Storage & Pruning Benchmark (Full `4,483,927` Clean Train Rows, 45 Row Groups — Hilbert vs. Unsorted Random-Append Baseline):**
 
 | Physical Layout | Size (MB) | Compression vs. Naive | Row Groups Pruned | Hit Lookup (ms) | Miss Lookup (ms) | Bloom Filters |
 | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
@@ -98,7 +98,7 @@ Executed end-to-end on local Windows CPU (`4GB` DuckDB RAM cap, `8` threads) via
   - Built & verified all 11 Silver/Gold models with blocking WAP audits in `dev`: **`10.17s`**.
   - Zero-copy promotion `dev` → `prod` (`prod_zero_copy_snapshot_reuse = True`): **`0.63s`** (16× faster than rebuilding).
 - **Kimball Multi-Grain Star Schema & Exact Conservation (`38/38` Audits Passed):**
-  - Dimensions: `gold.dim_fiscal_calendar` (`97` days, NRF 4-4-5 FY2024), `gold.dim_city` (`18`, preserving Module 0's `city_id = 2` rain-contamination tag), `gold.dim_store` (`898`), `gold.dim_product` (`865`).
+  - Dimensions: `gold.dim_fiscal_calendar` (`97` days, Custom 4-4-5 Fiscal Calendar anchored to FY start `2024-02-04`; note NRF standard is 4-5-4), `gold.dim_city` (`18`, preserving Module 0's `city_id = 2` rain-contamination tag), `gold.dim_store` (`898`), `gold.dim_product` (`865`).
   - Facts: `gold.fct_store_sku_daily` (`4,832,627` rows), `gold.fct_stockout_spells` (`2,260,130` contiguous spells), `gold.fct_city_sku_daily` (`293,720` rows — Tier 1 MinT reconciliation grain), `gold.fct_city_category_daily` (`38,509` rows — ASCM weather-shock grain).
   - Exact integer micro-unit conservation across **Bronze → Silver → all 3 unit Gold facts**: **`4,648,888,590,000` micro-units (`4,648,888.590000` units, `0.0` drift)**.
 - **Gap-and-Island Intraday Stockout Physics Discovery (`[Empirical Fact]`):**
@@ -106,135 +106,161 @@ Executed end-to-end on local Windows CPU (`4GB` DuckDB RAM cap, `8` threads) via
   - Contiguous spells (`n = 2,260,130`) average **`6.743 hours`** (max `16h`). Only **`18.72%`** begin in the morning (`06:00–09:59`), whereas **`86.83%`** are **evening carryovers** staying out of stock until closing hour `21:00–22:00`—proving dark-store stockouts are overwhelmingly right-censored intraday events (MNAR) with minimal same-day replenishment.
 - **Temporal Spine, Lineage & Leakage Verification:**
   - `silver.int_temporal_spine` (`4,838,942` slots = `49,886` clean store-SKU pairs × `97` contiguous days) explicitly flags `6,315` mid-series quarantined gaps (`+ 11,058` from `114` all-quarantined pairs = exact `17,373` quarantine total) so trailing lags (`lag_1d`, `lag_7d`, `rolling_7d_mean`) never jump across missing dates.
-  - Multi-hop **SQLGlot AST Column-Level Lineage** traced `8` Gold KPIs across `28` unique edges back to `bronze.daily_sales`; **Dual Temporal Leakage Guard** confirmed `0` static `LEAD`/`FOLLOWING` violations across all 11 models and `0.0` feature delta under `1,000×` future perturbation.
+  - Multi-hop **SQLGlot AST Column-Level Lineage** traced `8` Gold KPIs across `28` unique edges back to `bronze.daily_sales`; **Temporal Leakage Guard** confirmed `0` static `LEAD`/`FOLLOWING` violations across all 11 full-scale SQLMesh models, and `0.0` feature delta under `1,000×` future perturbation on the 20-row toy warehouse suite (`tests/test_mod02_warehouse.py`).
 
 ## 4. Censored Demand Recovery & Probabilistic Forecasting *(Module 3 — Completed)*
 
-Executed end-to-end on local Windows CPU (`119.34s` total runtime across all `4,832,627` clean daily rows / `115,983,048` clean hourly slots, zero subsampling) via `src/omnichannel/forecasting/pipeline.py`:
+Executed end-to-end on local Windows CPU (`105.89s` total runtime across all `4,832,627` clean daily rows / `115,983,048` clean hourly slots, zero subsampling) via `src/omnichannel/forecasting/pipeline.py`:
 
 ### 4.1 MNAR Intraday Censored Demand Recovery (`[Causal Estimate]` / `[Empirical Fact]`)
 - **`[Empirical Fact]` Zero-Sale Censoring Proof:** In `train`, `4.48%` of store-SKU-days record `sale_amount == 0`, yet only `1.05%` have `sale_amount == 0` with full open-hour stock (`stock_hour6_22_cnt == 0`)—meaning **`76.6%` of apparent zero-sale days were actually stockout-censored days**. Moreover, `194,327` store-SKU-days suffered **all-day 16-hour open stockouts**, where naive linear pro-rating (`16 / (16 - S)`) fails (`0/0`).
 - **`[Empirical Fact]` Uncensored Intraday Velocity Curve:** Estimated strictly on completely uncensored `train` days (`stock_hour6_22_cnt == 0`), intraday grocery velocity peaks at `09:00` with a **`3.913×` peak-to-trough ratio** across open hours `[06:00, 22:00)`.
+- **`[Empirical Fact]` Artificial-Censoring Ground-Truth Validation (`394,235` Real Uncensored Rows):** Fitting MNAR strictly on earlier `train` days (`dt < 2024-06-12`) and artificially masking evening hours `14:00–22:00` (`8h`, mirroring the `86.83%` evening carryover regime) on `394,235` strictly uncensored holdout rows (`411,234.21` real ground-truth units) proves SOTA MNAR decisively beats both Raw Censored and Naive Uniform Pro-Rata on 100% real unmasked ground truth:
+  - **Raw Censored:** MAE `0.4591` | WAPE `44.02%` (`230,222.4` observed morning units)
+  - **Naive Uniform Pro-Rata:** MAE `0.3277` | WAPE `31.42%` | Total-unit bias **`+6.75%`** (`438,982.7` units)
+  - **SOTA Gamma-Poisson MNAR:** MAE **`0.2376`** (**`-27.5%` MAE vs. Pro-Rata**, **`-48.2%` vs. Raw**) | WAPE **`22.78%`** | Total-unit bias **`+4.24%`** (`428,679.4` units)
 - **`[Causal Estimate]` Gamma-Poisson MNAR Latent Demand Uplift (Train-Fitted, Zero Eval Leakage):**
   - Exposure-weighted within-`(store, SKU)` log-rate regression confirms strong MNAR demand acceleration under deeper discounts ($\hat{\beta}_{\text{disc}} = +1.3569$) and weekends ($\hat{\beta}_{\text{wknd}} = +0.1523$).
   - Across all `4,832,627` clean rows: raw observed sales = **`4,648,888.59` units** vs. Naive Pro-Rata = `6,164,553.80` units (noisy morning blowups + `0` recovery on `194,327` 16h stockouts) vs. **Gamma-Poisson MNAR Recovered Demand = `5,787,952.50` units**:
     - **`+24.50%`** overall latent unit demand uplift (`+1,139,063.91` censored lost units recovered).
     - **`+55.77%`** uplift across the `2,122,479` stockout-censored store-SKU-days (`43.92%` of clean rows).
-    - **`+23.79%`** uplift on deep-discount (`discount < 0.70`) store-SKU-days—setting up Module 4's **Raw-vs-Recovered Causal Elasticity Delta**.
+    - **`+23.79%`** uplift on deep-discount (`discount < 0.70`) store-SKU-days.
   - Verified mathematical invariants: `0.0` max deviation on all uncensored days and `0.0` minimum lost units (100% monotonicity).
 
-### 4.2 Two-Tier Hierarchical Reconciliation & Mondrian MAPIE Conformal Prediction (`[Empirical Fact]` Out-of-Sample Holdout)
+### 4.2 Two-Tier Hierarchical Reconciliation & Mondrian MAPIE Conformal Prediction (`[Empirical Fact]` + `[Causal Estimate]` Dual Holdout)
 
-Evaluated strictly out-of-sample on the untouched 7-day `eval` holdout (`2024-06-26` to `2024-07-02`, `348,700` clean observed store-SKU-days across `49,886` active bottom series and `4,352` Tier 1 upper/mid series):
+Evaluated strictly out-of-sample on the untouched 7-day `eval` holdout (`2024-06-26` to `2024-07-02`, `348,700` clean store-SKU-days across `49,886` active bottom series and `4,352` Tier 1 upper/mid series). To maintain strict epistemic separation, metrics are reported against **both** MNAR-recovered latent demand (`[Causal Estimate]` target) and untouched **raw POS sales / strictly uncensored eval rows** (`[Empirical Fact]` target), alongside an unreconciled-base ablation separating base-model lift from reconciliation lift:
 
-| Evaluation Metric (7-Day Out-of-Sample `eval`) | Naive Textbook Baseline | SOTA Two-Tier + Mondrian MAPIE | Engineering Gate / Outcome |
-| :--- | :---: | :---: | :--- |
-| **Dense Covariance Memory Footprint** | `23,534.09 MB` *(54.2K single-tier OOM!)* | **`151.52 MB`** *(Tier 1 MinT) + `< 20 MB` (Tier 2 WLS)* | **155× smaller RAM — runs locally in `42.9s`** |
-| **Max Hierarchy Coherence Error (All 7 Levels)** | `4,914.50` units/day *(unreconciled)* | **`3.64e-11` units/day** | **PASS (`< 1e-6` gate by 100,000×)** |
-| **City-SKU Holdout WAPE (`3,039` series)** | `20.46%` *(SeasonalNaive)* | **`18.41%`** *(AutoETS+Theta+SeasES + MinT)* | **`-10.0%` relative WAPE reduction** (`MAE 4.48 → 4.03`) |
-| **Store-SKU Holdout WAPE (`49,886` series)** | `39.57%` *(SeasonalNaive)* | **`32.99%`** *(KKT Non-Negative `wls_var`)* | **`-16.6%` relative WAPE reduction** |
-| **90% PI Empirical Coverage (`348,700` rows)** | `62.20%` *(Parametric Gaussian, width `1.121`)* | **`89.33%`** *(Mondrian MAPIE, width `1.748`)* | **PASS (`88.0%–92.0%` nominal 90% PI gate)** |
-| **Horizon Stability (`h1..h7` Coverage)** | Degrades across horizon | **`86.53%` – `93.52%`** (`h1=88.71%`, `h7=87.68%`) | Calibrated on `1,047,606` pre-eval rolling residuals |
+| Evaluation Metric (7-Day Out-of-Sample `eval`) | Naive Baseline | Unreconciled Base | SOTA Two-Tier + MAPIE | Engineering Gate / Outcome |
+| :--- | :---: | :---: | :---: | :--- |
+| **Dense Covariance Memory Footprint** | `23,534.09 MB` *(OOM)* | — | **`151.52 MB`** *(T1) + `< 20 MB` (T2)* | **155× smaller RAM — runs locally in `46.5s`** |
+| **Max Hierarchy Coherence Error (7 Levels)** | `4,914.50` units/day | `4,914.50` units/day | **`3.64e-11` units/day** | **PASS (`< 1e-6` gate by 100,000×)** |
+| **City-SKU WAPE vs. MNAR `[Causal]`** | `20.46%` *(SeasNaive)* | `18.34%` *(Base Ens.)* | **`18.41%`** *(MinT)* | **`-10.0%` vs. Naive** (`+0.07 pp` coherence trade-off) |
+| **Store-SKU WAPE vs. MNAR `[Causal]`** | `39.57%` *(SeasNaive)* | `33.32%` *(Base Ens.)* | **`32.99%`** *(KKT WLS)* | **`-6.25 pp` base lift + `-0.33 pp` reconciliation lift** |
+| **Store-SKU WAPE vs. Raw POS `[Empirical]`** | `48.60%` *(SeasNaive)* | — | **`41.27%`** *(KKT WLS)* | **`-7.33 pp` raw-POS holdout improvement** |
+| **Store-SKU WAPE Uncensored Eval `[Empirical]`** | — | — | **`35.84%`** *(0 stockout hrs)* | **100% zero-imputation ground-truth eval subset** |
+| **90% PI Coverage vs. MNAR `[Causal]`** | `86.62%` *(Unscaled Gauss, w=`1.934`)* | — | **`89.33%`** *(MAPIE, w=`1.748`)* | **PASS (`88–92%` gate) with narrower width!** |
+| **90% PI Coverage vs. Raw POS `[Empirical]`** | `86.29%` *(Unscaled Gauss)* | — | **`88.65%`** *(MAPIE)* | **PASS (`88–92%` gate on raw POS)** |
+| **90% PI Coverage Uncensored `[Empirical]`** | — | — | **`91.71%`** *(MAPIE, 0h SO)* | **PASS (`88–92%` gate on zero-imputation subset)** |
 
 ## 5. Causal Elasticity & Weather Shock Evaluation *(Module 4 — Completed)*
 
-Executed end-to-end on local Windows CPU (`249.97s` total runtime across all `4,483,927` clean training rows, ZERO subsampling) via `src/omnichannel/causal/pipeline.py`:
+Executed end-to-end on local Windows CPU (`252.65s` total runtime across all `4,483,927` clean training rows, ZERO subsampling, native LightGBM `NaN` handling for missing trailing lags with zero contemporaneous fallback) via `src/omnichannel/causal/pipeline.py`:
 
 ### 5.1 Layer 1 Calibrated Causal Simulator Verification (`[Calibrated Simulation]` Ground-Truth Proof)
 - Built a 40,000-row synthetic marketplace calibrated via **IPF** (`max_marginal_error = 1.46e-11` in `6` iterations) and a **4D Regular Vine (C-Vine)** pair-copula model (`Student-t` + `Clayton` + `Gaussian`, `35.6%` 90th-percentile upper-tail co-exceedance vs. `10%` independence) with exact known heterogeneous CATE ($\theta_{\text{planned}}^* = 1.80$, $\theta_{\text{clearance}}^* = 1.15$, marginal $\text{ATE}^* = \mathbf{1.4329}$) and endogenous shelf-cap censoring (`43.49%` stockout rate).
 - **Ground-Truth Recovery Proof:**
   - **Naive Unadjusted OLS:** `2.4318` (**`+69.7%` confounding bias**).
-  - **DoubleML PLR on Stockout-Censored Sales:** `0.7212` (**`-49.7%` stockout attenuation bias**).
+  - **DoubleML PLR on Stockout-Censored Sales:** `0.7236` (**`-49.5%` stockout attenuation bias**).
   - **DoubleML PLR (`LightGBM`, 5-fold) on Latent Demand:** **`1.4188`**, 95% CI **`[1.3643, 1.4733]`** → **recovers exact $\text{ATE}^* = 1.4329$ inside its 95% CI!**
 
 ### 5.2 Full-Scale `FreshRetailNet-50K` DoubleML Discount Elasticity (`[Causal Estimate]`, `N = 4,483,927`)
 
-Continuous treatment $D = \text{discount\_depth} = 1 - \text{discount}$; 5-fold cross-fitted `DoubleMLPLR` (`LightGBM`) controlling for 14 leak-free city/category/calendar/weather/trailing-spine covariates:
+Continuous treatment $D = \text{discount\_depth} = 1 - \text{discount}$; 5-fold cross-fitted `DoubleMLPLR` (`LightGBM`, `force_all_x_finite="allow-nan"` so missing lags stay `NaN`) controlling for 14 leak-free city/category/calendar/weather/trailing-spine covariates:
 
-| Stratum & Target (`N` Train Rows) | Method | Semi-Elasticity $\hat{\theta}$ | 95% CI | Implied Lift per 10% Off | Key Finding |
+| Stratum & Target (`N` Train Rows) | Method | Semi-Elasticity $\hat{\theta}$ | 95% CI *(i.i.d. SE)* | Implied Lift per 10% Off | Key Finding |
 | :--- | :--- | ---: | :---: | ---: | :--- |
 | **Pooled Raw POS (`4,483,927`)** | Naive OLS | `0.5372` | `[0.5338, 0.5406]` | `+5.52%` | Confounded by promo targeting |
-| **Pooled Raw POS (`4,483,927`)** | DoubleML PLR | `0.4417` | `[0.4370, 0.4464]` | `+4.52%` | **Attenuated by stockout censoring** |
-| **Pooled MNAR-Recovered (`4,483,927`)** | **DoubleML PLR** | **`0.5426`** | **`[0.5379, 0.5474]`** | **`+5.58%`** | **Centerpiece Delta: `+0.1009` (`+22.85%`)** |
-| **Planned Campaigns (`activity=1`, `1,702,772`) — Raw** | DoubleML PLR | `0.3833` | `[0.3777, 0.3889]` | `+3.91%` | Severe censoring during promo surges |
-| **Planned Campaigns (`activity=1`, `1,702,772`) — MNAR** | **DoubleML PLR** | **`0.5533`** | **`[0.5477, 0.5590]`** | **`+5.69%`** | **`+44.35%` (`+0.1700`) attenuation correction** |
-| **Unplanned Clearance (`activity=0`, `2,781,155`) — Raw** | DoubleML PLR | `0.7124` | `[0.7027, 0.7221]` | `+7.38%` | Overstock/expiry clearance regime |
-| **Unplanned Clearance (`activity=0`, `2,781,155`) — MNAR** | **DoubleML PLR** | **`0.6066`** | **`[0.5966, 0.6167]`** | **`+6.25%`** | *Identification boundary: unobserved freshness* |
-| **Placebo Refutation (`200,000` permuted)** | DoubleML PLR | **`+0.0024`** | **`[-0.0058, +0.0107]`** | `+0.02%` | **`p = 0.56` (`0.0` in 95% CI → PASS)** |
+| **Pooled Raw POS (`4,483,927`)** | DoubleML PLR | `0.4446` | `[0.4399, 0.4493]` | `+4.55%` | **Attenuated by stockout censoring** |
+| **Pooled MNAR-Recovered (`4,483,927`)** | **DoubleML PLR** | **`0.5494`** | **`[0.5446, 0.5542]`** | **`+5.65%`** | **Raw-vs-Recovered Delta: `+0.1049` (`+23.59%`)*** |
+| **Planned Campaigns (`activity=1`, `1,702,772`) — Raw** | DoubleML PLR | `0.3844` | `[0.3788, 0.3900]` | `+3.92%` | Severe censoring during promo surges |
+| **Planned Campaigns (`activity=1`, `1,702,772`) — MNAR** | **DoubleML PLR** | **`0.5619`** | **`[0.5563, 0.5676]`** | **`+5.78%`** | **`+46.18%` (`+0.1776`) upward shift*** |
+| **Unplanned Clearance (`activity=0`, `2,781,155`) — Raw** | DoubleML PLR | `0.7129` | `[0.7032, 0.7227]` | `+7.39%` | Overstock/expiry clearance regime |
+| **Unplanned Clearance (`activity=0`, `2,781,155`) — MNAR** | **DoubleML PLR** | **`0.6114`** | **`[0.6013, 0.6215]`** | **`+6.30%`** | *Moves opposite direction (`-14.25%`); unobserved freshness* |
+| **Placebo Refutation (`200,000` permuted)** | DoubleML PLR | **`-0.0016`** | **`[-0.0100, +0.0067]`** | `-0.02%` | **`p = 0.703` (`0.0` in 95% CI → PASS)** |
+
+> **Explicit Econometric Identification Caveats (Zero Overstatement):**
+> 1. **Two-Stage MNAR Imputation Circularity (`*`):** Because Module 3's Gamma-Poisson MNAR prior incorporates a within-SKU discount slope ($\hat{\beta}_{\text{disc}} = 1.3569$) when imputing stocked-out hours, the `+23.59%` pooled and `+46.18%` planned deltas reflect a **combination of genuine censoring removal and two-stage imputation sensitivity** rather than a purely model-free causal jump. Notably, unplanned clearance (`activity_flag = 0`) moves in the *opposite* direction (`0.7129 → 0.6114`), confirming that MNAR imputation does not mechanically inflate every stratum, while our Layer 1 SCM simulator independently proves the attenuation mechanism (`0.7236` censored vs. `1.4188` true latent) with zero imputation model involved.
+> 2. **Unclustered Panel Standard Errors:** Reported 95% CIs use DoubleML's cross-fitted i.i.d. orthogonal-score standard errors rather than two-way `(store_id, dt)` clustered bootstrap SEs; because store-SKU panels exhibit serial and store-level correlation, true uncertainty bands are wider than the `±0.005` i.i.d. CIs shown above (the point-estimate direction and Layer 1/placebo checks remain robust).
+> 3. **Unobserved Perishable Freshness:** Batch expiry/aging data is absent from `FreshRetailNet-50K`, so unplanned clearance (`activity_flag = 0`) remains confounded by unobserved markdown-to-clear dynamics.
 
 ### 5.3 April 18–23 Southern China Rainstorm Quasi-Experiment: ASCM + CUPAC (`[Causal Estimate]`)
 
 Full 18-city precipitation audit (`2024-04-18` to `2024-04-23`, following `21` clean pre-treatment days) confirmed **5 Southern subtropical cities** (`city_id` `{1, 7, 9, 2, 13}`, precip `19.25–26.72`, temp `24.6°C–25.8°C`) vs. **13 cool, dry donor cities** (`0.41–6.03` precip, `18.8°C–20.6°C`):
 
 - **Donor-Pool Contamination Smoking Gun (`city_id = 2`):** Naively leaving rain-soaked `city_id = 2` (`21.36` precip) inside a 14-city donor pool caused Ridge ASCM to place **`61.75%` weight on `city_id = 2`**, erasing the estimated storm surge from **`+14.45%` down to `+3.01%`**!
-- **Clean 13-City Dry Donor Pool (ASCM + CUPAC):**
-  - **CUPAC pre-storm variance reduction:** **`59.65%`** on MNAR demand (`70.40%` on raw sales) using strictly weather-free calendar/promo predictors.
-  - **Rainstorm Delivery Demand Surge (MNAR Latent):** **`+14.45%`** on `{1, 7, 9, 13}` (`+14.62%` sensitivity across all 5 Southern storm cities `{1, 2, 7, 9, 13}`) — as torrential rain kept shoppers off streets and drove instant grocery delivery orders.
-  - **Stockout Censoring During the Storm:** On raw POS sales, ASCM + CUPAC measured only **`+7.07%`**—meaning **half of the storm demand surge (`~7.4 pp`) was lost to intraday dark-store stockouts**!
-  - **Randomization & Placebo Inference:** Treated Southern cities posted the **2nd-highest post/pre RMSPE ratio out of 14 cities** (`2.254` vs. donor median `1.510`, finite-sample permutation `p = 0.1429` with `1/14 = 0.0714` resolution floor); in-time pre-storm placebo ratio was `0.884` (`< 1.0`, zero pre-trend jump).
+- **Clean 13-City Dry Donor Pool (ASCM + CUPAC & Strictly Exogenous Calendar-Only Sensitivity):**
+  - **Primary Weather-Free CUPAC (calendar + pre-storm promo predictors):** **`59.65%`** pre-storm variance reduction on MNAR demand (`70.40%` on raw sales) → Rainstorm ATT = **`+14.45%`** on `{1, 7, 9, 13}` (`+14.62%` across all 5 Southern storm cities `{1, 2, 7, 9, 13}`).
+  - **Strictly Exogenous Calendar-Only CUPAC Sensitivity** (`city_id` + `dow` + `holiday_flag` ONLY — excluding storm-window `mean_discount_depth` & `activity_share` to eliminate any post-treatment covariate bias): **`54.88%`** variance reduction → MNAR ATT = **`+13.71%`** (`post/pre RMSPE = 2.146`); Raw POS **`66.94%`** variance reduction → Raw ATT = **`+6.77%`** (`post/pre RMSPE = 2.365`). Excluding promo covariates shifts the storm estimate by only `0.30–0.74 pp`!
+  - **Stockout Censoring During the Storm:** On raw POS sales, ASCM + CUPAC measured **`+7.07%`** (`+6.77%` calendar-only) vs. **`+14.45%`** (`+13.71%` calendar-only) on MNAR demand—indicating roughly **half of the storm demand surge (`~7 pp`) was absorbed by intraday dark-store stockouts**.
+  - **Randomization & In-Time Placebo Diagnostics (Full Transparency):** Treated Southern cities posted the **2nd-highest post/pre RMSPE ratio out of 14 cities** (`2.254` vs. donor median `1.510`, finite-sample permutation `p = 0.1429` with `1/14 = 0.0714` resolution floor). On the 5-day pre-storm in-time placebo (`2024-04-13..17`), the post/pre RMSPE ratio is `0.884` (`< 1.0`), **while the signed MNAR in-time placebo ATT is `-6.28%`** (`-0.0648` log points, roughly `43%` of the storm ATT magnitude in the opposite direction)—reminding reviewers that 21-day city-panel synthetic controls carry meaningful finite-sample pre-period noise!
 
 ## 6. Perishable Allocation Optimization & Risk Bands *(Module 5 — Completed)*
 
-Executed end-to-end on local Windows CPU (`90.74s` total runtime across all `348,700` clean `eval` store-SKU-days, `898` stores, and `49,886` store-SKUs, ZERO subsampling) via `src/omnichannel/optimization/pipeline.py`:
+Executed end-to-end on local Windows CPU (`509.52s` total runtime including the full 6-point 348,700-row sensitivity sweep, `898` stores, `49,886` store-SKUs, and exact `16,384`-trial Sobol QMC, ZERO subsampling) via `src/omnichannel/optimization/pipeline.py`:
 
 ### 6.1 HiGHS MILP Multi-Store Perishable Allocation vs. Naive Proportional (`[Calibrated Simulation]`)
 - **Cold-Chain Crate Economics (mirrored in Module 6 Power BI What-If sliders):** `unit_price = $18.00`, `40%` gross margin (`$7.20` margin, `$10.80` COGS), `15%` end-of-day salvage + `$0.60` disposal (`overage = $9.78`), `$1.80` stockout goodwill (`underage = $9.00`, Newsvendor critical fractile = `0.4792`), `pack_size = 1.0` whole crate, `fixed_drop_cost = $3.20` cold-chain tote drop, `85%` scarce DC supply cap.
-- **Formulation & Solver Performance:** `K = 10` strictly positive, exact-mean-preserving LogNormal conformal decile scenarios anchored to Module 3 MAPIE PIs + exact Newsvendor `k_crit` valid-inequality big-M tightening solved across all **`21,189` `(city_id, product_id, dt)` cohorts** in `78.25s` (**`99.61%` proven HiGHS Optimal**, **`0` budget constraint violations**).
+- **Formulation & Solver Performance:** `K = 10` strictly positive, exact-mean-preserving LogNormal conformal decile scenarios using symmetric log-variance anchored to `mapie_pi90_hi / y_reconciled` (`mapie_pi90_lo` intentionally unused because left-clipped low-velocity intervals collapse `ln(pi90_lo / y_hat)`) + exact Newsvendor `k_crit` valid-inequality big-M tightening solved across all **`21,189` `(city_id, product_id, dt)` cohorts** in `78.29s` (**`99.63%` proven HiGHS Optimal**, `79` time-limit feasible, **`4` incumbent-dominance fallbacks** (`0.019%`), **`0` budget constraint violations**).
 
 | 7-Day Out-of-Sample `eval` Metric (`348,700` Store-SKU-Days) | Naive Proportional Rule | SOTA HiGHS MILP (`highspy`) | Audited Delta |
 | :--- | ---: | ---: | ---: |
 | **Total Allocated Crates** | `381,450` | `351,004` | `-30,446` excess crates cut |
-| **Cold-Chain Tote Dispatches** | `259,120` | **`221,544`** | **`-37,576` micro-drops avoided (`-14.5%`)** |
-| **Realized Perishable Spoilage Rate** | `15.33%` | **`13.83%`** | **`+9,929.3` spoiled units saved** |
-| **Realized 7-Day Contribution Margin (`[Calibrated Sim]`)** | `$671,239.98` | **`$703,942.25`** | **`+$32,702.27 (+4.87%)`** |
+| **Cold-Chain Tote Dispatches** | `259,120` | **`221,542`** | **`-37,578` micro-drops avoided (`-14.5%`)** |
+| **Realized Spoilage Rate (MNAR / Raw POS)** | `15.33%` / `24.09%` | **`13.83%` / `22.68%`** | **`+9,915.8` MNAR spoiled units saved** |
+| **Realized 7-Day Margin — MNAR Demand (`[Calibrated Sim]`)** | `$671,239.98` | **`$703,694.01`** | **`+$32,454.03 (+4.83%)`** |
+| **Realized 7-Day Margin — Raw POS Sales (`[Calibrated Sim]`)** | `$180,458.34` | **`$257,927.78`** | **`+$77,469.44 (+42.93%)`** |
+
+#### Sensitivity Grid Across `(fixed_drop_cost, pack_size)` (All `348,700` Eval Store-SKU-Days, Zero Subsampling)
+
+| Fixed Drop Cost | Pack Size | HiGHS Optimal % | Fallbacks | MILP Gain vs. Naive (MNAR) | MILP Gain vs. Naive (Raw POS) | Dispatches Avoided |
+| :---: | :---: | :---: | :---: | :---: | :---: | ---: |
+| `$1.50` | `0.50` | `98.10%` | `232` | `-$17,580.88` (`-1.34%`) | `-$15,051.63` (`-1.76%`) | `7,752` |
+| `$2.50` | `0.50` | `97.69%` | `259` | `-$10,197.24` (`-1.04%`) | `-$2,927.82` (`-0.56%`) | `22,679` |
+| `$3.20` | `0.50` | `97.39%` | `241` | **`+$12,173.25` (`+1.63%`)** | **`+$27,075.76` (`+9.54%`)** | `46,077` |
+| `$1.50` | `1.00` | `98.98%` | `146` | `-$4,056.67` (`-0.36%`) | **`+$10,661.79` (`+1.72%`)** | `13,103` |
+| `$2.50` | `1.00` | `98.84%` | `137` | **`+$12,513.79` (`+1.47%`)** | **`+$43,532.74` (`+12.03%`)** | `25,572` |
+| **`$3.20`** *(Baseline)* | **`1.00`** | **`99.63%`** | **`4`** | **`+$32,454.03` (`+4.83%`)** | **`+$77,469.44` (`+42.93%`)** | **`37,578`** |
+
+*Operational takeaway:* The sensitivity grid honestly exposes the real-world phase transition—when drop friction is small (`$1.50`) or packs are fine-grained (`0.50`), `33%` store-SKU forecast noise makes simple Proportional hard to beat; once realistic urban cold-chain drop fees (`$2.50–$3.20`) and whole-case packs (`1.00`) bind, MILP's binary drop-pruning dominates on **both** MNAR and Raw POS demand!
 
 ### 6.2 Empirical Bayes Beta-Binomial Chronic Stockout Triage (`[Empirical Fact]`)
-- **Store Grain (`898` stores, `0.32s`):** Fitted MMLE prior `Beta(108.16, 136.39)` (fleet mean `44.23%`, effective sample size `244.55`). Shrinks small-sample outlier `store_id = 553` (`80 / 90 = 88.89%` Naive MLE) down by **`-32.65 pp`** to `56.24%` (`P(>55%) = 67.78%` — preventing a false-alarm ops audit), while confirming high-volume **`store_id = 36`** (`city_id = 9`, `1,967 / 3,420 = 57.51%` raw → `56.63%` EB, 95% CI `[55.02%, 58.23%]`, `P(>55%) = 97.64%`) as the **sole confirmed chronic store** at `95%` confidence. Out-of-sample `eval` weighted MSE improved **`+1.30%`** overall and **`+3.64%`** on sparse Q25 stores (`n <= 2,700`).
+- **Store Grain (`898` stores, `0.35s`):** Fitted MMLE prior `Beta(108.16, 136.39)` (unrounded during posterior computation; fleet mean `44.23%`, effective sample size `244.55`). Shrinks small-sample outlier `store_id = 553` (`80 / 90 = 88.89%` Naive MLE) down by **`-32.65 pp`** to `56.24%` (`P(>55%) = 67.78%`), while confirming high-volume **`store_id = 36`** (`city_id = 9`, `1,967 / 3,420 = 57.51%` raw → `56.63%` EB, 95% CI `[55.02%, 58.23%]`, `P(>55%) = 97.64%`) as the **sole confirmed chronic store** at `95%` confidence. Out-of-sample `eval` weighted MSE improved **`+1.30%`** overall and **`+3.64%`** on sparse Q25 stores (`n <= 2,700`). *(Caveat: Beta-Binomial posterior CIs assume i.i.d. Bernoulli trials; serial evening carryover and cross-SKU store shocks make effective sample sizes smaller than raw `n_days`, so CIs are somewhat anti-conservative while point-shrinkage rankings remain empirically validated out-of-sample.)*
 - **Store-SKU Grain (`49,886` pairs):** Fitted MMLE prior `Beta(5.20, 6.48)` (mean `44.51%`), identifying `1,820` confirmed chronic pairs (`> 65%` @ 95% prob) and improving untouched out-of-sample `eval` weighted MSE by **`+3.21%`** across `49,819` pairs (`0.065575` → `0.063473`).
 
-### 6.3 10,000-Trial Scrambled Sobol QMC Portfolio Risk & Convergence Proof (`[Calibrated Simulation]`)
-- Evaluated correlated 18-city Student-t (`df = 6`) weekly demand shocks across zero-Jensen-bias `(city_id, fill_ratio_bin)` conformal strata in `11.30s`:
-  - **Downside Tail-Risk Protection:** HiGHS MILP lifts portfolio `VaR 95%` (`p05`) from `$834,977.72` → **`$907,047.08`** (`+$72,069`) and `CVaR 95%` (Expected Shortfall) from `$757,767.93` → **`$835,209.50`** (`+$77,442`), outperforming Naive Proportional in **`99.98%`** of correlated macro scenarios.
-  - **24-Replicate Variance Convergence Proof (`N = 128 .. 8,192`):** Scrambled Sobol QMC achieves **`315.86×` variance reduction** vs. Pseudo-Random MC at `N = 8,192` (`SE = $42.84` vs. `$761.30`; empirical log-log convergence slope **`0.669`** vs. **`0.488`** for PRNG).
+### 6.3 16,384-Trial (`2^14`) Scrambled Sobol QMC Portfolio Risk & Convergence Proof (`[Calibrated Simulation]`)
+- Evaluated correlated 18-city Student-t (`df = 6`) weekly demand shocks across zero-Jensen-bias `(city_id, fill_ratio_bin)` conformal strata using an exact power-of-2 Sobol digital net (`2^14 = 16,384` draws, zero truncation!) in `11.50s`:
+  - **Downside Tail-Risk Protection:** HiGHS MILP lifts portfolio `VaR 95%` (`p05`) from `$834,642.36` → **`$906,864.40`** (`+$72,222`) and `CVaR 95%` (Expected Shortfall) from `$757,195.18` → **`$834,677.62`** (`+$77,482`), outperforming Naive Proportional in **`99.99%`** of correlated macro scenarios (comparing fixed pre-determined allocations under shared macro shocks).
+  - **24-Replicate Variance Convergence Proof (`N = 128 .. 8,192`):** Scrambled Sobol QMC achieves **`315.98×` variance reduction** vs. Pseudo-Random MC at `N = 8,192` (`SE = $42.84` vs. `$761.42`; empirical log-log convergence slope **`0.669`** vs. **`0.488`** for PRNG).
 
 ## 7. Executive Semantic Layer & Red-Team Verification *(Module 6 — Completed)*
 
-Executed end-to-end on local Windows CPU (`5.96s` pipeline runtime via `src/omnichannel/qa/pipeline.py`, zero mocked KPIs, zero hardcoded literals) with native **Power BI Desktop (`2.159`)**, **Tabular Editor 2 (`2.29.0`)**, and **DAX Studio (`3.6.2`)**:
+Executed end-to-end on local Windows CPU (`8.55s` pipeline runtime via `src/omnichannel/qa/pipeline.py`, zero mocked KPIs, zero hardcoded literals) with native **Power BI Desktop (`2.159`)**, **Tabular Editor 2 (`2.29.0`)**, and **DAX Studio (`3.6.2`)**:
 
 ### 7.1 Lean Kimball Star Schema & VertiPaq Memory Budget (`[Empirical Fact]` + `[Calibrated Simulation]`)
 - Exported **12 lean Gold star-schema Parquet tables** (`5,825,707` total rows, excluding raw `116.4M` hourly arrays) directly from `data/warehouse/omnimarket.duckdb` using exact `INT64` micro-units and `INT16` basis-point discounts sorted by `(dt, city_id, product_id, store_id)`:
-  - **On-Disk ZSTD Parquet:** `56.21 MB`
-  - **Conservative VertiPaq In-Memory Estimate:** **`169.39 MB`** — **`51.6%` below the `< 350 MB` VertiPaq budget gate**!
+  - **On-Disk ZSTD Parquet:** `56.49 MB`
+  - **Conservative Analytical VertiPaq In-Memory Estimate:** **`170.27 MB`** — **`51.4%` below the `< 350 MB` VertiPaq budget gate**! *(Analytical estimate from Parquet cardinalities & bit-widths; live Analysis Services DMV queries are provided as ready-to-run templates in `bi/dax/vertipaq_and_benchmark_queries.dax`.)*
   - **Exact Micro-Unit Conservation Drift (DuckDB → BI Parquet):** **`0` micro-units** (`4,648,888,590,000` exact).
-- Compiled **26 Git-diffable TMDL files** (`bi/omnimarket.pbip` + `omnimarket.SemanticModel/definition/`) via **real Tabular Editor 2.29.0 CLI**, executing 3 C# governance/automation scripts (`bi/scripts/*.csx`):
+- Compiled **25 Git-diffable TMDL files** (`bi/omnimarket.pbip` + `omnimarket.SemanticModel/definition/`, `20` semantic tables) via **real Tabular Editor 2.29.0 CLI**, executing 3 C# governance/automation scripts (`bi/scripts/*.csx`), alongside an **empty 4-page PBIR report shell (`bi/omnimarket.Report`)** ready for interactive visual authoring in Power BI Desktop:
   - **Real Tabular Editor 2 Best Practice Analyzer (`bi/bpa/omnimarket_bpa_rules.json`):** **`0` total violations (`0` critical)** across all 8 custom rules.
-  - **Strict Epistemic Hygiene:** `33/33` DAX measures cleanly separated across 4 display folders (`01_Empirical_Facts` `[10]`, `02_Causal_Estimates` `[8]`, `03_Calibrated_Simulation_WhatIf` `[12]`, `04_Inline_SVG_MicroVisuals` `[3]`), with `0` hardcoded constant KPIs.
-  - **Executive Features:** `5` live What-If Margin/Spoilage/Drop-Cost sliders (pure VertiPaq Storage Engine `SUM` formulas), `2` Calculation Groups (`CG_TimeIntelligence`, `CG_DemandRegime`), `1` Field Parameter (`FP_ExecutiveKPI`), `3` inline DAX `<svg>` micro-visuals (`ImageUrl`), Dynamic RLS (`Regional_City_Manager` via `USERPRINCIPALNAME()`), and DAX Studio VertiPaq DMV + timing benchmarks (`bi/dax/vertipaq_and_benchmark_queries.dax`).
+  - **Strict Epistemic Hygiene:** `36/36` DAX measures cleanly separated across 4 display folders (`01_Empirical_Facts` `[9]` + `2` empirical SVGs = **`11` `[Empirical Fact]`**, including raw-POS & uncensored-eval WAPE/coverage; `02_Causal_Estimates` **`[12]`**, including MNAR-target WAPE/MAPIE coverage; `03_Calibrated_Simulation_WhatIf` `[12]` + `1` sim SVG = **`13` `[Calibrated Simulation]`**), with `0` hardcoded constant KPIs.
+  - **Executive Semantic Features:** `5` What-If Margin/Spoilage/Drop-Cost sliders (`0.05` step on Drop Cost & Goodwill so `$3.20` and `$1.80` defaults are directly selectable; pure VertiPaq Storage Engine `SUM` formulas that re-price the static pre-solved MILP allocation—not live HiGHS re-solving), `1` Calculation Group (`CG_TimeIntelligence`), `1` Field Parameter (`FP_ExecutiveKPI`), `3` `ISBLANK()`-guarded inline DAX `<svg>` micro-visuals (`ImageUrl`), Dynamic RLS (`Regional_City_Manager` via `USERPRINCIPALNAME()`), and ready-to-run DAX Studio templates (`bi/dax/vertipaq_and_benchmark_queries.dax`).
 
 ### 7.2 Layer 7 Red-Team QA: Hypothesis Property/Metamorphic Suite & 12-Gate Incident Triage
-- **Hypothesis Property-Based & Metamorphic Red-Team Tests (`tests/test_mod06_redteam.py`):** Verified 5 mathematical invariants across randomized adversarial inputs—MNAR monotonicity & 0-stockout identity, KKT non-negative WLS sum conservation (`< 1e-7`), HiGHS MILP budget feasibility + metamorphic drop-cost monotonicity (`F_drop_hi > F_drop_lo` ⇒ `dispatches_hi <= dispatches_lo`), Empirical Bayes posterior bounds & shrinkage contraction, and Sobol QMC coherent tail ordering (`CVaR95 <= VaR95 <= p50 <= p95`).
+- **Hypothesis Property-Based & Metamorphic Red-Team Tests (`tests/test_mod06_redteam.py`):** Verified 5 mathematical invariants across randomized adversarial inputs—MNAR monotonicity & 0-stockout identity, KKT non-negative WLS sum conservation (`< 1e-7`), HiGHS MILP budget feasibility + metamorphic drop-cost monotonicity (`F_drop_hi > F_drop_lo` ⇒ `dispatches_hi <= dispatches_lo`), Empirical Bayes posterior bounds & shrinkage contraction, and production-stratified Sobol QMC coherent tail ordering (`CVaR95 <= VaR95 <= p50 <= p95`).
 - **End-to-End 12-Gate Automated Incident Triage (`src/omnichannel/qa/incident_triage.py`):**
 
 | Layer | SLA Gate | Audited Observation | Gate Status |
 | :--- | :--- | :--- | :---: |
-| **Layer 2 (Bronze)** | Exact Micro-Unit ADBC Conservation | `4,648,888.590000` (`0` drift, `420.8×` speedup) | **PASS** |
-| **Layers 3–4 (Warehouse)** | SQLMesh WAP Audits & Temporal Leakage | `38/38` audits passed; `0` static / `0.0` counterfactual leaks | **PASS** |
-| **Layer 5A (Forecasting)** | Two-Tier Coherence & Mondrian MAPIE 90% PI | `3.64e-11` max coherence err; `89.33%` empirical coverage | **PASS** |
-| **Layer 1/5B (Causal ML)** | Simulator ATE Recovery & DoubleML Placebo | `ATE* = 1.4329` inside 95% CI; Placebo `p = 0.5596` | **PASS** |
-| **Layer 5C (OR & Risk)** | HiGHS MILP Budget & Sobol Variance Reduction | `0` budget violations (`99.61%` Opt); `315.9×` var reduction | **PASS** |
-| **Layers 6–7 (BI & QA)** | VertiPaq Budget, Real TE2 BPA & TMDL Audit | `169.39 MB < 350 MB`; `0` BPA violations; `33/33` tagged | **PASS** |
+| **Layer 2 (Bronze)** | Exact Micro-Unit ADBC Conservation | `4,648,888.590000` (`0` drift, `420.8×` vs. `executemany`) | **PASS** |
+| **Layers 3–4 (Warehouse)** | SQLMesh WAP Audits & Temporal Leakage | `38/38` audits passed; `0` static AST leaks (toy counterfactual in `pytest`) | **PASS** |
+| **Layer 5A (Forecasting)** | Two-Tier Coherence & Mondrian MAPIE 90% PI | `3.64e-11` max coherence err; `89.33%` MNAR / `88.65%` Raw POS coverage | **PASS** |
+| **Layer 1/5B (Causal ML)** | Simulator ATE Recovery & DoubleML Placebo | `ATE* = 1.4329` inside 95% CI; Placebo `p = 0.7033` | **PASS** |
+| **Layer 5C (OR & Risk)** | HiGHS MILP Budget & Sobol Variance Reduction | `0` budget violations (`99.63%` Opt, `4` fallbacks); `316.0×` var reduction | **PASS** |
+| **Layers 6–7 (BI & QA)** | VertiPaq Est., Real TE2 BPA & TMDL Audit | `170.27 MB < 350 MB`; `0` BPA violations; `36/36` tagged | **PASS** |
 
 ---
 
 ## 8. Executive Answers to Core Research Questions (RQ1–RQ4)
 
-- **RQ1 (Stockout Attenuation Bias on Promo Elasticity):** **`[Causal Estimate]`** Open-hour stockouts (`44.27%` incidence, `86.83%` evening carryovers) severely attenuate measured promotion elasticity. On all `4,483,927` clean training rows, 5-fold LightGBM `DoubleMLPLR` semi-elasticity rises from `0.4417` (raw POS) to **`0.5426`** (MNAR recovered) — a **`+22.85%` (`+0.1009`) attenuation bias correction**, independently corroborated on our Layer 1 SCM simulator (`0.7212` censored vs. `1.4188` latent recovering exact `ATE* = 1.4329`).
-- **RQ2 (Planned Campaigns vs. Unplanned Clearance):** **`[Causal Estimate]`** Planned platform promotions (`activity_flag = 1`, `N = 1.70M`) suffer the steepest stockout censoring (`0.3833` raw → **`0.5533`** MNAR recovered, **`+44.35%`** delta), whereas unplanned markdowns (`activity_flag = 0`, `N = 2.78M`) exhibit distinct overstock/expiry clearance dynamics (`0.7124` raw → `0.6066` MNAR recovered), documenting unobserved batch freshness as an explicit identification boundary.
-- **RQ3 (Local 16 GB Reconciliation & Conformal Coverage):** **`[Empirical Fact]`** Two-Tier Reconciliation replaces an infeasible `23.5 GB` 54K-series dense covariance matrix with a **`151.5 MB`** Tier 1 `MinTrace(mint_shrink)` graph + `< 20 MB` Tier 2 KKT non-negative `wls_var` water-filling projection—achieving **`3.64e-11`** 7-level coherence, cutting Store-SKU WAPE from `39.57%` → **`32.99%`**, and lifting 90% PI empirical coverage from `62.20%` (Naive Gaussian) → **`89.33%`** (Mondrian MAPIE).
-- **RQ4 (April 18–23 Southern Rainstorm Shock):** **`[Causal Estimate]`** Excluding rain-contaminated `city_id = 2` (`21.36` precip, which naively absorbed `61.75%` synthetic weight and erased the shock to `+3.01%`), Ridge ASCM + CUPAC (`59.65%` pre-storm variance reduction) estimates a **`+14.45%`** surge in instant grocery delivery demand during torrential rain—while raw POS sales captured only **`+7.07%`**, revealing that **half of the storm surge was lost to intraday dark-store stockouts**.
+- **RQ1 (Stockout Attenuation Bias on Promo Elasticity):** **`[Causal Estimate]`** Open-hour stockouts (`44.27%` incidence, `86.83%` evening carryovers) systematically attenuate measured promotion elasticity. On all `4,483,927` clean training rows, 5-fold LightGBM `DoubleMLPLR` semi-elasticity rises from `0.4446` (raw POS) to **`0.5494`** (MNAR recovered) — a **`+23.59%` (`+0.1049`) delta** (combining genuine censoring removal with two-stage `b_disc` imputation sensitivity), independently corroborated on our Layer 1 SCM simulator (`0.7236` censored vs. `1.4188` latent recovering exact `ATE* = 1.4329`).
+- **RQ2 (Planned Campaigns vs. Unplanned Clearance):** **`[Causal Estimate]`** Planned platform promotions (`activity_flag = 1`, `N = 1.70M`) show the steepest upward shift (`0.3844` raw → **`0.5619`** MNAR recovered, **`+46.18%`** delta), whereas unplanned markdowns (`activity_flag = 0`, `N = 2.78M`) move in the opposite direction (`0.7129` raw → `0.6114` MNAR recovered), highlighting overstock/expiry clearance dynamics and unobserved batch freshness as an explicit identification boundary.
+- **RQ3 (Local 16 GB Reconciliation & Conformal Coverage):** **`[Empirical Fact]` + `[Causal Estimate]`** Two-Tier Reconciliation replaces an infeasible `23.5 GB` 54K-series dense covariance matrix with a **`151.5 MB`** Tier 1 `MinTrace(mint_shrink)` graph + `< 20 MB` Tier 2 KKT non-negative `wls_var` water-filling projection—achieving **`3.64e-11`** 7-level coherence, cutting Store-SKU WAPE from `39.57%` → **`32.99%`** vs. MNAR (`48.60%` → **`41.27%`** vs. Raw POS; `35.84%` on uncensored eval), and lifting 90% PI empirical coverage from `86.62%` (fair unscaled Naive Gaussian, width `1.934`) → **`89.33%`** (Mondrian MAPIE, narrower width `1.748`; `88.65%` vs. Raw POS; `91.71%` uncensored).
+- **RQ4 (April 18–23 Southern Rainstorm Shock):** **`[Causal Estimate]`** Excluding rain-contaminated `city_id = 2` (`21.36` precip, which naively absorbed `61.75%` synthetic weight and erased the shock to `+3.01%`), Ridge ASCM + CUPAC (`59.65%` pre-storm variance reduction) estimates a **`+14.45%`** surge in instant grocery delivery demand during torrential rain (**`+13.71%`** under strictly exogenous calendar-only CUPAC)—while raw POS sales captured only **`+7.07%`** (`+6.77%` calendar-only), revealing that roughly **half of the storm surge was lost to intraday dark-store stockouts** (with transparent reporting of `p = 0.1429` finite-sample randomization inference and `-6.28%` MNAR in-time placebo noise).
 
 ### Operational Bottom Line (`[Calibrated Simulation]` + `[Empirical Fact]`)
-Coupling Module 3's calibrated conformal intervals to native **HiGHS MILP** (`21,189` cohorts, `99.61%` proven Optimal) lifts simulated 7-day cold-chain contribution margin by **`+$32,702.27 (+4.87%)`** (`$671,240` → `$703,942`), avoids **`37,576`** loss-making micro-drops, saves **`+9,929.3`** spoiled units (`15.33%` → `13.83%`), and raises `VaR 95%` downside protection by **`+$72,069`** across 10,000 correlated 18-city Sobol QMC trials (`315.9×` lower estimator variance than PRNG), while Empirical Bayes Beta-Binomial triage eliminates false-alarm ops audits (`+3.21%` out-of-sample store-SKU MSE lift).
+Coupling Module 3's calibrated conformal intervals to native **HiGHS MILP** (`21,189` cohorts, `99.63%` proven Optimal, `4` fallbacks) lifts simulated 7-day cold-chain contribution margin at realistic drop-cost economics (`$3.20` drop, `1.0` pack) by **`+$32,454.03 (+4.83%)`** on MNAR demand (`$671,240` → `$703,694`) and **`+$77,469.44 (+42.93%)`** on Raw POS sales (`$180,458` → `$257,928`), avoids **`37,578`** loss-making micro-drops, saves **`+9,915.8`** spoiled units, and raises `VaR 95%` downside protection by **`+$72,222`** across `16,384` (`2^14`) correlated 18-city Sobol QMC trials (`316.0×` lower estimator variance than PRNG), while Empirical Bayes Beta-Binomial triage improves out-of-sample store-SKU MSE by **`+3.21%`**.
 
 ---
 

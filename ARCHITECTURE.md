@@ -22,7 +22,7 @@ flowchart TD
 
     subgraph L34 ["Layers 3-4: Silver & Gold Warehouse (Module 2)"]
         SQLMESH["SQLMesh Virtual Data Environments on DuckDB"]
-        SILVER["Silver: Gap-and-Island Stockout Spells +<br/>Temporal Spines + 4-4-5 Fiscal Calendar"]
+        SILVER["Silver: Gap-and-Island Stockout Spells +<br/>Temporal Spines + Custom 4-4-5 Fiscal Calendar"]
         GOLD["Gold: Kimball Multi-Grain Facts +<br/>SQLGlot AST Column Lineage + 30+ Audits"]
         SQLMESH --> SILVER --> GOLD
     end
@@ -32,7 +32,7 @@ flowchart TD
     subgraph L5 ["Layer 5: Decision Science & Optimization (Modules 3-5)"]
         L5A["5A: MNAR Censored Demand Recovery +<br/>StatsForecast + MAPIE Conformal +<br/>Two-Tier Hierarchical Reconciliation"]
         L5B["5B: DoubleML Discount Elasticity<br/>(Stratified by activity_flag) +<br/>ASCM & CUPAC Weather Shock"]
-        L5C["5C: HiGHS MILP Allocation +<br/>Empirical Bayes Shrinkage +<br/>10,000-Trial Sobol QMC Risk"]
+        L5C["5C: HiGHS MILP Allocation +<br/>Empirical Bayes Shrinkage +<br/>16,384-Trial Sobol QMC Risk"]
         L5A --> L5B --> L5C
     end
 
@@ -54,8 +54,8 @@ flowchart TD
 
 In `FreshRetailNet-50K`, **Module 3 (Censored Demand Recovery)** MUST execute before **Module 4 (Causal Discount Elasticity)**:
 
-- `[Empirical Fact]` Open-hour (`06:00–22:00`) stockouts occur on **44.27%** of all store-SKU-days (mean **3.18** stockout hours/day).
-- `[Empirical Fact]` Within `(store_id, product_id)`, deeper discounts positively correlate with stockouts (`corr(1 - discount, stockout_flag) = +0.0634`). Discounted days (`< 0.90`) start with *lower* stockouts at `06:00` (5.7% vs. 7.5%), cross over at `12:00` (15.8% vs. 15.3%), and surge by `22:00` (43.7% vs. 40.9%); deep discounts (`< 0.50`) spike stockouts from **43.0% → 66.0%**.
+- `[Empirical Fact]` Open-hour (`06:00–22:00`) stockouts occur on **44.27%** of all raw store-SKU-days (mean **3.18** stockout hours/day).
+- `[Empirical Fact]` On clean valid-discount rows (after quarantining `discount == 0.0` and `> 1.0`), within-`(store_id, product_id)` demeaned `corr(1 - discount, stockout_flag) = +0.0643` (`+0.0634` pre-quarantine). Discounted days (`< 0.90`) start with *lower* stockouts at `06:00` (`5.70%` vs. `6.53%`), cross over by `12:00` (`15.69%` vs. `14.25%`), and exceed regular days at `22:00` (`43.38%` vs. `40.92%`); legitimate deep discounts (`0 < discount < 0.50`) raise stockout incidence from **`43.15%` → `53.83%`**.
 - **Consequence:** Running DoubleML on raw observed `sale_amount` measures *censored sales*, not true latent demand—producing systematic attenuation bias. Recovering MNAR censored demand first allows us to quantify the **Raw-vs-Recovered Elasticity Delta** side-by-side.
 
 ---
@@ -76,7 +76,7 @@ Our target Windows laptop has **15.37 GB total RAM** and **16 logical CPU thread
 | `(store_id, first_category_id)` | 13,040 | **1.36 GB** | Tier 2: Diagonal **`wls_var` / `wls_struct`** |
 | `(store_id, product_id)` | **50,000** | **20.0 GB** *(exceeds host RAM!)* | Tier 2: Diagonal **`wls_var` / `wls_struct`** |
 
-**Design Proof:** Computing a dense 50,000 × 50,000 covariance matrix requires 20.0 GB in `float64` before Cholesky/inversion overhead—guaranteed OOM on 16 GB RAM. Our **Two-Tier Reconciliation** achieves full cross-series correlation capture up through `(city, product)` (`74 MB`) and exact `< 1e-6` coherence down to all `50,000` store-SKUs via diagonal WLS in seconds.
+**Design Proof:** Computing a dense 50,000 × 50,000 covariance matrix requires 20.0 GB in `float64` before Cholesky/inversion overhead—guaranteed OOM on 16 GB RAM. Our **Two-Tier Reconciliation** operates on all **`49,886` active clean store-SKU pairs** (`114` all-zero quarantined pairs excluded) and `3,039` active clean `(city, product)` pairs (`4,352` total Tier 1 nodes, `151.52 MB` dense cov), achieving full cross-series correlation capture up through `(city, product)` and exact `< 1e-6` coherence (`3.64e-11`) down to all `49,886` store-SKUs via diagonal KKT WLS in seconds.
 
 ---
 
@@ -125,8 +125,8 @@ omnichannel-marketplace-engine/
 │   ├── warehouse/                 # Module 2: Layers 3-4 SQLMesh Silver & Gold orchestration
 │   │   ├── stage_bronze.py            # Streams Delta 3.x Bronze into DuckDB under 4GB RAM cap
 │   │   ├── lineage.py                 # Multi-hop SQLGlot AST column lineage extractor
-│   │   ├── audits.py                  # 38-check conservation, zero-fanout, spell & 4-4-5 audits
-│   │   ├── leakage.py                 # Static SQLGlot AST + 1,000x counterfactual leakage guard
+│   │   ├── audits.py                  # 38-check conservation, zero-fanout, spell & Custom 4-4-5 audits
+│   │   ├── leakage.py                 # Static SQLGlot AST guard + 1,000x toy counterfactual proof
 │   │   ├── sql_lint.py                # SQLFluff DuckDB linter for SQLMesh models
 │   │   └── pipeline.py                # End-to-end Module 2 VDE dev->prod CLI orchestrator
 │   ├── forecasting/               # Module 3: Layer 5A Demand Recovery, MAPIE & Reconciliation
@@ -142,22 +142,22 @@ omnichannel-marketplace-engine/
 │   ├── optimization/              # Module 5: Layer 5C HiGHS MILP, Empirical Bayes & Sobol QMC
 │   │   ├── milp_allocation.py         # 10-decile LogNormal HiGHS MILP vs. Naive Proportional
 │   │   ├── empirical_bayes.py         # Beta-Binomial MMLE shrinkage (898 stores & 49,886 pairs)
-│   │   ├── sobol_qmc.py               # Zero-Jensen-bias 10K Scrambled Sobol QMC & PRNG proof
+│   │   ├── sobol_qmc.py               # Zero-Jensen-bias 16,384-trial (2^14) Sobol QMC & PRNG proof
 │   │   └── pipeline.py                # End-to-end Module 5 348.7K-row CLI orchestrator
 │   ├── bi/                        # Module 6: Layer 6 Semantic Export & PBIP/TMDL Automation
-│   │   ├── export_semantic_tables.py  # 12 lean Gold Parquet exports + <350 MB VertiPaq audit
-│   │   └── build_pbip_model.py        # Compiles 26 TMDL files via Tabular Editor 2 & runs BPA
+│   │   ├── export_semantic_tables.py  # 12 lean Gold Parquet exports + <350 MB analytical VertiPaq audit
+│   │   └── build_pbip_model.py        # Compiles 25 TMDL files via Tabular Editor 2 & runs BPA
 │   └── qa/                        # Module 6: Layer 7 Red-Team Governance & Incident Triage
 │       ├── tmdl_validator.py          # OS-agnostic TMDL, RLS, SVG & Epistemic Hygiene audit
 │       ├── incident_triage.py         # 12-gate SLA triage engine across Modules 0-6
 │       └── pipeline.py                # End-to-end Module 6 CLI orchestrator
 ├── bi/                            # Git-native Windows Power BI Project (PBIP / TMDL / PBIR)
 │   ├── omnimarket.pbip                # Opens natively in Power BI Desktop
-│   ├── omnimarket.SemanticModel/      # 26 TabularEditor-compiled TMDL files (0 BPA violations)
-│   ├── omnimarket.Report/             # 4-page PBIR executive report shell
+│   ├── omnimarket.SemanticModel/      # 25 TabularEditor-compiled TMDL files (20 tables, 36 measures, 0 BPA violations)
+│   ├── omnimarket.Report/             # Empty 4-page PBIR report shell ready for visual authoring
 │   ├── bpa/omnimarket_bpa_rules.json  # 8 custom Tabular Editor 2 Best Practice Analyzer rules
 │   ├── scripts/*.csx                  # 3 C# automation & epistemic governance scripts
-│   └── dax/vertipaq_and_benchmark_queries.dax  # DAX Studio VertiPaq DMV & timing suite
+│   └── dax/vertipaq_and_benchmark_queries.dax  # Ready-to-run DAX Studio VertiPaq DMV & timing templates
 ├── warehouse/                     # SQLMesh project (DuckDB gateway, 4GB RAM cap)
 │   ├── config.py                      # OS-agnostic SQLMesh config (concurrent_tasks=1 for DuckDB)
 │   ├── external_models.yaml           # Typed Bronze input contracts for AST lineage
@@ -171,7 +171,7 @@ omnichannel-marketplace-engine/
     ├── test_mod02_warehouse.py    # Module 2 tests: VDE, spells, spine, 4-4-5, 38 audits, leakage
     ├── test_mod03_forecasting.py  # Module 3 tests: 20-row MNAR proof, KKT WLS, MinT & MAPIE
     ├── test_mod04_causal.py       # Module 4 tests: IPF, 4D R-Vine, SCM DoubleML 95% CI, ASCM+CUPAC
-    ├── test_mod05_optimization.py # Module 5 tests: 4-store MILP, 20-store EB, 10K Sobol QMC proof
+    ├── test_mod05_optimization.py # Module 5 tests: 4-store MILP, 20-store EB, 16,384-trial Sobol QMC proof
     └── test_mod06_redteam.py      # Module 6 tests: Hypothesis properties, metamorphic MILP, TMDL, triage
 ```
 
@@ -189,4 +189,4 @@ Pillar 1 (Modules 0–6) is complete end-to-end. Pillars 2 (`Cainiao-AI/LaDe`) a
 
 1. `main` always stays green; every module is built on a dedicated feature branch (e.g., `feat/mod-00-foundation`).
 2. Pull requests trigger GitHub Actions CI running `ruff check`, `ruff format --check`, `sqlfluff`, and `pytest`.
-3. Every raw dataset download writes and verifies a SHA-256 manifest (`data/raw/freshretailnet_50k/manifest.sha256.json`) so any future run or reviewer reproduces byte-identical inputs.
+3. Every raw dataset download verifies against the repo-pinned SHA-256 manifest (`manifests/freshretailnet_50k.sha256.json`, plus a local runtime copy under `data/raw/freshretailnet_50k/`) so any future run or reviewer reproduces byte-identical inputs.

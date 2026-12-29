@@ -19,7 +19,10 @@ import numpy as np
 import polars as pl
 import pytest
 
-from omnichannel.forecasting.censored_demand import recover_mnar_demand
+from omnichannel.forecasting.censored_demand import (
+    recover_mnar_demand,
+    validate_mnar_artificial_censoring,
+)
 from omnichannel.forecasting.conformal_forecast import run_mapie_conformal_pipeline
 from omnichannel.forecasting.reconciliation import (
     build_causal_balanced_train_panel,
@@ -145,6 +148,39 @@ def test_toy_20_row_mnar_censored_demand_recovery() -> None:
     assert mae_mnar < mae_prorata < mae_raw
 
 
+def test_mnar_artificial_censoring_validation() -> None:
+    """Verify artificial evening censoring validation fits train-only and beats raw & pro-rata."""
+    rows: list[dict[str, object]] = []
+    base_dt = date(2024, 4, 1)
+    # 20 uncensored train days with 20% morning (6..13) and 80% evening rush (14..21)
+    for d_idx in range(20):
+        is_promo = d_idx % 3 == 0
+        mult = 1.6 if is_promo else 1.0
+        h_sales = [0.0] * 6 + [0.25 * mult] * 8 + [1.00 * mult] * 8 + [0.0] * 2
+        rows.append(
+            {
+                "city_id": 1,
+                "store_id": 10,
+                "first_category_id": 3,
+                "product_id": 101,
+                "dt": (base_dt + timedelta(days=d_idx)).isoformat(),
+                "sale_amount": float(sum(h_sales)),
+                "hours_sale": h_sales,
+                "hours_stock_status": [0] * 24,
+                "stock_hour6_22_cnt": 0,
+                "discount": 0.70 if is_promo else 1.00,
+                "activity_flag": 1 if is_promo else 0,
+                "_source_split": "train",
+            }
+        )
+    df = pl.DataFrame(rows)
+    val = validate_mnar_artificial_censoring(df, censor_start_hour=14, holdout_days=5)
+    assert val["validated"] is True
+    assert val["uncensored_holdout_rows_masked"] == 5
+    assert val["mae_sota_mnar"] < val["mae_naive_prorata"] < val["mae_raw_censored"]
+    assert val["wape_sota_mnar"] < val["wape_naive_prorata"] < val["wape_raw_censored"]
+
+
 def test_exact_nonnegative_wls_water_filling_projection() -> None:
     """Hand-verifiable 4-store WLS projection where unconstrained WLS would go negative."""
     # Unconstrained adjustment: target = 10.0, sum(y_hat) = 14.0 -> deficit = -4.0
@@ -244,6 +280,8 @@ def test_two_tier_reconciliation_coherence_and_mapie_conformal_gate() -> None:
     assert rec_summary.coherence_gate_lt_1e6_passed is True
     assert rec_summary.reconciled_max_coherence_error_all_7_levels < 1e-6
     assert rec_summary.nonnegativity_passed is True
+    assert rec_summary.eval_wape_unreconciled_base_store_sku > 0.0
+    assert rec_summary.eval_wape_unreconciled_base_city_product > 0.0
 
     # 3. Rolling Temporal Mondrian MAPIE Conformal Prediction (`confidence_level=0.90`)
     fcst_pi, conf_summary = run_mapie_conformal_pipeline(
@@ -258,8 +296,8 @@ def test_two_tier_reconciliation_coherence_and_mapie_conformal_gate() -> None:
     assert fcst_pi.height == 48 * 7
     assert float(fcst_pi["mapie_pi90_lo"].min()) >= 0.0
     assert bool((fcst_pi["mapie_pi90_hi"] >= fcst_pi["mapie_pi90_lo"]).all())
-    assert (
-        conf_summary.mapie_conformal_empirical_coverage
-        > conf_summary.naive_gaussian_empirical_coverage
+    # Fair unscaled Naive Gaussian miscalibrates (over-covers or under-covers); MAPIE lands closer to 0.90
+    assert abs(conf_summary.mapie_conformal_empirical_coverage - 0.90) < abs(
+        conf_summary.naive_gaussian_empirical_coverage - 0.90
     )
     assert 0.85 <= conf_summary.mapie_conformal_empirical_coverage <= 0.96

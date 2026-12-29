@@ -56,7 +56,7 @@
     },
     {
       "ID": "OME_DISABLE_AUTO_DATETIME",
-      "Name": "Model must disable Auto Date/Time (use conformed NRF 4-4-5 dim_fiscal_calendar)",
+      "Name": "Model must disable Auto Date/Time (use conformed Custom 4-4-5 dim_fiscal_calendar)",
       "Category": "Performance",
       "Description": "Hidden local date tables bloat VertiPaq RAM. Use the single conformed dim_fiscal_calendar marked as Date Table.",
       "Severity": 3,

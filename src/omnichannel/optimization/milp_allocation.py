@@ -95,9 +95,12 @@ def build_conformal_scenarios(
       1. Retail unit demand is strictly non-negative and right-skewed; symmetric additive Normal
          intervals clip at `0.0` (25.4% of rows), inflating finite-sample scenario means and
          under-estimating `E[min(1, D)]` for medium-turn stores (`y_hat ~ 0.9`).
-      2. Matching log-dispersion `sigma_log = ln(pi90_hi / y_hat) / z_95` and exact finite-sample
-         mean-centering guarantees `mean_k(D_{s,k}) == y_reconciled` with 10 smooth equal-weight
-         deciles (`0.10` probability each), eliminating central point-mass cliffs.
+      2. Matching symmetric log-variance `sigma_log = ln(pi90_hi / y_hat) / z_95` anchored to
+         the upper conformal bound `pi90_hi` (note: `pi90_lo` is intentionally not used in
+         `sigma_log` because left-clipped low-velocity intervals collapse `ln(pi90_lo / y_hat)`)
+         and exact finite-sample mean-centering guarantees `mean_k(D_{s,k}) == y_reconciled`
+         with 10 smooth equal-weight deciles (`0.10` probability each), eliminating central
+         point-mass cliffs.
     """
     mu = np.maximum(np.asarray(y_hat, dtype=np.float64), 0.0)
     _ = np.asarray(
@@ -148,10 +151,12 @@ def solve_highs_milp_cohort(
     scenarios: np.ndarray,
     supply_budget: float,
     econ: PerishableEconomics,
-) -> tuple[np.ndarray, np.ndarray, str]:
+    *,
+    time_limit: float = 1.0,
+) -> tuple[np.ndarray, np.ndarray, str, bool]:
     """Solve exact multi-store Newsvendor MILP for one `(city_id, product_id, dt)` via `highspy`.
 
-    Variables (`M` stores, `K = 5` scenarios):
+    Variables (`M` stores, `K = 10` equal-weight conformal decile scenarios):
       - `n_s` (`0 .. M-1`): integer pack count `>= 0` (`q_s = pack_size * n_s`)
       - `z_s` (`M .. 2M-1`): binary dispatch indicator (`1` if store `s` receives delivery)
       - `u_{s,k}` (`2M .. 2M + M*K - 1`): continuous fulfilled demand in `[0, D_{s,k}]`
@@ -161,13 +166,15 @@ def solve_highs_milp_cohort(
       2. `-n_s + z_s <= 0`                  (if dispatched, ship at least 1 pack)
       3. `u_{s,k} - pack * n_s <= 0`        (fulfilled sales <= allocated quantity)
       4. `sum_s pack * n_s <= supply_budget` (city DC perishable supply cap)
+
+    Returns `(qty, dispatched, status_str, used_naive_fallback)`.
     """
     m, k_scen = scenarios.shape
     pack = econ.pack_size
     max_packs_budget = int(np.floor(max(supply_budget, 0.0) / pack + 1e-9))
     if m == 0 or max_packs_budget <= 0:
         zeros = np.zeros(m, dtype=np.float64)
-        return zeros, zeros.copy(), "Optimal"
+        return zeros, zeros.copy(), "Optimal", False
 
     # Exact Newsvendor valid inequality:
     # Marginal expected profit of shipping past `D_{s, k}` becomes strictly negative once
@@ -267,7 +274,7 @@ def solve_highs_milp_cohort(
     h = highspy.Highs()
     h.silent()
     h.setOptionValue("mip_rel_gap", 1e-4)
-    h.setOptionValue("time_limit", 1.0)
+    h.setOptionValue("time_limit", float(time_limit))
     h.setOptionValue("threads", 1)
 
     lp = highspy.HighsLp()
@@ -294,7 +301,7 @@ def solve_highs_milp_cohort(
         qty_fb, disp_fb = allocate_naive_proportional_cohort(
             scenarios.mean(axis=1), supply_budget, econ
         )
-        return qty_fb, disp_fb, status_str
+        return qty_fb, disp_fb, status_str, True
 
     packs = np.maximum(0.0, np.round(sol[0:m]))
     qty = packs * pack
@@ -318,9 +325,9 @@ def solve_highs_milp_cohort(
             - econ.fixed_drop_cost * np.sum(disp_fb)
         )
         if exp_fb > exp_milp:
-            return qty_fb, disp_fb, status_str
+            return qty_fb, disp_fb, status_str, True
 
-    return qty, dispatched, status_str
+    return qty, dispatched, status_str, False
 
 
 def evaluate_realized_profit(
@@ -354,12 +361,14 @@ def evaluate_realized_profit(
 def run_multi_store_milp_allocation(
     eval_forecasts_df: pl.DataFrame,
     econ: PerishableEconomics | None = None,
+    *,
+    time_limit: float = 1.0,
 ) -> tuple[pl.DataFrame, dict[str, Any]]:
     """Solve Naive Proportional vs. HiGHS MILP across all `(city_id, product_id, dt)` cohorts.
 
     Expects columns:
       `city_id`, `store_id`, `product_id`, `dt`, `y_reconciled`, `mapie_pi90_lo`, `mapie_pi90_hi`,
-      `realized_demand`.
+      `realized_demand` (and optionally `realized_raw_sale` for dual Raw-POS profit scoring).
     """
     ec = econ or PerishableEconomics()
     ordered = eval_forecasts_df.sort(["city_id", "product_id", "dt", "store_id"])
@@ -372,6 +381,8 @@ def run_multi_store_milp_allocation(
     lo_arr = ordered["mapie_pi90_lo"].to_numpy().astype(np.float64)
     hi_arr = ordered["mapie_pi90_hi"].to_numpy().astype(np.float64)
     real_arr = ordered["realized_demand"].to_numpy().astype(np.float64)
+    has_raw_sale = "realized_raw_sale" in ordered.columns
+    raw_arr = ordered["realized_raw_sale"].to_numpy().astype(np.float64) if has_raw_sale else None
 
     all_scenarios = build_conformal_scenarios(yhat_arr, lo_arr, hi_arr)
 
@@ -397,16 +408,19 @@ def run_multi_store_milp_allocation(
 
     def _solve_slice(
         span: tuple[int, int],
-    ) -> tuple[int, int, np.ndarray, np.ndarray, np.ndarray, np.ndarray, str, float]:
+    ) -> tuple[int, int, np.ndarray, np.ndarray, np.ndarray, np.ndarray, str, bool, float]:
         s_i, e_i = span
         budget = float(np.sum(np.maximum(yhat_arr[s_i:e_i], 0.0))) * ec.supply_tightness_ratio
         nq, nz = allocate_naive_proportional_cohort(yhat_arr[s_i:e_i], budget, ec)
-        mq, mz, status = solve_highs_milp_cohort(all_scenarios[s_i:e_i], budget, ec)
-        return s_i, e_i, nq, nz, mq, mz, status, budget
+        mq, mz, status, used_fb = solve_highs_milp_cohort(
+            all_scenarios[s_i:e_i], budget, ec, time_limit=time_limit
+        )
+        return s_i, e_i, nq, nz, mq, mz, status, used_fb, budget
 
     cohorts_solved = len(bounds)
     optimal_count = 0
     time_limit_feasible_count = 0
+    incumbent_fallback_count = 0
     budget_violations = 0
 
     max_workers = 1 if cohorts_solved < 32 else 8
@@ -416,7 +430,7 @@ def run_multi_store_milp_allocation(
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
             solved_iter = list(pool.map(_solve_slice, bounds))
 
-    for s_i, e_i, nq, nz, mq, mz, status, budget in solved_iter:
+    for s_i, e_i, nq, nz, mq, mz, status, used_fb, budget in solved_iter:
         naive_qty[s_i:e_i] = nq
         naive_disp[s_i:e_i] = nz
         milp_qty[s_i:e_i] = mq
@@ -426,6 +440,8 @@ def run_multi_store_milp_allocation(
             optimal_count += 1
         elif "time limit" in st_low:
             time_limit_feasible_count += 1
+        if used_fb:
+            incumbent_fallback_count += 1
         if float(np.sum(mq)) > budget + 1e-6:
             budget_violations += 1
 
@@ -452,6 +468,39 @@ def run_multi_store_milp_allocation(
     milp_margin = float(np.sum(milp_perf["contribution_margin"]))
     margin_gain = milp_margin - naive_margin
 
+    raw_pos_scoring: dict[str, Any] | None = None
+    if raw_arr is not None:
+        naive_raw_perf = evaluate_realized_profit(naive_qty, naive_disp, raw_arr, ec)
+        milp_raw_perf = evaluate_realized_profit(milp_qty, milp_disp, raw_arr, ec)
+        total_raw_demand = max(float(np.sum(raw_arr)), 1e-9)
+        naive_raw_margin = float(np.sum(naive_raw_perf["contribution_margin"]))
+        milp_raw_margin = float(np.sum(milp_raw_perf["contribution_margin"]))
+        raw_gain = milp_raw_margin - naive_raw_margin
+        raw_pos_scoring = {
+            "naive_proportional_raw_pos": {
+                "realized_fill_rate_pct": round(
+                    float(np.sum(naive_raw_perf["sold_units"])) / total_raw_demand * 100.0, 2
+                ),
+                "realized_spoilage_rate_pct": round(
+                    float(np.sum(naive_raw_perf["spoilage_units"])) / naive_tot_alloc * 100.0, 2
+                ),
+                "realized_contribution_margin_sim_usd": round(naive_raw_margin, 2),
+            },
+            "highs_milp_raw_pos": {
+                "realized_fill_rate_pct": round(
+                    float(np.sum(milp_raw_perf["sold_units"])) / total_raw_demand * 100.0, 2
+                ),
+                "realized_spoilage_rate_pct": round(
+                    float(np.sum(milp_raw_perf["spoilage_units"])) / milp_tot_alloc * 100.0, 2
+                ),
+                "realized_contribution_margin_sim_usd": round(milp_raw_margin, 2),
+            },
+            "milp_vs_naive_margin_gain_raw_pos_sim_usd": round(raw_gain, 2),
+            "milp_vs_naive_margin_gain_raw_pos_pct": round(
+                raw_gain / max(abs(naive_raw_margin), 1e-9) * 100.0, 2
+            ),
+        }
+
     summary = {
         "epistemic_tag": "[Calibrated Simulation]",
         "economics": ec.to_dict(),
@@ -459,6 +508,7 @@ def run_multi_store_milp_allocation(
         "cohorts_solved": cohorts_solved,
         "highs_optimal_cohorts": optimal_count,
         "highs_timelimit_feasible_cohorts": time_limit_feasible_count,
+        "highs_incumbent_fallback_cohorts": incumbent_fallback_count,
         "highs_optimal_rate_pct": round(optimal_count / max(cohorts_solved, 1) * 100.0, 2),
         "budget_constraint_violations": budget_violations,
         "naive_proportional": {
@@ -487,9 +537,59 @@ def run_multi_store_milp_allocation(
         "milp_vs_naive_margin_gain_pct": round(
             margin_gain / max(abs(naive_margin), 1e-9) * 100.0, 2
         ),
+        "raw_pos_realized_scoring": raw_pos_scoring,
         "dispatches_avoided": int(np.sum(naive_disp) - np.sum(milp_disp)),
         "spoilage_units_saved": round(
             float(np.sum(naive_perf["spoilage_units"]) - np.sum(milp_perf["spoilage_units"])), 2
         ),
     }
     return result_df, summary
+
+
+def run_milp_sensitivity_grid(
+    eval_forecasts_df: pl.DataFrame,
+    *,
+    drop_costs: tuple[float, ...] = (1.50, 2.50, 3.20),
+    pack_sizes: tuple[float, ...] = (0.50, 1.00),
+    primary_summary: dict[str, Any] | None = None,
+    time_limit: float = 0.5,
+) -> list[dict[str, Any]]:
+    """Run compact `(fixed_drop_cost, pack_size)` sensitivity grid across all eval store-SKU-days."""
+    rows: list[dict[str, Any]] = []
+    for pack in pack_sizes:
+        for drop in drop_costs:
+            if (
+                primary_summary is not None
+                and abs(pack - float(primary_summary["economics"]["pack_size"])) < 1e-9
+                and abs(drop - float(primary_summary["economics"]["fixed_drop_cost"])) < 1e-9
+            ):
+                s = primary_summary
+            else:
+                ec = PerishableEconomics(fixed_drop_cost=drop, pack_size=pack)
+                _, s = run_multi_store_milp_allocation(
+                    eval_forecasts_df, econ=ec, time_limit=time_limit
+                )
+            raw_s = s.get("raw_pos_realized_scoring") or {}
+            rows.append(
+                {
+                    "fixed_drop_cost_usd": drop,
+                    "pack_size_units": pack,
+                    "highs_optimal_rate_pct": s["highs_optimal_rate_pct"],
+                    "highs_incumbent_fallback_cohorts": s["highs_incumbent_fallback_cohorts"],
+                    "naive_margin_mnar_sim_usd": s["naive_proportional"][
+                        "realized_contribution_margin_sim_usd"
+                    ],
+                    "milp_margin_mnar_sim_usd": s["highs_milp"][
+                        "realized_contribution_margin_sim_usd"
+                    ],
+                    "milp_gain_mnar_sim_usd": s["milp_vs_naive_margin_gain_sim_usd"],
+                    "milp_gain_mnar_pct": s["milp_vs_naive_margin_gain_pct"],
+                    "milp_gain_raw_pos_sim_usd": raw_s.get(
+                        "milp_vs_naive_margin_gain_raw_pos_sim_usd"
+                    ),
+                    "milp_gain_raw_pos_pct": raw_s.get("milp_vs_naive_margin_gain_raw_pos_pct"),
+                    "dispatches_avoided": s["dispatches_avoided"],
+                    "spoilage_units_saved": s["spoilage_units_saved"],
+                }
+            )
+    return rows

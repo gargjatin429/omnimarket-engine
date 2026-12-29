@@ -16,7 +16,7 @@ SOTA Empirical Bayes Beta-Binomial (`fit_beta_binomial_eb`):
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -33,7 +33,13 @@ class BetaBinomialPrior:
     log_likelihood: float
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        return {
+            "alpha_0": round(self.alpha_0, 4),
+            "beta_0": round(self.beta_0, 4),
+            "prior_mean": round(self.prior_mean, 5),
+            "prior_effective_sample_size": round(self.prior_effective_sample_size, 2),
+            "log_likelihood": round(self.log_likelihood, 2),
+        }
 
 
 def fit_beta_binomial_prior_mmle(
@@ -76,11 +82,11 @@ def fit_beta_binomial_prior_mmle(
     final_ll = -float(_neg_ll(res.x))
 
     return BetaBinomialPrior(
-        alpha_0=round(a_hat, 4),
-        beta_0=round(b_hat, 4),
-        prior_mean=round(a_hat / (a_hat + b_hat), 5),
-        prior_effective_sample_size=round(a_hat + b_hat, 2),
-        log_likelihood=round(final_ll, 2),
+        alpha_0=a_hat,
+        beta_0=b_hat,
+        prior_mean=a_hat / (a_hat + b_hat),
+        prior_effective_sample_size=a_hat + b_hat,
+        log_likelihood=final_ll,
     )
 
 
