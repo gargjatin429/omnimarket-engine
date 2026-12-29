@@ -34,6 +34,10 @@ class Settings:
         return self.data_dir / "raw" / "freshretailnet_50k"
 
     @property
+    def raw_lade_dir(self) -> Path:
+        return self.data_dir / "raw" / "lade"
+
+    @property
     def audits_dir(self) -> Path:
         return self.data_dir / "audits"
 
