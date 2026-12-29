@@ -1,0 +1,5 @@
+role CityManagerRLS
+	modelPermission: read
+
+	tablePermission dim_city = dim_city[city_code] = LOWER(LEFT(USERPRINCIPALNAME(), 2)) || USERPRINCIPALNAME() = ""
+

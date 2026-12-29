@@ -1,0 +1,10 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+  "pageOrder": [
+    "p1_control_tower",
+    "p2_conformal_rvine",
+    "p3_erlangx_staffing",
+    "p4_privacy_governance"
+  ],
+  "activePageName": "p1_control_tower"
+}

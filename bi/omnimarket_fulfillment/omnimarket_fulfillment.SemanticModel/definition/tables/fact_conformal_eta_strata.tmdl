@@ -1,0 +1,43 @@
+table fact_conformal_eta_strata
+
+	column method_key
+		dataType: string
+		sourceColumn: method_key
+
+	column method_label
+		dataType: string
+		sourceColumn: method_label
+
+	column scenario
+		dataType: string
+		sourceColumn: scenario
+
+	column city_code
+		dataType: string
+		isHidden
+		sourceColumn: city_code
+
+	column n_test_orders
+		dataType: int64
+		sourceColumn: n_test_orders
+
+	column coverage_pct
+		dataType: double
+		sourceColumn: coverage_pct
+
+	column mean_width_min
+		dataType: double
+		sourceColumn: mean_width_min
+
+	column global_winkler_score_min
+		dataType: double
+		sourceColumn: global_winkler_score_min
+
+	partition fact_conformal_eta_strata_parquet = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/fact_conformal_eta_strata.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+				    Source
+

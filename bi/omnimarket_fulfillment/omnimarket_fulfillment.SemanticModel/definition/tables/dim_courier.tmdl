@@ -1,0 +1,44 @@
+table dim_courier
+
+	column city_code
+		dataType: string
+		isHidden
+		sourceColumn: city_code
+
+	column courier_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: courier_id
+
+	column lifetime_orders
+		dataType: int64
+		sourceColumn: lifetime_orders
+
+	column delivery_orders
+		dataType: int64
+		sourceColumn: delivery_orders
+
+	column pickup_orders
+		dataType: int64
+		sourceColumn: pickup_orders
+
+	column active_days
+		dataType: int64
+		sourceColumn: active_days
+
+	column distinct_h3_res8
+		dataType: int64
+		sourceColumn: distinct_h3_res8
+
+	column pickup_late_breach_orders
+		dataType: int64
+		sourceColumn: pickup_late_breach_orders
+
+	partition dim_courier_parquet = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/dim_courier.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+				    Source
+

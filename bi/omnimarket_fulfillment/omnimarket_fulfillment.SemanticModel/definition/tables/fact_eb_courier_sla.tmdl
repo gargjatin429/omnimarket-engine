@@ -1,0 +1,60 @@
+table fact_eb_courier_sla
+
+	column courier_key
+		dataType: string
+		sourceColumn: courier_key
+
+	column city_code
+		dataType: string
+		isHidden
+		sourceColumn: city_code
+
+	column courier_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: courier_id
+
+	column n_train
+		dataType: int64
+		sourceColumn: n_train
+
+	column k_train
+		dataType: int64
+		sourceColumn: k_train
+
+	column n_oct
+		dataType: int64
+		sourceColumn: n_oct
+
+	column k_oct
+		dataType: int64
+		sourceColumn: k_oct
+
+	column naive_mle_rate
+		dataType: double
+		sourceColumn: naive_mle_rate
+
+	column eb_posterior_rate
+		dataType: double
+		sourceColumn: eb_posterior_rate
+
+	column eb_ci90_low
+		dataType: double
+		sourceColumn: eb_ci90_low
+
+	column eb_ci90_high
+		dataType: double
+		sourceColumn: eb_ci90_high
+
+	column shrinkage_weight
+		dataType: double
+		sourceColumn: shrinkage_weight
+
+	partition fact_eb_courier_sla_parquet = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/fact_eb_courier_sla.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+				    Source
+

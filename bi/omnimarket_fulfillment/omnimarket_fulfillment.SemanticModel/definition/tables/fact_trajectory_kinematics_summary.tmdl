@@ -1,0 +1,66 @@
+table fact_trajectory_kinematics_summary
+
+	column dataset_scope
+		dataType: string
+		sourceColumn: dataset_scope
+
+	column total_pings
+		dataType: int64
+		sourceColumn: total_pings
+
+	column distinct_postmen
+		dataType: int64
+		sourceColumn: distinct_postmen
+
+	column distinct_days
+		dataType: int64
+		sourceColumn: distinct_days
+
+	column valid_clean_intervals
+		dataType: int64
+		sourceColumn: valid_clean_intervals
+
+	column teleport_spike_intervals
+		dataType: int64
+		sourceColumn: teleport_spike_intervals
+
+	column stationary_sec
+		dataType: double
+		sourceColumn: stationary_sec
+
+	column slow_walk_sec
+		dataType: double
+		sourceColumn: slow_walk_sec
+
+	column active_transit_sec
+		dataType: double
+		sourceColumn: active_transit_sec
+
+	column stationary_dwell_pct
+		dataType: double
+		sourceColumn: stationary_dwell_pct
+
+	column slow_walk_pct
+		dataType: double
+		sourceColumn: slow_walk_pct
+
+	column active_transit_pct
+		dataType: double
+		sourceColumn: active_transit_pct
+
+	column median_active_transit_kmh
+		dataType: double
+		sourceColumn: median_active_transit_kmh
+
+	column p90_active_transit_kmh
+		dataType: double
+		sourceColumn: p90_active_transit_kmh
+
+	partition fact_trajectory_kinematics_summary_parquet = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/fact_trajectory_kinematics_summary.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+				    Source
+

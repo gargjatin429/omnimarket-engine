@@ -80,5 +80,5 @@ To ensure **zero quality degradation** if quota runs out mid-task:
 ## 6. Pillar Overview (Read Only What You Need)
 
 - **Pillar 1 (Complete — `FreshRetailNet-50K`, Modules 0–6):** Done on `main` (PRs #1–#7) + audit-hardening PR #8. See `README.md`, `ARCHITECTURE.md`, `CASE_STUDY.md`. **Do NOT re-audit or rebuild Pillar 1 unless requested.**
-- **Pillar 2 (Next — `Cainiao-AI/LaDe`):** 10.7M real last-mile deliveries (H3 geospatial grids, business-hour dwell math, Erlang-X staffing, R-Vine tail delays). Source spec: `Omnichannel_Marketplace_SOTA_Cutting_Edge_Spec-x61ezs.docx`.
-- **Pillar 3 (Later — `mercari-us/merrec` + `Criteo Attribution`):** 25M-row streaming, bitemporal `ASOF JOIN`, Splink linkage, Hawkes bots, MinHash LSH, Absorbing Markov + Shapley-Owen ROAS, double-entry ledger.
+- **Pillar 2 (Complete — `Cainiao-AI/LaDe`, `P2-M0`–`P2-M5`):** Done on `main` (PR #9) + Part 2 PR #10 (`10.65M` deliveries/pickups, AES-256-GCM crypto-shredding, H3/Hilbert, SQLMesh dwell math, `51.12M` kinematics, 4D R-Vine, Mondrian CQR, Erlang-X HiGHS MILP, unrounded EB SLA, `bi/omnimarket_fulfillment/`). **Do NOT re-audit or rebuild Pillar 2 unless requested.**
+- **Pillar 3 (Next — `mercari-us/merrec` + `Criteo Attribution`):** 25M-row streaming, bitemporal `ASOF JOIN`, Splink linkage, Hawkes bots, MinHash LSH, Absorbing Markov + Shapley-Owen ROAS, double-entry ledger.

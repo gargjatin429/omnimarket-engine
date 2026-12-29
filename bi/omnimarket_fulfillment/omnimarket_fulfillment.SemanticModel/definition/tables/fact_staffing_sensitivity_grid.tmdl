@@ -1,0 +1,94 @@
+table fact_staffing_sensitivity_grid
+
+	column hourly_wage_usd
+		dataType: double
+		sourceColumn: hourly_wage_usd
+
+	column sla_breach_penalty_usd
+		dataType: double
+		sourceColumn: sla_breach_penalty_usd
+
+	column is_base_case
+		dataType: boolean
+		sourceColumn: is_base_case
+
+	column hubs_evaluated
+		dataType: int64
+		sourceColumn: hubs_evaluated
+
+	column highs_sota_optimal
+		dataType: int64
+		sourceColumn: highs_sota_optimal
+
+	column highs_sota_fallback
+		dataType: int64
+		sourceColumn: highs_sota_fallback
+
+	column highs_baseline_optimal
+		dataType: int64
+		sourceColumn: highs_baseline_optimal
+
+	column highs_baseline_fallback
+		dataType: int64
+		sourceColumn: highs_baseline_fallback
+
+	column oct_orders_evaluated
+		dataType: double
+		sourceColumn: oct_orders_evaluated
+
+	column flat_erlang_c_total_cost
+		dataType: double
+		sourceColumn: flat_erlang_c_total_cost
+
+	column flat_erlang_c_sla_pct
+		dataType: double
+		sourceColumn: flat_erlang_c_sla_pct
+
+	column psa_erlang_c_total_cost
+		dataType: double
+		sourceColumn: psa_erlang_c_total_cost
+
+	column psa_erlang_c_sla_pct
+		dataType: double
+		sourceColumn: psa_erlang_c_sla_pct
+
+	column sota_erlang_x_wage_cost
+		dataType: double
+		sourceColumn: sota_erlang_x_wage_cost
+
+	column sota_erlang_x_penalty_cost
+		dataType: double
+		sourceColumn: sota_erlang_x_penalty_cost
+
+	column sota_erlang_x_total_cost
+		dataType: double
+		sourceColumn: sota_erlang_x_total_cost
+
+	column sota_erlang_x_sla_pct
+		dataType: double
+		sourceColumn: sota_erlang_x_sla_pct
+
+	column sota_savings_vs_flat_usd
+		dataType: double
+		sourceColumn: sota_savings_vs_flat_usd
+
+	column sota_savings_vs_flat_pct
+		dataType: double
+		sourceColumn: sota_savings_vs_flat_pct
+
+	column sota_savings_vs_psa_usd
+		dataType: double
+		sourceColumn: sota_savings_vs_psa_usd
+
+	column sota_savings_vs_psa_pct
+		dataType: double
+		sourceColumn: sota_savings_vs_psa_pct
+
+	partition fact_staffing_sensitivity_grid_parquet = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/fact_staffing_sensitivity_grid.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+				    Source
+

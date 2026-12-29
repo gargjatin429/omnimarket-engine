@@ -1,0 +1,72 @@
+table fact_staffing_erlang_milp
+
+	column scenario
+		dataType: string
+		sourceColumn: scenario
+
+	column city_code
+		dataType: string
+		isHidden
+		sourceColumn: city_code
+
+	column region_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: region_id
+
+	column train_mu_orders_per_hr
+		dataType: double
+		sourceColumn: train_mu_orders_per_hr
+
+	column oct_days
+		dataType: int64
+		sourceColumn: oct_days
+
+	column oct_orders
+		dataType: double
+		sourceColumn: oct_orders
+
+	column flat_total_cost
+		dataType: double
+		sourceColumn: flat_total_cost
+
+	column flat_sla_pct
+		dataType: double
+		sourceColumn: flat_sla_pct
+
+	column psa_total_cost
+		dataType: double
+		sourceColumn: psa_total_cost
+
+	column psa_sla_pct
+		dataType: double
+		sourceColumn: psa_sla_pct
+
+	column sota_wage_cost
+		dataType: double
+		sourceColumn: sota_wage_cost
+
+	column sota_penalty_cost
+		dataType: double
+		sourceColumn: sota_penalty_cost
+
+	column sota_total_cost
+		dataType: double
+		sourceColumn: sota_total_cost
+
+	column sota_sla_pct
+		dataType: double
+		sourceColumn: sota_sla_pct
+
+	column sota_solver_status
+		dataType: string
+		sourceColumn: sota_solver_status
+
+	partition fact_staffing_erlang_milp_parquet = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/fact_staffing_erlang_milp.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+				    Source
+

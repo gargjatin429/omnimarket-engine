@@ -1,0 +1,9 @@
+{
+  "version": "4.0",
+  "datasetReference": {
+    "byPath": {
+      "path": "../omnimarket_fulfillment.SemanticModel"
+    },
+    "byConnection": null
+  }
+}
