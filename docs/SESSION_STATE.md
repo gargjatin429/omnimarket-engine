@@ -3,23 +3,25 @@
 Short, live handoff file updated after every milestone/commit so any fresh chat can resume with zero quality loss if quota runs out.
 
 - **Updated:** 2026-12-29
-- **Active Phase:** **Pillar 2 (`Cainiao-AI/LaDe`) — `P2-M0` Complete, Ready for `P2-M1`**
-- **Current Branch:** `feat/p2-m0-lade-foundation` (branched from `docs/pillar2-lade-plan` @ `de330c4`)
-- **Last Commit:** `P2-M0` foundation (downloader, SHA-256 manifest, full 10.65M + roads + 51.1M trajectory raw audit, 20-row toy proof, tests)
+- **Active Phase:** **Pillar 2 (`Cainiao-AI/LaDe`) — `P2-M1` Complete, Ready for `P2-M2`**
+- **Current Branch:** `feat/p2-m1-lade-bronze-privacy` (branched from `feat/p2-m0-lade-foundation` @ `374531f`)
+- **Last Commit:** `P2-M1` Bronze Lakehouse, AES-256-GCM PII Vault, H3/Hilbert clustering, on-disk Merkle, and tests
 - **Open PR:** None (`main` is clean at `18d9113`, PRs #1–#8 all merged)
 - **Untracked Files (DO NOT COMMIT):** `GEMINI_AUDIT_REPORT.md`
 
 ## Completed
 - Pillar 1 (Modules 0–6 + PR #8): complete & merged on `main` (`18d9113`).
-- **`P2-M0` (`feat/p2-m0-lade-foundation`):**
-  - Installed `h3==4.5.1`, `cryptography==51.0.1`, `pyvinecopulib==1.0.1` (`uv.lock` updated).
-  - Downloaded & SHA-256 verified all **13 non-redundant LaDe files (`2.52 GB`)** into `data/raw/lade/`; pinned `manifests/lade_10m.sha256.json`.
-  - Ran full streaming audit (`data/audits/p2_m0_raw_lade_audit.json`): **`10,650,808`** core rows (`4,514,661` delivery + `6,136,147` pickup, `16,062` couriers, `0501–1031`), `3` inverted TS, `336,575` overnight spans, `1,186,641` benign GPS skews, `1,526,474` (`24.88%`) early pickups vs `113,651` (`1.85%`) true late SLA breaches; `0` cancellation/status cols; `roads.csv` (`531,280` rows, EPSG:3857 → H3 joinable); `51,122,257` 20s trajectory pings (`2,076` MD5 `postman_id`s, `ds 0321–0420`, `0%` direct join overlap → independent kinematics benchmark); `2022` DOW check sharpest (`+6.15%` Sat/Sun consumer pickup surge; May 1–5 trough + 618 peak).
-  - Added 20-row hand-verifiable clock-skew & dwell toy proof (`tests/test_p2_m0_foundation.py`, `6/6` passed) + full pytest suite green.
+- **`P2-M0` (`feat/p2-m0-lade-foundation`, `374531f`):** 13 non-redundant LaDe files (`2.52 GB`) SHA-256 verified (`manifests/lade_10m.sha256.json`), full streaming raw audit (`10,650,808` rows + `531K` roads + `51.12M` 20s trajectories), 20-row toy proof.
+- **`P2-M1` (`feat/p2-m1-lade-bronze-privacy`):**
+  - Processed all **`10,650,808`** rows in **`50.08s`**: **`10,650,805`** clean Bronze rows + **`3`** quarantined (`inverted_timestamp` in `delivery_cq`), exact `INT64` `sum_raw_elapsed_sec = 131,986,214,400` verified across DuckDB native Parquet (`0.026s`) & Arrow zero-copy (`0.095s`).
+  - **AES-256-GCM PII Vault:** `19,679` active per-`(city, courier)` DEKs (`1.40 MB`), `0` plaintext GPS cols in `1,094.44 MB` Bronze Parquet, `19,545` H3 Res-8 hexagons preserved; 20-row test proves `O(1)` crypto-shredding + AAD tamper protection + H3 invariance.
+  - **On-Disk SHA-256 Merkle:** Verified all 10 Parquet files from disk (`merkle_root=5d463827...`); test proves 1-byte disk tamper detection.
+  - **`roads.csv` verified:** Covers **all 5 cities** (`531,280` segments: SH `163K`, YT `128K`, CQ `122K`, HZ `98K`, JL `20K`).
+  - **3-Layout Benchmark (1.86M Hangzhou `LaDe-D`):** H3+Hilbert `11.27 MB` (`42%` smaller than Lexicographic `19.42 MB`), `94.74%` spatial H3 pruning (`2.10 ms` vs `3.84 ms` Lex), while Lexicographic honestly wins temporal `ds` scans (`97.37%` pruning, `2.17 ms` vs `3.93 ms`).
 
 ## Exact Next Steps
-1. User completes `P2-M0` check-in (or opens/merges `P2-M0` PR if desired).
-2. Start **`P2-M1` (`feat/p2-m1-lade-bronze-privacy`)**: Layer 2 Bronze Lakehouse for `10,650,808` rows — Polars streaming + ADBC, Pandera + `bronze_quarantine`, **AES-256-GCM Envelope Encryption & Crypto-Shredding PII Vault** (`O(1)` GPS erasure), **Uber H3 (`Res 7/8/9`)**, Delta 3.x + SHA-256 Merkle manifest, and H3/Hilbert spatial clustering benchmarks.
+1. User completes `P2-M1` check-in.
+2. Start **`P2-M2` (`feat/p2-m2-lade-sqlmesh-geospatial`)**: SQLMesh Silver & Gold Warehouse (`data/lade.duckdb`, `dev` -> zero-copy `prod`) — exact Business-Hour Dwell Math (stripping nights/weekends/2022 China holidays) vs. naive elapsed minutes, GPS clock-skew & `LaDe-P` SLA decomposition, independent `51.12M`-row 20s trajectory kinematics benchmark (stationary-dwell % vs. active-transit %), multi-grain Gold Star Schema (`fact_fulfillment_sla`, `fact_h3_hourly_ops`, `dim_h3_zone`, `dim_courier`, `dim_aoi`), SQLGlot AST lineage, and Semantic YAML.
 
 ## Known Environment Notes
 - DuckDB capped at `4GB` / `8` threads; `OPENBLAS_NUM_THREADS=4` for heavy numeric jobs.
