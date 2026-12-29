@@ -1,0 +1,113 @@
+{
+  "dataset": "Cainiao-AI/LaDe",
+  "license": "Apache-2.0",
+  "generated_utc": "2026-12-29T17:05:35.218094+00:00",
+  "total_files": 13,
+  "total_bytes": 2515382106,
+  "files": [
+    {
+      "filename": "delivery/delivery_hz.csv",
+      "remote_path": "delivery/delivery_hz.csv",
+      "group": "delivery",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/delivery/delivery_hz.csv",
+      "size_bytes": 286893611,
+      "sha256": "9969df2a5c79dadc6149c384e3632eccc0417d01a2575a74db2310e786541c22"
+    },
+    {
+      "filename": "delivery/delivery_sh.csv",
+      "remote_path": "delivery/delivery_sh.csv",
+      "group": "delivery",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/delivery/delivery_sh.csv",
+      "size_bytes": 228069571,
+      "sha256": "da875abddbb01ac324106b9b9ce33181e5e8530e77359a12ee68567fd1cc3bbf"
+    },
+    {
+      "filename": "delivery/delivery_cq.csv",
+      "remote_path": "delivery/delivery_cq.csv",
+      "group": "delivery",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/delivery/delivery_cq.csv",
+      "size_bytes": 145068417,
+      "sha256": "114a35e9a31f817a3c9efb8513924688706bcedfa85ccd69df696eb5e8eddea2"
+    },
+    {
+      "filename": "delivery/delivery_yt.csv",
+      "remote_path": "delivery/delivery_yt.csv",
+      "group": "delivery",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/delivery/delivery_yt.csv",
+      "size_bytes": 31532960,
+      "sha256": "aa5bca7fdaa8c89d4ab50a2ed2b94fb09f608acc49fc1108a1a612e9c0f5a7ad"
+    },
+    {
+      "filename": "delivery/delivery_jl.csv",
+      "remote_path": "delivery/delivery_jl.csv",
+      "group": "delivery",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/delivery/delivery_jl.csv",
+      "size_bytes": 4736342,
+      "sha256": "12e2cf4664dd5b4475d39dddee8872f5a03b3082f08f0eece7f103baee6c6e73"
+    },
+    {
+      "filename": "pickup/pickup_hz.csv",
+      "remote_path": "pickup/pickup_hz.csv",
+      "group": "pickup",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/pickup/pickup_hz.csv",
+      "size_bytes": 335817674,
+      "sha256": "390b80be91d9b1ff80594c29d5206633db2759d54ccd4dff3d9f6f80513ab3e2"
+    },
+    {
+      "filename": "pickup/pickup_sh.csv",
+      "remote_path": "pickup/pickup_sh.csv",
+      "group": "pickup",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/pickup/pickup_sh.csv",
+      "size_bytes": 228339849,
+      "sha256": "ebc564f1b6235e09ccca7cf4ccfe8a2014c91e99d973516e69350da9f7424db9"
+    },
+    {
+      "filename": "pickup/pickup_cq.csv",
+      "remote_path": "pickup/pickup_cq.csv",
+      "group": "pickup",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/pickup/pickup_cq.csv",
+      "size_bytes": 190522468,
+      "sha256": "d58248d1aca9cf155bd202f311dff73f8562174d4e4041160a3996878143b056"
+    },
+    {
+      "filename": "pickup/pickup_yt.csv",
+      "remote_path": "pickup/pickup_yt.csv",
+      "group": "pickup",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/pickup/pickup_yt.csv",
+      "size_bytes": 190190713,
+      "sha256": "00c049925a41d92112795718021f348da07f1adb84002de3f5707aef6ac01e91"
+    },
+    {
+      "filename": "pickup/pickup_jl.csv",
+      "remote_path": "pickup/pickup_jl.csv",
+      "group": "pickup",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/pickup/pickup_jl.csv",
+      "size_bytes": 43801745,
+      "sha256": "ac5b9f76605b544bd19d79703d137c8656c5395dfaeeb297e3b10ea6b30c3eb1"
+    },
+    {
+      "filename": "road-network/roads.csv",
+      "remote_path": "road-network/roads.csv",
+      "group": "road_network",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/road-network/roads.csv",
+      "size_bytes": 231746519,
+      "sha256": "52d3f4ccf33a32cec42e2aa9f3083d8b2e79670b30bbd88f00f3fb9ad7979a0a"
+    },
+    {
+      "filename": "courier_detailed_trajectory.zip",
+      "remote_path": "courier_detailed_trajectory.zip",
+      "group": "trajectory",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/courier_detailed_trajectory.zip",
+      "size_bytes": 160005925,
+      "sha256": "68ca61378d5521844abab0249d72bc340e6aa24e9d6b11a64ced4a6f06b9d098"
+    },
+    {
+      "filename": "data_with_trajectory_20s/courier_detailed_trajectory_20s.pkl.xz",
+      "remote_path": "data_with_trajectory_20s/courier_detailed_trajectory_20s.pkl.xz",
+      "group": "trajectory",
+      "url": "https://huggingface.co/datasets/Cainiao-AI/LaDe/resolve/main/data_with_trajectory_20s/courier_detailed_trajectory_20s.pkl.xz",
+      "size_bytes": 438656312,
+      "sha256": "61704f2735cafda3b4d455350dcde97e430d5926f3773a5e4ca7e7e8cc100cc4"
+    }
+  ]
+}

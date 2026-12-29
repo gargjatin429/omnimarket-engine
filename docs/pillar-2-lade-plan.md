@@ -12,8 +12,10 @@ Verified live against Hugging Face API (`2026-12-29`): **public**, **not gated**
 | :--- | :--- | ---: | :--- |
 | **`LaDe-D` (Delivery)** | `delivery/delivery_{hz,sh,cq,yt,jl}.csv` | **696.30 MB** | ~4.51M rows, 17 cols: `order_id`, `region_id`, `city`, `courier_id`, `lng/lat`, `aoi_id`, `aoi_type`, `accept_time`, `accept_gps_*`, `delivery_time`, `delivery_gps_*`, `ds` |
 | **`LaDe-P` (Pickup)** | `pickup/pickup_{hz,sh,cq,yt,jl}.csv` | **988.67 MB** | ~6.14M rows, 19 cols: same core + **`time_window_start`**, **`time_window_end`** (real SLA windows), `pickup_time`, `pickup_gps_*` |
-| **Core Pillar 2 Scope** | **10 city CSVs (Full 100% tabular)** | **1,684.97 MB** | **~10.65M–10.68M packages**, ~21k couriers, 6 months (May–Oct/Nov) |
-| *Excluded / Deferred* | `*_five_cities.csv` (289.6 MB subsets), `roads.csv` (231.8 MB), 20s trajectories (598.7 MB) | *1,120.1 MB* | Redundant subsets or optional trajectory extensions (deferred to keep disk & RAM lean) |
+| **Road Network** | `road-network/roads.csv` | **231.75 MB** | `531,280` road segments (EPSG:3857 Web Mercator WKT) — inverse-projected to WGS-84 → H3 Res 8 for 100% H3-joinable road-friction features in `P2-M3` |
+| **20s GPS Trajectories** | `courier_detailed_trajectory.zip` (`160.01 MB`) + `data_with_trajectory_20s/courier_detailed_trajectory_20s.pkl.xz` (`438.66 MB`) | **598.67 MB** | `51.12M` 20s pings (`2,076` MD5 `postman_id`s, `ds 0318–0420`, planar meters) — **0% direct join overlap** with May–Oct `courier_id`s; used as an independent courier kinematics benchmark (stationary-dwell % vs. active-transit %) in `P2-M2`+ |
+| **Core Pillar 2 Scope** | **13 non-redundant files** | **2,515.39 MB (~2.52 GB)** | Full 10.68M packages + 5-city road network + 20s trajectories |
+| *Excluded (Redundant)* | `delivery_five_cities.csv` (`135.5 MB`), `pickup_five_cities.csv` (`154.1 MB`), `*_five_cities.pkl.xz` (`75.4 MB`) | *365.0 MB* | Redundant subsets of the 10 city CSVs (skipped) |
 
 **Live-Peek Data Quirks Caught Early (2 KB HTTP Range inspection):**
 1. **Header vs. README mismatch:** Live CSVs use `order_id` (README calls it `package_id`).
@@ -45,8 +47,8 @@ Verified live against Hugging Face API (`2026-12-29`): **public**, **not gated**
 
 ---
 
-## 4. Open Decisions to Lock Before `P2-M0`
+## 4. Locked Architectural Decisions (`2026-12-29`)
 
-1. **Power BI Semantic Model Layout (`P2-M5`):** Keep a dedicated Pillar 2 project (`bi/omnimarket_fulfillment/`) so both Pillar 1 (`170.3 MB`) and Pillar 2 stay well under `350 MB` independently *(Recommended)*, vs. merging into `bi/omnimarket.pbip`.
-2. **Optional Spatial Extensions:** Stick strictly to the **10 core city CSVs (`1.68 GB`, 10.68M rows)** *(Recommended)*, or also download `road-network/roads.csv` (`231.8 MB`) later for road-distance vs. Haversine validation?
-3. **Reference Calendar Year for Yearless `LaDe` Dates:** Lock `2022` (paper submitted June 2023 covering 6 operational months May–Oct/Nov) and validate empirically via day-of-week volume signatures in `P2-M0` *(Recommended)*.
+1. **Power BI Semantic Model Layout (`P2-M5`):** Dedicated Pillar 2 PBIP project (`bi/omnimarket_fulfillment/`) so Pillar 1 (`170.3 MB`) and Pillar 2 each stay well below `350 MB` VertiPaq independently.
+2. **Dataset Scope (`~2.52 GB`, non-redundant):** All 10 city CSVs (`1.68 GB`) + `road-network/roads.csv` (`231.8 MB`) + 20s GPS trajectories (`598.7 MB`), streamed/chunked strictly inside the 4 GB DuckDB / 16 GB RAM envelope. Redundant `*_five_cities.*` subsets are skipped.
+3. **Reference Calendar Year:** Provisionally locked to **`2022`** and validated empirically via day-of-week volume signatures in `P2-M0`.
