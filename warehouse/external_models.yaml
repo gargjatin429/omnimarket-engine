@@ -1,0 +1,33 @@
+- name: bronze.daily_sales
+  columns:
+    city_id: BIGINT
+    store_id: BIGINT
+    management_group_id: BIGINT
+    first_category_id: BIGINT
+    second_category_id: BIGINT
+    third_category_id: BIGINT
+    product_id: BIGINT
+    dt: VARCHAR
+    dt_month: VARCHAR
+    sale_amount: DOUBLE
+    hours_stock_status: TINYINT[]
+    stock_hour6_22_cnt: BIGINT
+    discount: DOUBLE
+    holiday_flag: BIGINT
+    activity_flag: BIGINT
+    precpt: DOUBLE
+    avg_temperature: DOUBLE
+    avg_humidity: DOUBLE
+    avg_wind_level: DOUBLE
+    _source_split: VARCHAR
+    _replay_day: INTEGER
+    _record_op: VARCHAR
+- name: bronze.quarantine_events
+  columns:
+    store_id: BIGINT
+    product_id: BIGINT
+    dt: VARCHAR
+    sale_amount: DOUBLE
+    discount: DOUBLE
+    _quarantine_reason: VARCHAR
+    _source_split: VARCHAR

@@ -1,0 +1,102 @@
+version: "1.0"
+layer: "gold_semantic_layer"
+dataset: "Dingdong-Inc/FreshRetailNet-50K"
+epistemic_policy:
+  empirical_fact: "Directly observed from audited warehouse tables with zero causal or price assumptions."
+  causal_estimate: "Estimated via formal identification (DoubleML / ASCM / CUPAC) in Modules 3-4."
+  calibrated_simulation: "Currency or margin figures explicitly driven by user-controlled What-If sliders in Module 6."
+
+entities:
+  - name: store_sku_day
+    model: gold.fct_store_sku_daily
+    primary_key: [store_id, product_id, dt]
+    dimensions: [gold.dim_fiscal_calendar, gold.dim_store, gold.dim_product, gold.dim_city]
+
+  - name: stockout_spell
+    model: gold.fct_stockout_spells
+    primary_key: [store_id, product_id, dt, spell_seq_num]
+    dimensions: [gold.dim_fiscal_calendar, gold.dim_store, gold.dim_product, gold.dim_city]
+
+  - name: city_sku_day
+    model: gold.fct_city_sku_daily
+    primary_key: [city_id, product_id, dt]
+    tier1_reconciliation_grain: true
+
+  - name: city_category_day
+    model: gold.fct_city_category_daily
+    primary_key: [city_id, first_category_id, dt]
+    ascm_weather_shock_grain: true
+
+metrics:
+  - name: total_observed_units
+    label: "Total Observed Units Sold"
+    epistemic_tag: "[Empirical Fact]"
+    model: gold.fct_store_sku_daily
+    expression: "SUM(sale_units_micro) / 1000000.0"
+    exact_control_column: sale_units_micro
+    additivity: fully_additive
+    unit: "units"
+    description: "Exact observed unit sales summed from integer micro-units to eliminate floating-point drift."
+
+  - name: open_hour_stockout_rate
+    label: "Open-Hour Stockout Incidence Rate"
+    epistemic_tag: "[Empirical Fact]"
+    model: gold.fct_store_sku_daily
+    expression: "SUM(is_open_stockout) * 1.0 / COUNT(*)"
+    additivity: non_additive_ratio
+    unit: "share"
+    description: "Fraction of observed store-SKU-days experiencing >= 1 stockout hour during open hours [06:00, 22:00)."
+
+  - name: mean_open_stockout_hours
+    label: "Mean Open-Hour Stockout Duration"
+    epistemic_tag: "[Empirical Fact]"
+    model: gold.fct_store_sku_daily
+    expression: "SUM(stock_hour6_22_cnt) * 1.0 / COUNT(*)"
+    additivity: non_additive_ratio
+    unit: "hours/day"
+    description: "Average open-store stockout hours per observed store-SKU-day (range 0..16)."
+
+  - name: avg_stockout_spell_duration
+    label: "Average Contiguous Stockout Spell Length"
+    epistemic_tag: "[Empirical Fact]"
+    model: gold.fct_stockout_spells
+    expression: "SUM(spell_duration_hours) * 1.0 / COUNT(*)"
+    additivity: non_additive_ratio
+    unit: "hours/spell"
+    description: "Mean contiguous intraday stockout spell duration computed via Gap-and-Island detection."
+
+  - name: mean_clean_discount_depth
+    label: "Mean Clean Discount Depth"
+    epistemic_tag: "[Empirical Fact]"
+    model: gold.fct_store_sku_daily
+    expression: "AVG(discount_depth)"
+    additivity: non_additive_ratio
+    unit: "share_off"
+    description: "Average (1 - discount) across non-quarantined rows where discount is strictly in (0, 1]."
+
+  - name: planned_campaign_share
+    label: "Planned Campaign Share"
+    epistemic_tag: "[Empirical Fact]"
+    model: gold.fct_store_sku_daily
+    expression: "SUM(activity_flag) * 1.0 / COUNT(*)"
+    additivity: non_additive_ratio
+    unit: "share"
+    description: "Fraction of observed store-SKU-days flagged as planned promotional campaigns (activity_flag = 1)."
+
+  - name: recovered_latent_units
+    label: "MNAR-Recovered Latent Demand Units"
+    epistemic_tag: "[Causal Estimate]"
+    model: "gold.fct_recovered_demand_daily (Module 3)"
+    expression: "SUM(recovered_demand_units)"
+    additivity: fully_additive
+    unit: "units"
+    status: "planned_module_3"
+
+  - name: simulated_gross_margin_dollars
+    label: "Simulated Gross Margin ($)"
+    epistemic_tag: "[Calibrated Simulation]"
+    model: "bi/semantic_model (Module 6 What-If Sliders)"
+    expression: "SUM(sale_amount) * [Param Unit Price] * [Param Gross Margin %]"
+    additivity: fully_additive
+    unit: "simulated_currency"
+    status: "planned_module_6"

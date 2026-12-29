@@ -35,14 +35,8 @@ jobs:
       - name: Ruff format check
         run: uv run ruff format --check src tests
 
-      - name: SQLFluff lint check (when SQL models exist)
-        run: |
-          if [ -d "warehouse/models" ] && [ -n "$(find warehouse/models -name '*.sql' -print -quit)" ]; then
-            uv run sqlfluff lint warehouse/models
-          else
-            echo "No SQL models yet (introduced in Module 2). Verifying sqlfluff CLI availability."
-            uv run sqlfluff --version
-          fi
+      - name: SQLFluff DuckDB lint check on SQLMesh models
+        run: uv run python -m omnichannel.warehouse.sql_lint
 
       - name: Run pytest suite
         run: uv run pytest

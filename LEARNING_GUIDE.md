@@ -95,8 +95,47 @@ This is a **living curriculum** updated at the end of every module. Every unfami
 
 ---
 
+## Module 2: SQLMesh Virtual Data Environments, Gap-and-Island Spells, Temporal Spines, 4-4-5 Calendar & Leakage Guards
+
+### Concept 2.1 — SQLMesh Virtual Data Environments (VDEs) & Blocking Write-Audit-Publish (WAP)
+- **Naive approach:** Run `CREATE OR REPLACE TABLE gold.fct_sales AS ...` directly in production, then run tests *afterward*. If a join fans out or a formula drops 10% of revenue, dashboards and ML models are already serving corrupted numbers!
+- **Engineering upgrade:** SQLMesh builds every model into a **content-hashed physical snapshot** inside an isolated `dev` environment, executes **blocking WAP audits** (`not_null`, `unique_combination_of_columns`, `assert_spell_hour_conservation`, `assert_unit_conservation_vs_silver`), and *refuses to promote* if even 1 row fails. Once `dev` passes, promoting `dev` → `prod` is a **zero-copy virtual view pointer swap** (`0.63s` vs. `10.17s` full build—over 16× faster!).
+- **Real Bug Caught Live During Module 2 Build:** While developing `silver.int_stockout_spells`, bracket indexing `hours_stock_status[oh.hour_idx + 1]` was rewritten by SQL transpilation into `[oh.hour_idx + 2]` (an off-by-one shift!). Our blocking audit **`assert_spell_hour_conservation`** immediately blocked the `dev` plan before a single Gold table could build. Switching to explicit DuckDB `LIST_EXTRACT(hours_stock_status, oh.hour_idx + 1)` eliminated the bug permanently.
+
+### Concept 2.2 — SQL Gap-and-Island Detection (`silver.int_stockout_spells`)
+- **Why naive hourly averages miss operational reality:** Knowing a SKU was out of stock for `5 hours` doesn't tell you whether it ran out briefly at 07:00–09:59 (`3h`), was restocked, and ran out again at 14:00–15:59 (`2h`), OR sold out once at 17:00 and stayed empty until close (`22:00`).
+- **How Gap-and-Island SQL works:** Filter to stockout hours (`hour_idx` in `6..21` where status = `1`) and compute `island_key = hour_idx - ROW_NUMBER() OVER (PARTITION BY store_id, product_id, dt ORDER BY hour_idx)`.
+  - For hours `[7, 8, 9, 14, 15]`, `ROW_NUMBER()` is `[1, 2, 3, 4, 5]`.
+  - Subtracting gives `island_key = [6, 6, 6, 10, 10]`! Every contiguous run shares the *exact same* `island_key`!
+- **20-Row Toy Proof (`tests/test_mod02_warehouse.py`):** Verifies `[7, 8, 9, 14, 15]` produces exactly 2 spells (`7..9`, duration `3h`, morning=`1`; `14..15`, duration `2h`, morning=`0`) and `[19, 20, 21]` produces 1 evening carryover spell (`19..21`, duration `3h`, carryover=`1`).
+- **Full-Scale Empirical Discovery (`[Empirical Fact]`):** Across all `4,832,627` store-SKU-days (`15,240,160` exact open stockout hours), Gap-and-Island detects **`2,260,130` contiguous spells** averaging **`6.743 hours`**—and **`86.83%`** stay empty all the way through closing hour `21:00–22:00`! Once a fresh SKU runs out mid-day, it is almost never restocked intraday.
+
+### Concept 2.3 — Temporal Spines vs. Silent Lag Corruption
+- **Naive approach:** Run `LAG(sale_amount, 1) OVER (PARTITION BY store_id, product_id ORDER BY dt)` directly on the cleaned table. Whenever a day was quarantined (`discount == 0.0`, `6,315` gaps inside active series), `LAG(..., 1)` silently jumps backward across the gap and pulls `dt - 2`'s sales as if they happened yesterday!
+- **Engineering upgrade:** Cross-join every active `(store_id, product_id)` pair with a contiguous calendar spine (`silver.int_temporal_spine`: `4,838,942` slots = `4,832,627` observed + `6,315` explicit missing/quarantined slots) BEFORE computing `LAG(sale_amount, 1)`, `LAG(sale_amount, 7)`, and `ROWS BETWEEN 7 PRECEDING AND 1 PRECEDING`.
+- **Toy Proof (`tests/test_mod02_warehouse.py`):** Day `2024-03-30` is omitted for `(10, 100)`. On `2024-03-31`, `lag_1d_sale_amount` is strictly `NULL` (NOT `2024-03-29`'s `11.0`!), while `rolling_7d_mean_sale` cleanly averages the available prior days (`(10.0 + 11.0)/2 = 10.5`).
+
+### Concept 2.4 — NRF 4-4-5 Retail Fiscal Calendar (`gold.dim_fiscal_calendar`)
+- **Naive approach:** Compare calendar March (31 days, 5 weekends) against February (28–29 days, 4 weekends) — every monthly growth chart is distorted by varying weekend counts!
+- **Engineering upgrade:** Standard retail **4-4-5 calendar** (anchored to FY2024 start `2024-02-04`): every fiscal quarter has `4 + 4 + 5 = 13` whole Sunday–Saturday weeks (`52` weeks/year), so every fiscal period has the exact same number of weekends year-over-year.
+
+### Concept 2.5 — Dual Temporal Leakage Guard (Static SQLGlot AST + 1,000× Counterfactual Proof)
+- **Why static review alone isn't enough:** Subtle window clauses like `ROWS BETWEEN 7 PRECEDING AND CURRENT ROW` or accidental `LEAD()` sneak future information into ML features.
+- **Dual defense (`src/omnichannel/warehouse/leakage.py`):**
+  1. **Static AST Check:** Parses all 11 SQLMesh models via `sqlglot` and forbids any `LEAD()` or future `FOLLOWING` window frame (`0` violations).
+  2. **Empirical Counterfactual Perturbation:** Multiplies all future (`dt > cutoff_dt`) sales by **`1,000×`**, rebuilds the entire SQLMesh warehouse, and proves every feature at `dt <= cutoff_dt` changes by **exact `0.0`**.
+
+### Module 2 — Skeptic Audit (Self-Critique)
+1. *"Why did `silver.int_temporal_spine` have `4,838,942` rows instead of `4,850,000` (`50,000 × 97`)?"*
+   - **Verified explanation:** `4,838,942 / 97 = 49,886` active clean store-SKU pairs. Exactly `114` of the `50,000` raw pairs (`114 × 97 = 11,058` rows) had `discount == 0.0` across all 97 days and were routed to `bronze_quarantine` in Module 1, while the remaining `6,315` quarantined rows (`11,058 + 6,315 = 17,373` exact quarantine total!) were mid-series gaps explicitly caught by `silver.int_temporal_spine`!
+2. *"Why did we pin `duckdb>=1.2.0,<2.0.0` (`1.5.6`) instead of bleeding-edge `duckdb 2.0.1`?"*
+   - **Verified explanation:** DuckDB 2.0.0 changed cursor exhaustion rules (`ResourceInUseException` on shared connections), which breaks `sqlmesh 0.236.3`'s `DuckDBEngineAdapter`. Pinning `<2.0.0` + `concurrent_tasks=1` (while keeping 8 native C++ threads inside DuckDB) makes SQLMesh 100% deterministic locally and on Linux CI.
+3. *"Does `gold.fct_store_sku_daily` fit comfortably inside Module 6's `< 350 MB` Power BI VertiPaq budget?"*
+   - **Defense:** Yes—`fct_store_sku_daily` is strictly lean scalar daily data (`4.83M` rows, zero 24-element hourly lists, integer surrogate keys), and we will verify its exact VertiPaq RAM footprint in DAX Studio in Module 6.
+
+---
+
 ## Upcoming Modules (To Be Populated as Built)
-- **Module 2:** SQLMesh Virtual Data Environments, Gap-and-Island Stockout Spells, Temporal Spines, 4-4-5 Calendars, Kimball Multi-Grain Facts, SQLGlot AST Lineage.
 - **Module 3:** MNAR Censored Demand Recovery, Conformal Prediction (MAPIE), Two-Tier Hierarchical Reconciliation (MinT Shrinkage + WLS).
 - **Module 4:** R-Vine Copula + SCM Causal Simulator, DoubleML + Neyman Orthogonality, Stratified Elasticity, ASCM & CUPAC Weather Shock.
 - **Module 5:** HiGHS MILP Allocation, Empirical Bayes Beta-Binomial Shrinkage, Sobol Quasi-Monte Carlo Risk.
