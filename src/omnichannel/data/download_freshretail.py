@@ -222,9 +222,7 @@ def sync_freshretail_dataset(
             upstream_info = upstream_lfs.get(remote_path)
 
             expected_sha = (
-                pinned_rec.sha256
-                if pinned_rec
-                else (upstream_info[0] if upstream_info else None)
+                pinned_rec.sha256 if pinned_rec else (upstream_info[0] if upstream_info else None)
             )
             expected_size = (
                 pinned_rec.size_bytes

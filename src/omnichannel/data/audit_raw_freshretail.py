@@ -89,9 +89,7 @@ def classify_discount_anomalies(frame: pl.DataFrame | pl.LazyFrame) -> DiscountQ
     """
     lf = frame.lazy() if isinstance(frame, pl.DataFrame) else frame
     valid_expr = (
-        pl.col("discount").is_not_null()
-        & (pl.col("discount") > 0.0)
-        & (pl.col("discount") <= 1.0)
+        pl.col("discount").is_not_null() & (pl.col("discount") > 0.0) & (pl.col("discount") <= 1.0)
     )
     stats = lf.select(
         total_rows=pl.len(),
@@ -193,24 +191,47 @@ def _audit_train_empirical_signals(train_path: Path) -> dict[str, Any]:
     lf = pl.scan_parquet(train_path)
 
     # 1. Hierarchy cardinalities
-    single_card = lf.select(
-        cities=pl.col("city_id").n_unique(),
-        stores=pl.col("store_id").n_unique(),
-        management_groups=pl.col("management_group_id").n_unique(),
-        cat1=pl.col("first_category_id").n_unique(),
-        cat2=pl.col("second_category_id").n_unique(),
-        cat3=pl.col("third_category_id").n_unique(),
-        products=pl.col("product_id").n_unique(),
-    ).collect().row(0, named=True)
+    single_card = (
+        lf.select(
+            cities=pl.col("city_id").n_unique(),
+            stores=pl.col("store_id").n_unique(),
+            management_groups=pl.col("management_group_id").n_unique(),
+            cat1=pl.col("first_category_id").n_unique(),
+            cat2=pl.col("second_category_id").n_unique(),
+            cat3=pl.col("third_category_id").n_unique(),
+            products=pl.col("product_id").n_unique(),
+        )
+        .collect()
+        .row(0, named=True)
+    )
 
     pair_card = {
-        "city_cat1": lf.select(["city_id", "first_category_id"]).unique().select(pl.len()).collect().item(),
-        "city_product": lf.select(["city_id", "product_id"]).unique().select(pl.len()).collect().item(),
-        "store_cat1": lf.select(["store_id", "first_category_id"]).unique().select(pl.len()).collect().item(),
-        "store_product": lf.select(["store_id", "product_id"]).unique().select(pl.len()).collect().item(),
+        "city_cat1": lf.select(["city_id", "first_category_id"])
+        .unique()
+        .select(pl.len())
+        .collect()
+        .item(),
+        "city_product": lf.select(["city_id", "product_id"])
+        .unique()
+        .select(pl.len())
+        .collect()
+        .item(),
+        "store_cat1": lf.select(["store_id", "first_category_id"])
+        .unique()
+        .select(pl.len())
+        .collect()
+        .item(),
+        "store_product": lf.select(["store_id", "product_id"])
+        .unique()
+        .select(pl.len())
+        .collect()
+        .item(),
     }
 
-    cardinalities = {**{k: int(v) for k, v in single_card.items()}, **{k: int(v) for k, v in pair_card.items()}}
+    cardinalities = {
+        **{k: int(v) for k, v in single_card.items()},
+        **{k: int(v) for k, v in pair_card.items()},
+    }
     dense_cov_mb = {
         "city_cat1_mb": round(dense_covariance_mb(cardinalities["city_cat1"]), 2),
         "city_product_mb": round(dense_covariance_mb(cardinalities["city_product"]), 2),
@@ -221,11 +242,15 @@ def _audit_train_empirical_signals(train_path: Path) -> dict[str, Any]:
     # 2. Discount-stockout censoring & activity_flag structure (valid discount > 0 and <= 1)
     clean_lf = lf.filter((pl.col("discount") > 0.0) & (pl.col("discount") <= 1.0))
 
-    overall_censoring = lf.select(
-        open_hour_stockout_rate=(pl.col("stock_hour6_22_cnt") > 0).mean(),
-        mean_open_stockout_hours=pl.col("stock_hour6_22_cnt").mean(),
-        corr_activity_discount=pl.corr("activity_flag", "discount"),
-    ).collect().row(0, named=True)
+    overall_censoring = (
+        lf.select(
+            open_hour_stockout_rate=(pl.col("stock_hour6_22_cnt") > 0).mean(),
+            mean_open_stockout_hours=pl.col("stock_hour6_22_cnt").mean(),
+            corr_activity_discount=pl.corr("activity_flag", "discount"),
+        )
+        .collect()
+        .row(0, named=True)
+    )
 
     within_corr = (
         clean_lf.select(
@@ -235,8 +260,10 @@ def _audit_train_empirical_signals(train_path: Path) -> dict[str, Any]:
             stockout_flag=(pl.col("stock_hour6_22_cnt") > 0).cast(pl.Float64),
         )
         .with_columns(
-            disc_dm=pl.col("disc_depth") - pl.col("disc_depth").mean().over(["store_id", "product_id"]),
-            so_dm=pl.col("stockout_flag") - pl.col("stockout_flag").mean().over(["store_id", "product_id"]),
+            disc_dm=pl.col("disc_depth")
+            - pl.col("disc_depth").mean().over(["store_id", "product_id"]),
+            so_dm=pl.col("stockout_flag")
+            - pl.col("stockout_flag").mean().over(["store_id", "product_id"]),
         )
         .select(within_corr=pl.corr("disc_dm", "so_dm"))
         .collect()
@@ -281,12 +308,7 @@ def _audit_train_empirical_signals(train_path: Path) -> dict[str, Any]:
 
     # 3. Exogenous rainstorm shock (2024-04-18 to 2024-04-23)
     dt_col = pl.col("dt").cast(pl.String)
-    pre_days = (
-        lf.filter(dt_col < RAINSTORM_START)
-        .select(pl.col("dt").n_unique())
-        .collect()
-        .item()
-    )
+    pre_days = lf.filter(dt_col < RAINSTORM_START).select(pl.col("dt").n_unique()).collect().item()
     storm_city_precpt = (
         lf.filter((dt_col >= RAINSTORM_START) & (dt_col <= RAINSTORM_END))
         .group_by("city_id")
@@ -317,8 +339,12 @@ def _audit_train_empirical_signals(train_path: Path) -> dict[str, Any]:
         "hierarchy_cardinalities": cardinalities,
         "dense_mint_covariance_mb": dense_cov_mb,
         "censoring_signals": {
-            "open_hour_stockout_rate": round(float(overall_censoring["open_hour_stockout_rate"]), 4),
-            "mean_open_stockout_hours": round(float(overall_censoring["mean_open_stockout_hours"]), 4),
+            "open_hour_stockout_rate": round(
+                float(overall_censoring["open_hour_stockout_rate"]), 4
+            ),
+            "mean_open_stockout_hours": round(
+                float(overall_censoring["mean_open_stockout_hours"]), 4
+            ),
             "corr_activity_discount": round(float(overall_censoring["corr_activity_discount"]), 4),
             "within_store_sku_corr_disc_depth_stockout": round(float(within_corr), 4),
             "intraday_stockout_curve": intraday,
@@ -413,8 +439,8 @@ def run_full_raw_audit(settings: Settings, *, console: Console | None = None) ->
     table.add_row(
         "April 18-23 Rainstorm",
         f"{ws['clean_pre_treatment_days']} clean pre-days | treated {ws['treated_cities']} precpt="
-        f"{ws['treated_mean_precpt_range'][0]}–{ws['treated_mean_precpt_range'][1]} vs "
-        f"{ws['donor_city_count']} donors {ws['donor_mean_precpt_range'][0]}–{ws['donor_mean_precpt_range'][1]}",
+        f"{ws['treated_mean_precpt_range'][0]}-{ws['treated_mean_precpt_range'][1]} vs "
+        f"{ws['donor_city_count']} donors {ws['donor_mean_precpt_range'][0]}-{ws['donor_mean_precpt_range'][1]}",
     )
     table.add_row("Audit Runtime & Output", f"{elapsed_sec:.2f}s -> {report_path}")
     out.print(table)
