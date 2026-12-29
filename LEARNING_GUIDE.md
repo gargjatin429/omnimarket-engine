@@ -215,6 +215,42 @@ This is a **living curriculum** updated at the end of every module. Every unfami
 
 ---
 
+## Module 5 — Layer 5C: HiGHS MILP Perishable Allocation, Empirical Bayes & 10K Sobol QMC
+
+### Concept 5.1 — Stochastic Newsvendor HiGHS MILP vs. Naive Proportional Allocation
+- **Why the naive textbook approach fails:** When a city distribution center (DC) has scarce perishable inventory (say, `85%` of forecasted total demand), the textbook rule splits supply *proportionally* to each store's point forecast (`q_s = 0.85 * y_hat_s`) rounded to whole cases. That naive rule ignores **three real cold-chain realities**:
+  1. **Asymmetric Newsvendor economics:** Unsold fresh produce spoils at day-end (`overage_cost = $9.78` after 15% clearance salvage + `$0.60` disposal), while a stockout loses `$7.20` margin + `$1.80` goodwill (`underage_cost = $9.00`), yielding a spoilage-averse critical fractile of `0.4792`.
+  2. **Fixed cold-chain tote drop costs (`F_drop = $3.20`) & discrete whole-case packs (`pack = 1.0`):** Naive proportional blindly ships `1` full case to tens of thousands of slow store-SKUs (`y_hat = 0.4–0.6`), losing money on drop costs and end-of-day spoilage!
+  3. **Heterogeneous store-level forecast uncertainty:** Module 3's MAPIE 90% conformal intervals tell us which stores have tight, predictable demand vs. wide, risky tails.
+- **How our SOTA HiGHS MILP solves it (`src/omnichannel/optimization/milp_allocation.py`):**
+  - Builds **`K = 10` strictly positive, exact-mean-preserving LogNormal conformal decile scenarios** (`p05, p15, ..., p95`, 10% weight each) per store-SKU-day from Module 3's `(y_reconciled, mapie_pi90_hi)`.
+  - Solves an exact Mixed-Integer Linear Program via native `highspy.Highs()` with integer case packs (`n_s >= 0`), binary dispatch indicators (`z_s in {0, 1}`), continuous scenario sales (`u_{s,k}`), and a tight exact Newsvendor valid inequality (`q_max_packs = ceil(D_{s, k_crit} / pack) + 1`) that tightens big-M linking constraints ~2× without sacrificing global optimality.
+  - **4-Store Hand-Verifiable Toy Proof (`tests/test_mod05_optimization.py`):** Store 10 (`y_hat = 0.65`) costs `$2.50` to dispatch for at most `$2.10` gross margin. Naive Proportional blindly dispatches 1 pack to Store 10; HiGHS MILP provably skips Store 10 (`z_10 = 0, q_10 = 0`) and shifts that scarce pack to high-demand Store 13, beating Naive strictly on realized profit.
+  - **Full-Scale Audited Result (`348,700` eval store-SKU-days, `21,189` cohorts in `78.25s`, `99.61%` proven Optimal, `0` budget violations, `[Calibrated Simulation]`):** Realized 7-day contribution margin jumps from **`$671,239.98` → `$703,942.25` (`+$32,702.27 / +4.87%`)**, avoiding **`37,576` unprofitable cold-chain micro-drops (`-14.5%`)** and saving **`+9,929.3` spoiled units** (`15.33%` → `13.83%` spoilage rate)!
+
+### Concept 5.2 — Empirical Bayes Beta-Binomial Shrinkage (Stein's Paradox in Store Triage)
+- **Why naive stockout rankings fail:** If you sort `898` stores by raw stockout percentage `k / n` (Naive MLE), small-sample stores dominate the top of the panic list! In real `FreshRetailNet-50K`, **`store_id = 553`** had `80` stockout days out of just `90` observed store-SKU-days (`88.89%` raw rate!) — looking far worse than **`store_id = 36`** (`1,967 / 3,420 = 57.51%`). Sending an emergency ops audit to `store_id = 553` chases small-sample noise!
+- **Why Empirical Bayes Beta-Binomial Shrinkage works (`src/omnichannel/optimization/empirical_bayes.py`):**
+  - Fits the exact Beta-Binomial Marginal Maximum Likelihood prior across all stores (`Beta(108.16, 136.39)`, prior mean `44.23%`, effective sample size `244.55`) and across all `49,886` store-SKUs (`Beta(5.20, 6.48)`, prior mean `44.51%`).
+  - Posterior mean smoothly blends observed data with the fleet prior: $\hat{p}_i^{\text{EB}} = \frac{\alpha_0 + k_i}{\alpha_0 + \beta_0 + n_i}$, pulling noisy `store_id = 553` down **`-32.65 pp`** (`88.89%` → `56.24%`, only `67.8%` probability of exceeding `55%`), while confirming high-volume **`store_id = 36`** (`1,967 / 3,420`) as the **sole confirmed chronic store** (`> 55%` at `97.64%` posterior probability)!
+  - **20-Store Toy Proof + Full Out-of-Sample `eval` Proof (`0.32s`):** Strictly beats Naive MLE on untouched future `eval` weighted MSE across all `49,819` store-SKUs (**`+3.21%` MSE lift**) and all `898` stores (`+1.30%` overall, **`+3.64%`** on sparse Q25 stores).
+
+### Concept 5.3 — 10,000-Trial Scrambled Sobol Quasi-Monte Carlo (QMC) Risk Bands
+- **Why naive Pseudo-Random Monte Carlo (`rng.normal`) is noisy and slow:** Standard random draws clump unevenly in 18-dimensional space (18 correlated cities), so estimator error shrinks slowly at $O(N^{-0.5})$. To cut standard error by `10×`, you need `100×` more trials.
+- **Why Scrambled Sobol QMC + Zero-Jensen-Bias Stratification works (`src/omnichannel/optimization/sobol_qmc.py`):**
+  - Scrambled Sobol low-discrepancy sequences (`scipy.stats.qmc.Sobol(scramble=True)`) fill the 18-dimensional unit hypercube evenly with zero clumping, achieving near-$O(N^{-1+\epsilon})$ convergence on smooth payoffs.
+  - Evaluating correlated 18-city Student-t (`df = 6`) demand shocks over `(city_id, fill_ratio_bin)` conformal strata preserves exact store-level spoilage & stockout physics (zero Jensen's Inequality city-pooling bias!) in `11.3s`.
+  - **Audited 24-Replicate Convergence Proof (`N = 128 .. 8,192`):** At `N = 8,192`, Scrambled Sobol achieves **`315.86×` variance reduction** over Naive PRNG (`SE = $42.84` vs. `$761.30`; empirical log-log slope `0.669` vs. `0.488`, textbook `0.50` for PRNG). Across 10,000 correlated 18-city scenarios, HiGHS MILP lifts `VaR 95%` from `$834,978` → **`$907,047`** (`+$72,069` downside protection) and `CVaR 95%` from `$757,768` → **`$835,210`** (`P(MILP > Naive) = 99.98%`).
+
+### Module 5 — Skeptic Audit (Self-Critique & Real Bugs Caught!)
+1. *"What happened during our first MILP prototype before LogNormal quadrature & valid-inequality tightening?"*
+   - **Honest engineering post-mortem:** Our first prototype used a coarse 5-point scenario grid (`[0.10, 0.20, 0.40, 0.20, 0.10]`), a loose `p95` big-M bound, and a `0.25s` timeout. Two real OR failures immediately surfaced: (a) the `40%` central atom at `p50` destroyed strict concavity, causing bang-bang LP corner solutions, and (b) `264` large `city_id = 0` cohorts (`288` stores) hit the `0.25s` timeout with poor incumbents (`-$12K` instant loss). Upgrading to smooth 10-decile mean-preserving LogNormal scenarios + exact `k_crit` valid inequalities + incumbent dominance guard lifted proven optimality to **`99.61%`**!
+2. *"What is the 'Optimizer's Curse' boundary condition for HiGHS MILP?"*
+   - **Critical Senior OR Insight:** Under near-zero fixed drop costs (`F_drop = $0.85`, fractional `pack = 0.50`) with identical margins across stores, **Naive Proportional is analytically near-KKT-optimal** for multiplicative demand, and mild MAPIE tail under-coverage on extreme volumes (`79.7%` on `y_hat >= 5.0` vs. `92.8%` on `< 0.7`) makes aggressive store-to-store reallocation vulnerable to out-of-sample mean reversion. MILP delivers decisive, robust ROI specifically when real-world discrete case packs (`pack = 1.0`) and cold-chain tote handling costs (`F_drop = $3.20`) create a true fixed-charge Newsvendor knapsack (`+$32,702 / +4.87%` realized gain!).
+3. *"Why is QMC Expected 7d Margin (`$1,025K`) higher than Realized `eval` Margin (`$704K`)?"*
+   - **Transparent calibration nuance:** The 10K Sobol QMC engine evaluates pre-eval MAPIE conformal deciles scaled by correlated 18-city macro shocks (zero peeking at realized `eval` targets), whereas realized `eval` includes an unforecasted `+11.8%` Sunday `2024-06-30` demand spike (`86,839` vs. `77,666` forecast) and individual store-SKU forecast residuals outside the pre-eval conformal spread. Both the realized `eval` benchmark (`+$32,702 / +4.87%`) and the 10K Sobol risk distribution (`P(MILP > Naive) = 99.98%`) agree cleanly on MILP superiority.
+
+---
+
 ## Upcoming Modules (To Be Populated as Built)
-- **Module 5:** HiGHS MILP Allocation, Empirical Bayes Beta-Binomial Shrinkage, Sobol Quasi-Monte Carlo Risk.
 - **Module 6:** Native Power BI PBIP/TMDL, VertiPaq Optimization, Tabular Editor BPA, Hypothesis Metamorphic Testing.
