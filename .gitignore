@@ -1,0 +1,49 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# Local environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Large data artifacts (reproduced deterministically via download scripts)
+data/
+*.parquet
+*.feather
+*.arrow
+*.csv
+*.tsv
+*.duckdb
+*.duckdb.wal
+*.sqlite
+*.db
+_delta_log/
+
+# SQLMesh local state / caches
+.sqlmesh/
+cache/
+
+# Power BI transient local caches (PBIP/TMDL source files ARE tracked)
+*.pbix
+*.pbit
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local planning scratch documents not part of public repo
+*_Spec-*.docx
