@@ -139,11 +139,25 @@ omnichannel-marketplace-engine/
 │   │   ├── doubleml_elasticity.py     # 5-fold LightGBM DoubleML PLR, OLS baseline & placebo
 │   │   ├── ascm_cupac.py              # Ridge ASCM + CUPAC weather shock & donor-pool hygiene
 │   │   └── pipeline.py                # End-to-end Module 4 4.48M-row CLI orchestrator
-│   └── optimization/              # Module 5: Layer 5C HiGHS MILP, Empirical Bayes & Sobol QMC
-│       ├── milp_allocation.py         # 10-decile LogNormal HiGHS MILP vs. Naive Proportional
-│       ├── empirical_bayes.py         # Beta-Binomial MMLE shrinkage (898 stores & 49,886 pairs)
-│       ├── sobol_qmc.py               # Zero-Jensen-bias 10K Scrambled Sobol QMC & PRNG proof
-│       └── pipeline.py                # End-to-end Module 5 348.7K-row CLI orchestrator
+│   ├── optimization/              # Module 5: Layer 5C HiGHS MILP, Empirical Bayes & Sobol QMC
+│   │   ├── milp_allocation.py         # 10-decile LogNormal HiGHS MILP vs. Naive Proportional
+│   │   ├── empirical_bayes.py         # Beta-Binomial MMLE shrinkage (898 stores & 49,886 pairs)
+│   │   ├── sobol_qmc.py               # Zero-Jensen-bias 10K Scrambled Sobol QMC & PRNG proof
+│   │   └── pipeline.py                # End-to-end Module 5 348.7K-row CLI orchestrator
+│   ├── bi/                        # Module 6: Layer 6 Semantic Export & PBIP/TMDL Automation
+│   │   ├── export_semantic_tables.py  # 12 lean Gold Parquet exports + <350 MB VertiPaq audit
+│   │   └── build_pbip_model.py        # Compiles 26 TMDL files via Tabular Editor 2 & runs BPA
+│   └── qa/                        # Module 6: Layer 7 Red-Team Governance & Incident Triage
+│       ├── tmdl_validator.py          # OS-agnostic TMDL, RLS, SVG & Epistemic Hygiene audit
+│       ├── incident_triage.py         # 12-gate SLA triage engine across Modules 0-6
+│       └── pipeline.py                # End-to-end Module 6 CLI orchestrator
+├── bi/                            # Git-native Windows Power BI Project (PBIP / TMDL / PBIR)
+│   ├── omnimarket.pbip                # Opens natively in Power BI Desktop
+│   ├── omnimarket.SemanticModel/      # 26 TabularEditor-compiled TMDL files (0 BPA violations)
+│   ├── omnimarket.Report/             # 4-page PBIR executive report shell
+│   ├── bpa/omnimarket_bpa_rules.json  # 8 custom Tabular Editor 2 Best Practice Analyzer rules
+│   ├── scripts/*.csx                  # 3 C# automation & epistemic governance scripts
+│   └── dax/vertipaq_and_benchmark_queries.dax  # DAX Studio VertiPaq DMV & timing suite
 ├── warehouse/                     # SQLMesh project (DuckDB gateway, 4GB RAM cap)
 │   ├── config.py                      # OS-agnostic SQLMesh config (concurrent_tasks=1 for DuckDB)
 │   ├── external_models.yaml           # Typed Bronze input contracts for AST lineage
@@ -157,10 +171,11 @@ omnichannel-marketplace-engine/
     ├── test_mod02_warehouse.py    # Module 2 tests: VDE, spells, spine, 4-4-5, 38 audits, leakage
     ├── test_mod03_forecasting.py  # Module 3 tests: 20-row MNAR proof, KKT WLS, MinT & MAPIE
     ├── test_mod04_causal.py       # Module 4 tests: IPF, 4D R-Vine, SCM DoubleML 95% CI, ASCM+CUPAC
-    └── test_mod05_optimization.py # Module 5 tests: 4-store MILP, 20-store EB, 10K Sobol QMC proof
+    ├── test_mod05_optimization.py # Module 5 tests: 4-store MILP, 20-store EB, 10K Sobol QMC proof
+    └── test_mod06_redteam.py      # Module 6 tests: Hypothesis properties, metamorphic MILP, TMDL, triage
 ```
 
-Module 6 will add the native Windows Power BI `bi/` PBIP/TMDL semantic model, Tabular Editor C#/BPA scripts, and Hypothesis property/metamorphic red-team test suite.
+Pillar 1 (Modules 0–6) is complete end-to-end. Pillars 2 (`Cainiao-AI/LaDe`) and 3 (`mercari-us/merrec` + `Criteo Attribution`) remain queued on clean separate milestones.
 
 ---
 

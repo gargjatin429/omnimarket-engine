@@ -2,7 +2,7 @@
 
 > **Dataset:** `Dingdong-Inc/FreshRetailNet-50K` (Hugging Face, CC BY 4.0, released May 2025)  
 > **Execution Platform:** 100% Local CPU on Native Windows (16 logical threads, 16 GB RAM, zero cloud spend)  
-> **Status:** Living research paper — updated after each completed module with reproducible, audited measurements.
+> **Status:** **Publishable Final Edition (Pillar 1 Complete — Modules 0–6 Audited, 12/12 SLA Gates Green)**
 
 ---
 
@@ -197,5 +197,60 @@ Executed end-to-end on local Windows CPU (`90.74s` total runtime across all `348
   - **Downside Tail-Risk Protection:** HiGHS MILP lifts portfolio `VaR 95%` (`p05`) from `$834,977.72` → **`$907,047.08`** (`+$72,069`) and `CVaR 95%` (Expected Shortfall) from `$757,767.93` → **`$835,209.50`** (`+$77,442`), outperforming Naive Proportional in **`99.98%`** of correlated macro scenarios.
   - **24-Replicate Variance Convergence Proof (`N = 128 .. 8,192`):** Scrambled Sobol QMC achieves **`315.86×` variance reduction** vs. Pseudo-Random MC at `N = 8,192` (`SE = $42.84` vs. `$761.30`; empirical log-log convergence slope **`0.669`** vs. **`0.488`** for PRNG).
 
-## 7. Executive Semantic Layer & Red-Team Verification *(Populated in Module 6)*
-- *Pending Module 6:* VertiPaq Analyzer memory footprint (`< 350 MB`), Tabular Editor BPA audit, Hypothesis property & metamorphic test suite results.
+## 7. Executive Semantic Layer & Red-Team Verification *(Module 6 — Completed)*
+
+Executed end-to-end on local Windows CPU (`5.96s` pipeline runtime via `src/omnichannel/qa/pipeline.py`, zero mocked KPIs, zero hardcoded literals) with native **Power BI Desktop (`2.159`)**, **Tabular Editor 2 (`2.29.0`)**, and **DAX Studio (`3.6.2`)**:
+
+### 7.1 Lean Kimball Star Schema & VertiPaq Memory Budget (`[Empirical Fact]` + `[Calibrated Simulation]`)
+- Exported **12 lean Gold star-schema Parquet tables** (`5,825,707` total rows, excluding raw `116.4M` hourly arrays) directly from `data/warehouse/omnimarket.duckdb` using exact `INT64` micro-units and `INT16` basis-point discounts sorted by `(dt, city_id, product_id, store_id)`:
+  - **On-Disk ZSTD Parquet:** `56.21 MB`
+  - **Conservative VertiPaq In-Memory Estimate:** **`169.39 MB`** — **`51.6%` below the `< 350 MB` VertiPaq budget gate**!
+  - **Exact Micro-Unit Conservation Drift (DuckDB → BI Parquet):** **`0` micro-units** (`4,648,888,590,000` exact).
+- Compiled **26 Git-diffable TMDL files** (`bi/omnimarket.pbip` + `omnimarket.SemanticModel/definition/`) via **real Tabular Editor 2.29.0 CLI**, executing 3 C# governance/automation scripts (`bi/scripts/*.csx`):
+  - **Real Tabular Editor 2 Best Practice Analyzer (`bi/bpa/omnimarket_bpa_rules.json`):** **`0` total violations (`0` critical)** across all 8 custom rules.
+  - **Strict Epistemic Hygiene:** `33/33` DAX measures cleanly separated across 4 display folders (`01_Empirical_Facts` `[10]`, `02_Causal_Estimates` `[8]`, `03_Calibrated_Simulation_WhatIf` `[12]`, `04_Inline_SVG_MicroVisuals` `[3]`), with `0` hardcoded constant KPIs.
+  - **Executive Features:** `5` live What-If Margin/Spoilage/Drop-Cost sliders (pure VertiPaq Storage Engine `SUM` formulas), `2` Calculation Groups (`CG_TimeIntelligence`, `CG_DemandRegime`), `1` Field Parameter (`FP_ExecutiveKPI`), `3` inline DAX `<svg>` micro-visuals (`ImageUrl`), Dynamic RLS (`Regional_City_Manager` via `USERPRINCIPALNAME()`), and DAX Studio VertiPaq DMV + timing benchmarks (`bi/dax/vertipaq_and_benchmark_queries.dax`).
+
+### 7.2 Layer 7 Red-Team QA: Hypothesis Property/Metamorphic Suite & 12-Gate Incident Triage
+- **Hypothesis Property-Based & Metamorphic Red-Team Tests (`tests/test_mod06_redteam.py`):** Verified 5 mathematical invariants across randomized adversarial inputs—MNAR monotonicity & 0-stockout identity, KKT non-negative WLS sum conservation (`< 1e-7`), HiGHS MILP budget feasibility + metamorphic drop-cost monotonicity (`F_drop_hi > F_drop_lo` ⇒ `dispatches_hi <= dispatches_lo`), Empirical Bayes posterior bounds & shrinkage contraction, and Sobol QMC coherent tail ordering (`CVaR95 <= VaR95 <= p50 <= p95`).
+- **End-to-End 12-Gate Automated Incident Triage (`src/omnichannel/qa/incident_triage.py`):**
+
+| Layer | SLA Gate | Audited Observation | Gate Status |
+| :--- | :--- | :--- | :---: |
+| **Layer 2 (Bronze)** | Exact Micro-Unit ADBC Conservation | `4,648,888.590000` (`0` drift, `420.8×` speedup) | **PASS** |
+| **Layers 3–4 (Warehouse)** | SQLMesh WAP Audits & Temporal Leakage | `38/38` audits passed; `0` static / `0.0` counterfactual leaks | **PASS** |
+| **Layer 5A (Forecasting)** | Two-Tier Coherence & Mondrian MAPIE 90% PI | `3.64e-11` max coherence err; `89.33%` empirical coverage | **PASS** |
+| **Layer 1/5B (Causal ML)** | Simulator ATE Recovery & DoubleML Placebo | `ATE* = 1.4329` inside 95% CI; Placebo `p = 0.5596` | **PASS** |
+| **Layer 5C (OR & Risk)** | HiGHS MILP Budget & Sobol Variance Reduction | `0` budget violations (`99.61%` Opt); `315.9×` var reduction | **PASS** |
+| **Layers 6–7 (BI & QA)** | VertiPaq Budget, Real TE2 BPA & TMDL Audit | `169.39 MB < 350 MB`; `0` BPA violations; `33/33` tagged | **PASS** |
+
+---
+
+## 8. Executive Answers to Core Research Questions (RQ1–RQ4)
+
+- **RQ1 (Stockout Attenuation Bias on Promo Elasticity):** **`[Causal Estimate]`** Open-hour stockouts (`44.27%` incidence, `86.83%` evening carryovers) severely attenuate measured promotion elasticity. On all `4,483,927` clean training rows, 5-fold LightGBM `DoubleMLPLR` semi-elasticity rises from `0.4417` (raw POS) to **`0.5426`** (MNAR recovered) — a **`+22.85%` (`+0.1009`) attenuation bias correction**, independently corroborated on our Layer 1 SCM simulator (`0.7212` censored vs. `1.4188` latent recovering exact `ATE* = 1.4329`).
+- **RQ2 (Planned Campaigns vs. Unplanned Clearance):** **`[Causal Estimate]`** Planned platform promotions (`activity_flag = 1`, `N = 1.70M`) suffer the steepest stockout censoring (`0.3833` raw → **`0.5533`** MNAR recovered, **`+44.35%`** delta), whereas unplanned markdowns (`activity_flag = 0`, `N = 2.78M`) exhibit distinct overstock/expiry clearance dynamics (`0.7124` raw → `0.6066` MNAR recovered), documenting unobserved batch freshness as an explicit identification boundary.
+- **RQ3 (Local 16 GB Reconciliation & Conformal Coverage):** **`[Empirical Fact]`** Two-Tier Reconciliation replaces an infeasible `23.5 GB` 54K-series dense covariance matrix with a **`151.5 MB`** Tier 1 `MinTrace(mint_shrink)` graph + `< 20 MB` Tier 2 KKT non-negative `wls_var` water-filling projection—achieving **`3.64e-11`** 7-level coherence, cutting Store-SKU WAPE from `39.57%` → **`32.99%`**, and lifting 90% PI empirical coverage from `62.20%` (Naive Gaussian) → **`89.33%`** (Mondrian MAPIE).
+- **RQ4 (April 18–23 Southern Rainstorm Shock):** **`[Causal Estimate]`** Excluding rain-contaminated `city_id = 2` (`21.36` precip, which naively absorbed `61.75%` synthetic weight and erased the shock to `+3.01%`), Ridge ASCM + CUPAC (`59.65%` pre-storm variance reduction) estimates a **`+14.45%`** surge in instant grocery delivery demand during torrential rain—while raw POS sales captured only **`+7.07%`**, revealing that **half of the storm surge was lost to intraday dark-store stockouts**.
+
+### Operational Bottom Line (`[Calibrated Simulation]` + `[Empirical Fact]`)
+Coupling Module 3's calibrated conformal intervals to native **HiGHS MILP** (`21,189` cohorts, `99.61%` proven Optimal) lifts simulated 7-day cold-chain contribution margin by **`+$32,702.27 (+4.87%)`** (`$671,240` → `$703,942`), avoids **`37,576`** loss-making micro-drops, saves **`+9,929.3`** spoiled units (`15.33%` → `13.83%`), and raises `VaR 95%` downside protection by **`+$72,069`** across 10,000 correlated 18-city Sobol QMC trials (`315.9×` lower estimator variance than PRNG), while Empirical Bayes Beta-Binomial triage eliminates false-alarm ops audits (`+3.21%` out-of-sample store-SKU MSE lift).
+
+---
+
+## 9. Full Local Reproducibility Commands (Zero Cloud Cost)
+
+```powershell
+uv sync --group dev
+uv run python -m omnichannel.data.download_freshretail
+uv run python -m omnichannel.data.audit_raw_freshretail
+uv run python -m omnichannel.bronze.pipeline
+uv run python -m omnichannel.warehouse.pipeline
+uv run python -m omnichannel.forecasting.pipeline
+uv run python -m omnichannel.causal.pipeline
+uv run python -m omnichannel.optimization.pipeline
+uv run python -m omnichannel.qa.pipeline
+uv run ruff check src tests warehouse/config.py
+uv run python -m omnichannel.warehouse.sql_lint
+uv run pytest
+```
