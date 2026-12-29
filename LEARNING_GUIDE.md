@@ -176,8 +176,45 @@ This is a **living curriculum** updated at the end of every module. Every unfami
 
 ---
 
+## Module 4: Calibrated Causal Simulator (R-Vine + IPF + SCM), DoubleML Stratified Elasticity & ASCM + CUPAC
+
+### Concept 4.1 — Why We Build a Calibrated Simulator First (4D R-Vine Copula + IPF + SCM)
+- **Why observational ML alone isn't self-verifying:** On real retail data, you never see the true causal discount elasticity $\theta^*$. If a model outputs `0.54`, how do you know your estimator isn't biased by `50%`?
+- **Engineering upgrade (`src/omnichannel/causal/simulator.py`):**
+  1. **Iterative Proportional Fitting (IPF / raking):** Calibrates discrete joint tables `(city_tier × activity_flag)` to exact empirical marginals (`max_error = 1.46e-11` in 6 iterations) while preserving exact cross-product odds ratios (proven on a 2×2 hand-verifiable table in `tests/test_mod04_causal.py`).
+  2. **4D Regular Vine (C-Vine) Pair-Copula Construction:** Unlike naive Gaussian copulas (which assume zero extreme tail co-movement), our 3-tree, 6-pair-copula R-Vine pairs `Student-t` (upper/lower tail dependence: `35.6%` 90th-percentile co-exceedance vs. `10%` under independence!), `Clayton` (lower-tail slow-SKU co-movement), and `Gaussian` via exact Rosenblatt conditional $h$-functions.
+  3. **Structural Causal Model (SCM) with Endogenous Shelf Caps:** Generates non-linear confounding + known ground-truth $\text{ATE}^* = 1.4329$ + stockout censoring (`43.49%` stockout rate matching `FreshRetailNet-50K`!).
+  - **Measured Verification (`n = 40,000`):**
+    - Naive OLS = `2.4318` (**+69.7% confounding bias!**)
+    - DoubleML on Censored Sales = `0.7212` (**-49.7% stockout attenuation bias!**)
+    - **DoubleML on Latent Demand = `1.4188`, 95% CI `[1.3643, 1.4733]` → recovers exact `1.4329` inside its 95% CI!**
+
+### Concept 4.2 — Double Machine Learning (Neyman Orthogonality & Cross-Fitting) + Raw-vs-Recovered Delta
+- **Why naive OLS and naive plug-in ML fail:** OLS assumes linear confounding; naive ML (`y ~ f(X, D)`) regularizes treatment $D$ toward zero, creating regularization bias.
+- **How `DoubleMLPLR` (`LightGBM`, 5-fold cross-fitting) fixes both:** Fits two out-of-fold ML models—$\hat{\ell}(X) \approx E[Y \mid X]$ and $\hat{m}(X) \approx E[D \mid X]$—then regresses the **outcome residual** $(Y - \hat{\ell}(X))$ on the **treatment residual** $(D - \hat{m}(X))$. By **Neyman Orthogonality**, first-order errors in $\hat{\ell}$ and $\hat{m}$ cancel out, yielding $\sqrt{N}$-consistent causal estimates and valid 95% CIs!
+- **Full-Scale Real-Data Discovery (`4,483,927` clean train rows, ZERO subsampling):**
+  - **Pooled Raw vs. Recovered Delta:** Raw observed POS sales give $\hat{\theta}_{\text{raw}} = 0.4417$ vs. MNAR-recovered latent demand $\hat{\theta}_{\text{rec}} = \mathbf{0.5426}$ (**`+0.1009` / `+22.85%` censoring attenuation!**).
+  - **Planned Campaigns (`activity_flag = 1`, `n = 1.70M`):** Raw `0.3833` → **MNAR-Recovered `0.5533` (`+44.35%` upward correction!)**, because planned promos trigger tight shelf caps.
+  - **Unplanned Clearance (`activity_flag = 0`, `n = 2.78M`):** Raw `0.7124` → **MNAR-Recovered `0.6066`**—revealing that unplanned markdowns target overstocked/expiring items with lower stockout censoring, and underscoring why unobserved perishable freshness must be documented as an identification boundary!
+  - **Placebo Refutation:** Permuting `discount_depth` yields $\hat{\theta} = +0.0024$ (`95% CI [-0.0058, +0.0107]`, $p = 0.56$)—proving zero spurious signal.
+
+### Concept 4.3 — Ridge ASCM + CUPAC & The `city_id = 2` Rain-Contamination Smoking Gun
+- **Why naive donor selection fails on quasi-experiments:** In our April 18–23, 2024 Southern China heavy rainstorm shock (`21` clean pre-treatment days), leaving rain-soaked **`city_id = 2`** (`21.36` precip, `25.4°C`) inside the "dry" 14-city donor pool caused ASCM to assign **`61.75%` of synthetic control weight to `city_id = 2`**—erasing the storm impact from **`+14.45%` down to `+3.01%`**!
+- **Why Ridge ASCM + CUPAC works:**
+  - **Ridge ASCM (Ben-Michael et al. 2021):** De-biases Classic SCM's residual pre-treatment imbalance via cross-validated ridge augmentation (`pre-RMSPE` drops from `0.1104` DiD → `0.0787` SCM → `0.0762` Ridge ASCM on MNAR demand, and `0.0809` → `0.0523` on raw demand).
+  - **CUPAC (Control Using Predictions As Covariates):** Fits a strictly weather-free pre-storm ML predictor (DOW + holiday + promo share) to partial out predictable daily variance—slashing pre-treatment variance by **`59.65%`** on MNAR demand (`70.40%` on raw demand)!
+  - **Real-World Behavioral Discovery:** Instant grocery delivery demand **surged `+14.45%`** (`+14.62%` across all 5 Southern storm cities `{1,2,7,9,13}`) during torrential rain as shoppers stayed indoors—yet **half of that surge was lost to intraday dark-store stockouts** (`+7.07%` observed raw POS vs. `+14.45%` MNAR latent demand)!
+
+### Module 4 — Skeptic Audit (Self-Critique)
+1. *"Why is the ASCM in-space permutation p-value `0.1429` rather than `< 0.05`?"*
+   - **Transparent finite-sample math:** With `13` clean dry donor cities (`14` total cities in the permutation test), the *smallest mathematically possible* one-sided permutation p-value is `1 / 14 = 0.0714`! Our treated Southern storm cities ranked **2nd highest out of 14** (`post/pre RMSPE ratio = 2.254` vs. donor median `1.510` → `2 / 14 = 0.1429`), while the in-time pre-storm placebo had `post/pre ratio = 0.884` (`< 1.0`, zero pre-trend jump). We report exact randomization inference transparently rather than fabricating asymptotic p-values.
+2. *"Could unobserved perishable freshness still bias our `activity_flag = 0` clearance elasticity?"*
+   - **Yes—explicit identification boundary:** `FreshRetailNet-50K` omits batch expiry/freshness dates. When store managers mark down aging produce (`activity_flag = 0`), quality decay and shelf-clearing dynamics confound `discount_depth`. That is precisely why we stratified `activity_flag = 1` (pre-scheduled platform campaigns: $\hat{\theta}_{\text{rec}} = 0.5533$) separately from `activity_flag = 0` (`0.6066`) and report the identification boundary explicitly.
+3. *"Does DoubleML on `mnar_recovered_demand` inherit any error from Module 3's MNAR imputation?"*
+   - **Yes—a legitimate two-stage nuance:** Because Module 3's Gamma-Poisson MNAR prior includes within-SKU `discount_depth` lift $\hat{\beta}_{\text{disc}}$, part of the `+0.1009` Raw-vs-Recovered Delta reflects the exposure-adjusted promo hazard prior on heavily stocked-out days. Our Layer 1 SCM simulator independently confirms the *direction and mechanism* (`0.7212` censored vs. `1.4188` true latent) with zero MNAR imputation model involved!
+
+---
+
 ## Upcoming Modules (To Be Populated as Built)
-- **Module 4:** R-Vine Copula + SCM Causal Simulator, DoubleML + Neyman Orthogonality, Stratified Elasticity, ASCM & CUPAC Weather Shock.
-- **Module 4:** R-Vine Copula + SCM Causal Simulator, DoubleML + Neyman Orthogonality, Stratified Elasticity, ASCM & CUPAC Weather Shock.
 - **Module 5:** HiGHS MILP Allocation, Empirical Bayes Beta-Binomial Shrinkage, Sobol Quasi-Monte Carlo Risk.
 - **Module 6:** Native Power BI PBIP/TMDL, VertiPaq Optimization, Tabular Editor BPA, Hypothesis Metamorphic Testing.
