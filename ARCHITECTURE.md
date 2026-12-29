@@ -129,11 +129,16 @@ omnichannel-marketplace-engine/
 │   │   ├── leakage.py                 # Static SQLGlot AST + 1,000x counterfactual leakage guard
 │   │   ├── sql_lint.py                # SQLFluff DuckDB linter for SQLMesh models
 │   │   └── pipeline.py                # End-to-end Module 2 VDE dev->prod CLI orchestrator
-│   └── forecasting/               # Module 3: Layer 5A Demand Recovery, MAPIE & Reconciliation
-│       ├── censored_demand.py         # Gamma-Poisson MNAR intraday recovery vs. Naive Pro-Rata
-│       ├── reconciliation.py          # Two-Tier MinT Shrinkage (4,352) + KKT WLS (49,886)
-│       ├── conformal_forecast.py      # Rolling temporal Mondrian MAPIE 90% PI calibration
-│       └── pipeline.py                # End-to-end Module 3 CLI orchestrator
+│   ├── forecasting/               # Module 3: Layer 5A Demand Recovery, MAPIE & Reconciliation
+│   │   ├── censored_demand.py         # Gamma-Poisson MNAR intraday recovery vs. Naive Pro-Rata
+│   │   ├── reconciliation.py          # Two-Tier MinT Shrinkage (4,352) + KKT WLS (49,886)
+│   │   ├── conformal_forecast.py      # Rolling temporal Mondrian MAPIE 90% PI calibration
+│   │   └── pipeline.py                # End-to-end Module 3 CLI orchestrator
+│   └── causal/                    # Module 4: Layers 1 & 5B Simulator, DoubleML & ASCM+CUPAC
+│       ├── simulator.py               # 4D R-Vine pair-copula + IPF raking + SCM ground truth
+│       ├── doubleml_elasticity.py     # 5-fold LightGBM DoubleML PLR, OLS baseline & placebo
+│       ├── ascm_cupac.py              # Ridge ASCM + CUPAC weather shock & donor-pool hygiene
+│       └── pipeline.py                # End-to-end Module 4 4.48M-row CLI orchestrator
 ├── warehouse/                     # SQLMesh project (DuckDB gateway, 4GB RAM cap)
 │   ├── config.py                      # OS-agnostic SQLMesh config (concurrent_tasks=1 for DuckDB)
 │   ├── external_models.yaml           # Typed Bronze input contracts for AST lineage
@@ -145,10 +150,11 @@ omnichannel-marketplace-engine/
     ├── test_mod00_foundation.py   # Module 0 tests: config, SHA-256, 20-row quarantine bias proof
     ├── test_mod01_bronze.py       # Module 1 tests: Pandera, Hilbert, Merkle, ADBC, Delta 3.x chaos
     ├── test_mod02_warehouse.py    # Module 2 tests: VDE, spells, spine, 4-4-5, 38 audits, leakage
-    └── test_mod03_forecasting.py  # Module 3 tests: 20-row MNAR proof, KKT WLS, MinT & MAPIE
+    ├── test_mod03_forecasting.py  # Module 3 tests: 20-row MNAR proof, KKT WLS, MinT & MAPIE
+    └── test_mod04_causal.py       # Module 4 tests: IPF, 4D R-Vine, SCM DoubleML 95% CI, ASCM+CUPAC
 ```
 
-Future modules will add `src/omnichannel/causal/` (Module 4), `src/omnichannel/optimization/` (Module 5), and `bi/` PBIP/TMDL semantic model (Module 6).
+Future modules will add `src/omnichannel/optimization/` (Module 5) and `bi/` PBIP/TMDL semantic model (Module 6).
 
 ---
 

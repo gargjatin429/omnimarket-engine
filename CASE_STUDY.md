@@ -136,8 +136,42 @@ Evaluated strictly out-of-sample on the untouched 7-day `eval` holdout (`2024-06
 | **90% PI Empirical Coverage (`348,700` rows)** | `62.20%` *(Parametric Gaussian, width `1.121`)* | **`89.33%`** *(Mondrian MAPIE, width `1.748`)* | **PASS (`88.0%–92.0%` nominal 90% PI gate)** |
 | **Horizon Stability (`h1..h7` Coverage)** | Degrades across horizon | **`86.53%` – `93.52%`** (`h1=88.71%`, `h7=87.68%`) | Calibrated on `1,047,606` pre-eval rolling residuals |
 
-## 5. Causal Elasticity & Weather Shock Evaluation *(Populated in Module 4)*
-- *Pending Module 4:* Ground-truth simulator 95% CI coverage proof, placebo refutation, **Raw-vs-Recovered Elasticity Delta** stratified by `activity_flag`, ASCM + CUPAC rainstorm ATE.
+## 5. Causal Elasticity & Weather Shock Evaluation *(Module 4 — Completed)*
+
+Executed end-to-end on local Windows CPU (`249.97s` total runtime across all `4,483,927` clean training rows, ZERO subsampling) via `src/omnichannel/causal/pipeline.py`:
+
+### 5.1 Layer 1 Calibrated Causal Simulator Verification (`[Calibrated Simulation]` Ground-Truth Proof)
+- Built a 40,000-row synthetic marketplace calibrated via **IPF** (`max_marginal_error = 1.46e-11` in `6` iterations) and a **4D Regular Vine (C-Vine)** pair-copula model (`Student-t` + `Clayton` + `Gaussian`, `35.6%` 90th-percentile upper-tail co-exceedance vs. `10%` independence) with exact known heterogeneous CATE ($\theta_{\text{planned}}^* = 1.80$, $\theta_{\text{clearance}}^* = 1.15$, marginal $\text{ATE}^* = \mathbf{1.4329}$) and endogenous shelf-cap censoring (`43.49%` stockout rate).
+- **Ground-Truth Recovery Proof:**
+  - **Naive Unadjusted OLS:** `2.4318` (**`+69.7%` confounding bias**).
+  - **DoubleML PLR on Stockout-Censored Sales:** `0.7212` (**`-49.7%` stockout attenuation bias**).
+  - **DoubleML PLR (`LightGBM`, 5-fold) on Latent Demand:** **`1.4188`**, 95% CI **`[1.3643, 1.4733]`** → **recovers exact $\text{ATE}^* = 1.4329$ inside its 95% CI!**
+
+### 5.2 Full-Scale `FreshRetailNet-50K` DoubleML Discount Elasticity (`[Causal Estimate]`, `N = 4,483,927`)
+
+Continuous treatment $D = \text{discount\_depth} = 1 - \text{discount}$; 5-fold cross-fitted `DoubleMLPLR` (`LightGBM`) controlling for 14 leak-free city/category/calendar/weather/trailing-spine covariates:
+
+| Stratum & Target (`N` Train Rows) | Method | Semi-Elasticity $\hat{\theta}$ | 95% CI | Implied Lift per 10% Off | Key Finding |
+| :--- | :--- | ---: | :---: | ---: | :--- |
+| **Pooled Raw POS (`4,483,927`)** | Naive OLS | `0.5372` | `[0.5338, 0.5406]` | `+5.52%` | Confounded by promo targeting |
+| **Pooled Raw POS (`4,483,927`)** | DoubleML PLR | `0.4417` | `[0.4370, 0.4464]` | `+4.52%` | **Attenuated by stockout censoring** |
+| **Pooled MNAR-Recovered (`4,483,927`)** | **DoubleML PLR** | **`0.5426`** | **`[0.5379, 0.5474]`** | **`+5.58%`** | **Centerpiece Delta: `+0.1009` (`+22.85%`)** |
+| **Planned Campaigns (`activity=1`, `1,702,772`) — Raw** | DoubleML PLR | `0.3833` | `[0.3777, 0.3889]` | `+3.91%` | Severe censoring during promo surges |
+| **Planned Campaigns (`activity=1`, `1,702,772`) — MNAR** | **DoubleML PLR** | **`0.5533`** | **`[0.5477, 0.5590]`** | **`+5.69%`** | **`+44.35%` (`+0.1700`) attenuation correction** |
+| **Unplanned Clearance (`activity=0`, `2,781,155`) — Raw** | DoubleML PLR | `0.7124` | `[0.7027, 0.7221]` | `+7.38%` | Overstock/expiry clearance regime |
+| **Unplanned Clearance (`activity=0`, `2,781,155`) — MNAR** | **DoubleML PLR** | **`0.6066`** | **`[0.5966, 0.6167]`** | **`+6.25%`** | *Identification boundary: unobserved freshness* |
+| **Placebo Refutation (`200,000` permuted)** | DoubleML PLR | **`+0.0024`** | **`[-0.0058, +0.0107]`** | `+0.02%` | **`p = 0.56` (`0.0` in 95% CI → PASS)** |
+
+### 5.3 April 18–23 Southern China Rainstorm Quasi-Experiment: ASCM + CUPAC (`[Causal Estimate]`)
+
+Full 18-city precipitation audit (`2024-04-18` to `2024-04-23`, following `21` clean pre-treatment days) confirmed **5 Southern subtropical cities** (`city_id` `{1, 7, 9, 2, 13}`, precip `19.25–26.72`, temp `24.6°C–25.8°C`) vs. **13 cool, dry donor cities** (`0.41–6.03` precip, `18.8°C–20.6°C`):
+
+- **Donor-Pool Contamination Smoking Gun (`city_id = 2`):** Naively leaving rain-soaked `city_id = 2` (`21.36` precip) inside a 14-city donor pool caused Ridge ASCM to place **`61.75%` weight on `city_id = 2`**, erasing the estimated storm surge from **`+14.45%` down to `+3.01%`**!
+- **Clean 13-City Dry Donor Pool (ASCM + CUPAC):**
+  - **CUPAC pre-storm variance reduction:** **`59.65%`** on MNAR demand (`70.40%` on raw sales) using strictly weather-free calendar/promo predictors.
+  - **Rainstorm Delivery Demand Surge (MNAR Latent):** **`+14.45%`** on `{1, 7, 9, 13}` (`+14.62%` sensitivity across all 5 Southern storm cities `{1, 2, 7, 9, 13}`) — as torrential rain kept shoppers off streets and drove instant grocery delivery orders.
+  - **Stockout Censoring During the Storm:** On raw POS sales, ASCM + CUPAC measured only **`+7.07%`**—meaning **half of the storm demand surge (`~7.4 pp`) was lost to intraday dark-store stockouts**!
+  - **Randomization & Placebo Inference:** Treated Southern cities posted the **2nd-highest post/pre RMSPE ratio out of 14 cities** (`2.254` vs. donor median `1.510`, finite-sample permutation `p = 0.1429` with `1/14 = 0.0714` resolution floor); in-time pre-storm placebo ratio was `0.884` (`< 1.0`, zero pre-trend jump).
 
 ## 6. Perishable Allocation Optimization & Risk Bands *(Populated in Module 5)*
 - *Pending Module 5:* HiGHS MILP allocation gains vs. naive proportional rule, Empirical Bayes shrinkage of chronic stockout stores, Sobol QMC vs. pseudo-random MC variance convergence proof.
