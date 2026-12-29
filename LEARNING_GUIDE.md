@@ -289,4 +289,17 @@ This is a **living curriculum** updated at the end of every module. Every unfami
 ---
 
 ## Pillar 1 Complete!
-All 7 layers (Modules 0–6) on `Dingdong-Inc/FreshRetailNet-50K` are complete, audited, and green across all 12 SLA gates. Pillars 2 (`Cainiao-AI/LaDe`) and 3 (`mercari-us/merrec` + `Criteo Attribution`) are ready for future milestones.
+All 7 layers (Modules 0–6) on `Dingdong-Inc/FreshRetailNet-50K` are complete, audited, and green across all 12 SLA gates.
+
+---
+
+## Pillar 2 (`Cainiao-AI/LaDe`, Modules `P2-M0`–`P2-M5`) — Key Concepts, Toy Proofs & Skeptic Audits
+
+- **`P2-M0` (Raw Audit & Clock-Skew Toy Proof):** Plain-English proof (`tests/test_p2_m0_foundation.py`) showing why naive `finish - accept` inflates overnight dwell `13×` (`780m` vs. `60m`) and naive out-of-window checks falsely double SLA breaches by penalizing `24.88%` early pickups (`1,526,474` rows vs. `113,651` / `1.85%` true late breaches). Caught `0%` direct join overlap between `51.12M` Mar–Apr planar-meter trajectories and `10.65M` May–Oct core orders.
+- **`P2-M1` (AES-256-GCM Crypto-Shredding & H3/Hilbert Tradeoffs):** 20-row toy proof (`tests/test_p2_m1_bronze.py`) proving `O(1)` Right-to-be-Forgotten DEK destruction without touching immutable Parquet files while preserving H3 spatial counts, plus 1-byte on-disk Merkle tamper detection. Honest 3-layout benchmark on `1.86M` Hangzhou rows: H3+Hilbert cuts ZSTD size `42%` (`11.27` vs. `19.42 MB`) and prunes `94.74%` of spatial row groups, while Lexicographic `(city, ds, order_id)` honestly wins date-range scans (`97.37%` pruning).
+- **`P2-M2` (7-Day Business-Hour Dwell & 51.12M Kinematics):** 20-row SQLMesh VDE proof (`tests/test_p2_m2_warehouse.py`) showing why `08:00–20:00` 7-day operating hours with explicit off-hours preservation beats both naive wall-clock (`206.54m → 171.15m`) and Mon–Fri stripping (which would falsely zero `34.68%` / `3.69M` weekend/holiday orders). Independent `51.12M`-ping kinematics proved couriers spend `57.77%` stationary + `22.44%` slow-walking vs. only `19.80%` active transit (`16.37 km/h` median).
+- **`P2-M3` (Zero-Leakage Conformal ETA & 4D R-Vine Bulk-vs-Tail Audit):** Counterfactual future-shift test (`tests/test_p2_m3_modeling.py`) proved `O(N log N)` causal backlog & `finish_date < accept_date` priors leak zero future info. On `2.22M` Oct orders, Tier-2 H3/AOI/backlog drove `+5.29%` MAE lift (honest `-0.70%` static OSM road tradeoff), Mondrian CQR beat Global MAPIE by `-23.6%` Winkler (`705.2` vs. `922.5`), and 4D R-Vine beat Fair Gaussian by `+756.35` OOT Log-Likelihood while exposing the classic global-BIC bulk (`BB8 rot=180`) vs. upper-tail (`q95`) tradeoff.
+- **`P2-M4` (Time-Varying Erlang-X MILP & Unrounded Empirical Bayes):** 12-hour wave toy proof + 301-hub × 6-point Oct OOT grid (`tests/test_p2_m4_staffing.py`): `5,418/5,418` HiGHS `OPTIMAL` (`0` fallbacks), beating PSA Erlang-C at `6/6` grid points (`+1.58%` to `+8.88%`) and saving `+$1.81M (+13.89%)` vs. Flat Erlang-C at base case (`$8/h`, `$10/breach`). Unrounded `float64` Beta-Binomial MMLE lifted OOT unweighted MSE by `+19.29%` (Couriers) and `+12.55%` (H3 Res-8).
+- **`P2-M5` (Isolated PBIP/TMDL Control Tower & Hypothesis Red-Team):** Dedicated `bi/omnimarket_fulfillment/` (`86.96 MB` est. VertiPaq, `20` TMDL files, `21` tagged measures, `3` `ISBLANK`-guarded `<svg>` visuals, `0` Tabular Editor `2.29.0` BPA violations), Hypothesis property/metamorphic tests (`tests/test_p2_m5_redteam.py`), and `10/10` Pillar 2 Incident Triage gates green.
+
+Pillar 3 (`mercari-us/merrec` + `Criteo Attribution`) is ready for the next clean milestone.

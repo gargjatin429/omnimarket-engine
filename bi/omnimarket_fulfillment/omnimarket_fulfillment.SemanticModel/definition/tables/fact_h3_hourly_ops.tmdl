@@ -1,0 +1,92 @@
+table fact_h3_hourly_ops
+
+	column scenario
+		dataType: string
+		sourceColumn: scenario
+
+	column city_code
+		dataType: string
+		isHidden
+		sourceColumn: city_code
+
+	column h3_res7
+		dataType: string
+		sourceColumn: h3_res7
+
+	column ds
+		dataType: string
+		sourceColumn: ds
+
+	column accept_hour
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: accept_hour
+
+	column is_weekend_2022
+		dataType: boolean
+		sourceColumn: is_weekend_2022
+
+	column is_china_holiday_2022
+		dataType: boolean
+		sourceColumn: is_china_holiday_2022
+
+	column order_count
+		dataType: int64
+		sourceColumn: order_count
+
+	column active_couriers
+		dataType: int64
+		sourceColumn: active_couriers
+
+	column sum_raw_elapsed_sec
+		dataType: int64
+		sourceColumn: sum_raw_elapsed_sec
+
+	column sum_active_dwell_sec
+		dataType: int64
+		sourceColumn: sum_active_dwell_sec
+
+	column sum_off_hours_elapsed_sec
+		dataType: int64
+		sourceColumn: sum_off_hours_elapsed_sec
+
+	column overnight_count
+		dataType: int64
+		sourceColumn: overnight_count
+
+	column off_hours_only_count
+		dataType: int64
+		sourceColumn: off_hours_only_count
+
+	column benign_gps_skew_count
+		dataType: int64
+		sourceColumn: benign_gps_skew_count
+
+	column early_pickup_count
+		dataType: int64
+		sourceColumn: early_pickup_count
+
+	column late_breach_count
+		dataType: int64
+		sourceColumn: late_breach_count
+
+	column p50_effective_dwell_min
+		dataType: double
+		sourceColumn: p50_effective_dwell_min
+
+	column p95_effective_dwell_min
+		dataType: double
+		sourceColumn: p95_effective_dwell_min
+
+	column mean_accept_to_stop_km
+		dataType: double
+		sourceColumn: mean_accept_to_stop_km
+
+	partition fact_h3_hourly_ops_parquet = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/fact_h3_hourly_ops.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+				    Source
+

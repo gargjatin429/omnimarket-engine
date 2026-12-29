@@ -1,0 +1,42 @@
+table fact_eta_ablation
+
+	column tier
+		dataType: string
+		sourceColumn: tier
+
+	column feature_count
+		dataType: int64
+		sourceColumn: feature_count
+
+	column mae_min
+		dataType: double
+		sourceColumn: mae_min
+
+	column rmse_min
+		dataType: double
+		sourceColumn: rmse_min
+
+	column median_ae_min
+		dataType: double
+		sourceColumn: median_ae_min
+
+	column p90_ae_min
+		dataType: double
+		sourceColumn: p90_ae_min
+
+	column r2
+		dataType: double
+		sourceColumn: r2
+
+	column train_predict_sec
+		dataType: double
+		sourceColumn: train_predict_sec
+
+	partition fact_eta_ablation_parquet = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/fact_eta_ablation.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+				    Source
+

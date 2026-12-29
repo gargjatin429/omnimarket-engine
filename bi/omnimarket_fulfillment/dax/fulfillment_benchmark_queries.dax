@@ -1,0 +1,28 @@
+// Pillar 2 (Cainiao-AI/LaDe) — Ready-to-Run DAX Studio Benchmark & VertiPaq DMV Queries
+
+// 1. City-Level Fulfillment Dwell & SLA Summary [Empirical Fact]
+EVALUATE
+SUMMARIZECOLUMNS(
+    dim_city[city_name],
+    "Total Orders", [Total Fulfillment Orders],
+    "Active Dwell (min)", [Mean Active Dwell (min)],
+    "Naive Elapsed (min)", [Mean Naive Raw Elapsed (min)],
+    "Pickup Late Breach %", [Pickup Late SLA Breach %],
+    "Pickup Early %", [Pickup Early Completion %],
+    "Mondrian CQR Cov %", [Mondrian CQR Coverage %]
+)
+ORDER BY [Total Orders] DESC;
+
+// 2. Erlang-X MILP 6-Point Sensitivity Grid [Calibrated Simulation]
+EVALUATE
+SELECTCOLUMNS(
+    fact_staffing_sensitivity_grid,
+    "Wage ($/h)", fact_staffing_sensitivity_grid[hourly_wage_usd],
+    "Penalty ($)", fact_staffing_sensitivity_grid[sla_breach_penalty_usd],
+    "SOTA Cost ($)", fact_staffing_sensitivity_grid[sota_erlang_x_total_cost],
+    "Savings vs Flat %", fact_staffing_sensitivity_grid[sota_savings_vs_flat_pct],
+    "Savings vs PSA %", fact_staffing_sensitivity_grid[sota_savings_vs_psa_pct]
+);
+
+// 3. VertiPaq Memory Profile DMV (run in DAX Studio connected to Power BI Desktop)
+// SELECT DIMENSION_NAME, COLUMN_ID, DICTIONARY_SIZE FROM $SYSTEM.DISCOVER_STORAGE_TABLE_COLUMNS;

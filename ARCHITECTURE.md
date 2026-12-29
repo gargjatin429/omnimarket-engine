@@ -175,7 +175,7 @@ omnichannel-marketplace-engine/
     └── test_mod06_redteam.py      # Module 6 tests: Hypothesis properties, metamorphic MILP, TMDL, triage
 ```
 
-Pillar 1 (Modules 0–6) is complete end-to-end. Pillars 2 (`Cainiao-AI/LaDe`) and 3 (`mercari-us/merrec` + `Criteo Attribution`) remain queued on clean separate milestones.
+Pillar 1 (Modules 0–6) and **Pillar 2 (`Cainiao-AI/LaDe`, `P2-M0`–`P2-M5`)** are complete end-to-end. Pillar 2 lives cleanly isolated in `src/omnichannel/fulfillment/`, `warehouse_lade/` (`data/warehouse/lade.duckdb`), `manifests/lade_10m.sha256.json`, `bi/omnimarket_fulfillment/` (`86.96 MB` est. VertiPaq, `0` BPA violations), and `tests/test_p2_m*.py` so Pillar 1 artifacts remain untouched. Pillar 3 (`mercari-us/merrec` + `Criteo Attribution`) remains queued on a clean separate milestone.
 
 ---
 

@@ -1,0 +1,63 @@
+table dim_h3_zone
+
+	column city_code
+		dataType: string
+		isHidden
+		sourceColumn: city_code
+
+	column h3_res8
+		dataType: string
+		sourceColumn: h3_res8
+
+	column h3_res7
+		dataType: string
+		sourceColumn: h3_res7
+
+	column total_orders
+		dataType: int64
+		sourceColumn: total_orders
+
+	column distinct_couriers
+		dataType: int64
+		sourceColumn: distinct_couriers
+
+	column distinct_aois
+		dataType: int64
+		sourceColumn: distinct_aois
+
+	column road_segment_count
+		dataType: int64
+		sourceColumn: road_segment_count
+
+	column major_road_segments
+		dataType: int64
+		sourceColumn: major_road_segments
+
+	column service_road_segments
+		dataType: int64
+		sourceColumn: service_road_segments
+
+	column bridge_tunnel_segments
+		dataType: int64
+		sourceColumn: bridge_tunnel_segments
+
+	column oneway_segments
+		dataType: int64
+		sourceColumn: oneway_segments
+
+	column major_road_share
+		dataType: double
+		sourceColumn: major_road_share
+
+	column bridge_tunnel_share
+		dataType: double
+		sourceColumn: bridge_tunnel_share
+
+	partition dim_h3_zone_parquet = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/dim_h3_zone.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+				    Source
+

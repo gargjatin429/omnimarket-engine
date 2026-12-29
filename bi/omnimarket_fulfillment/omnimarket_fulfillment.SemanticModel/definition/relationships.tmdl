@@ -1,0 +1,28 @@
+relationship rel_dim_h3_zone_dim_city
+	fromColumn: dim_h3_zone.city_code
+	toColumn: dim_city.city_code
+
+relationship rel_dim_courier_dim_city
+	fromColumn: dim_courier.city_code
+	toColumn: dim_city.city_code
+
+relationship rel_fact_h3_hourly_ops_dim_city
+	fromColumn: fact_h3_hourly_ops.city_code
+	toColumn: dim_city.city_code
+
+relationship rel_fact_conformal_eta_strata_dim_city
+	fromColumn: fact_conformal_eta_strata.city_code
+	toColumn: dim_city.city_code
+
+relationship rel_fact_staffing_erlang_milp_dim_city
+	fromColumn: fact_staffing_erlang_milp.city_code
+	toColumn: dim_city.city_code
+
+relationship rel_fact_eb_courier_sla_dim_city
+	fromColumn: fact_eb_courier_sla.city_code
+	toColumn: dim_city.city_code
+
+relationship rel_fact_eb_h3_sla_dim_city
+	fromColumn: fact_eb_h3_sla.city_code
+	toColumn: dim_city.city_code
+

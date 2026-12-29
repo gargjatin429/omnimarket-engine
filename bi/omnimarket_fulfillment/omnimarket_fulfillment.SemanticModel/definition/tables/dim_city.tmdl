@@ -1,0 +1,26 @@
+table dim_city
+
+	column city_code
+		dataType: string
+		sourceColumn: city_code
+
+	column city_name
+		dataType: string
+		sourceColumn: city_name
+
+	column city_name_zh
+		dataType: string
+		sourceColumn: city_name_zh
+
+	column tier_profile
+		dataType: string
+		sourceColumn: tier_profile
+
+	partition dim_city_parquet = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/dim_city.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+				    Source
+
