@@ -1,0 +1,84 @@
+/// [Empirical Fact] 898 dark stores enriched with Module 5 Empirical Bayes Beta-Binomial chronic stockout posteriors.
+table dim_store
+
+	column store_id
+		dataType: int64
+		isKey
+		summarizeBy: none
+		sourceColumn: store_id
+
+	column city_id
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: city_id
+
+	column store_label
+		dataType: string
+		sourceColumn: store_label
+
+	column active_sku_cnt
+		dataType: int64
+		sourceColumn: active_sku_cnt
+
+	column active_day_cnt
+		dataType: int64
+		sourceColumn: active_day_cnt
+
+	column observed_rows
+		dataType: int64
+		sourceColumn: observed_rows
+
+	column observed_open_stockout_rate
+		dataType: double
+		sourceColumn: observed_open_stockout_rate
+
+	column mean_open_stockout_hours
+		dataType: double
+		sourceColumn: mean_open_stockout_hours
+
+	column eb_train_obs_days
+		dataType: int64
+		sourceColumn: eb_train_obs_days
+
+	column eb_train_stockout_days
+		dataType: int64
+		sourceColumn: eb_train_stockout_days
+
+	column eb_naive_mle_rate
+		dataType: double
+		sourceColumn: eb_naive_mle_rate
+
+	column eb_posterior_mean
+		dataType: double
+		sourceColumn: eb_posterior_mean
+
+	column eb_ci95_low
+		dataType: double
+		sourceColumn: eb_ci95_low
+
+	column eb_ci95_high
+		dataType: double
+		sourceColumn: eb_ci95_high
+
+	column eb_prob_chronic_gt55
+		dataType: double
+		sourceColumn: eb_prob_chronic_gt55
+
+	column eb_shrinkage_weight
+		dataType: double
+		sourceColumn: eb_shrinkage_weight
+
+	column is_chronic_confirmed_95
+		dataType: int64
+		sourceColumn: is_chronic_confirmed_95
+
+	partition dim_store-partition = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/dim_store.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Typed = Table.TransformColumnTypes(Source, {{"store_id", Int64.Type}, {"city_id", Int64.Type}, {"store_label", type text}, {"active_sku_cnt", Int64.Type}, {"active_day_cnt", Int64.Type}, {"observed_rows", Int64.Type}, {"observed_open_stockout_rate", type number}, {"mean_open_stockout_hours", type number}, {"eb_train_obs_days", Int64.Type}, {"eb_train_stockout_days", Int64.Type}, {"eb_naive_mle_rate", type number}, {"eb_posterior_mean", type number}, {"eb_ci95_low", type number}, {"eb_ci95_high", type number}, {"eb_prob_chronic_gt55", type number}, {"eb_shrinkage_weight", type number}, {"is_chronic_confirmed_95", Int64.Type}})
+				in
+				    Typed
+

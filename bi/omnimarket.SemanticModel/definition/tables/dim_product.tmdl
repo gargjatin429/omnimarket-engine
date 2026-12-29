@@ -1,0 +1,69 @@
+/// [Empirical Fact] 865 fresh grocery SKUs with 4-level merchandising hierarchy.
+table dim_product
+
+	column product_id
+		dataType: int64
+		isKey
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column product_label
+		dataType: string
+		sourceColumn: product_label
+
+	column management_group_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: management_group_id
+
+	column management_group_label
+		dataType: string
+		sourceColumn: management_group_label
+
+	column first_category_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: first_category_id
+
+	column first_category_label
+		dataType: string
+		sourceColumn: first_category_label
+
+	column second_category_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: second_category_id
+
+	column third_category_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: third_category_id
+
+	column active_store_cnt
+		dataType: int64
+		sourceColumn: active_store_cnt
+
+	column observed_rows
+		dataType: int64
+		sourceColumn: observed_rows
+
+	hierarchy 'Product Hierarchy'
+
+		level 'Management Group'
+			column: management_group_label
+
+		level 'First Category'
+			column: first_category_label
+
+		level Product
+			column: product_label
+
+	partition dim_product-partition = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/dim_product.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Typed = Table.TransformColumnTypes(Source, {{"product_id", Int64.Type}, {"product_label", type text}, {"management_group_id", Int64.Type}, {"management_group_label", type text}, {"first_category_id", Int64.Type}, {"first_category_label", type text}, {"second_category_id", Int64.Type}, {"third_category_id", Int64.Type}, {"active_store_cnt", Int64.Type}, {"observed_rows", Int64.Type}})
+				in
+				    Typed
+

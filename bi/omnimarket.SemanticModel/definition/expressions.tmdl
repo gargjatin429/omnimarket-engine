@@ -1,0 +1,3 @@
+/// Parameterized directory containing lean DuckDB-exported Gold Parquet tables (data/bi/gold_parquet).
+expression GoldDataRoot = "C:/dev/omnichannel-marketplace-engine/data/bi/gold_parquet" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+

@@ -1,0 +1,71 @@
+/// [Empirical Fact] Conformed NRF 4-4-5 Fiscal Calendar (97 contiguous days, FY2024).
+table dim_fiscal_calendar
+	dataCategory: Time
+
+	column dt
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		sourceColumn: dt
+
+	column dt_month
+		dataType: string
+		sourceColumn: dt_month
+
+	column fiscal_year
+		dataType: int64
+		sourceColumn: fiscal_year
+
+	column fiscal_quarter
+		dataType: int64
+		sourceColumn: fiscal_quarter
+
+	column fiscal_period
+		dataType: int64
+		sourceColumn: fiscal_period
+
+	column fiscal_week_of_year
+		dataType: int64
+		sourceColumn: fiscal_week_of_year
+
+	column fiscal_week_of_period
+		dataType: int64
+		sourceColumn: fiscal_week_of_period
+
+	column period_week_pattern
+		dataType: string
+		sourceColumn: period_week_pattern
+
+	column iso_day_of_week
+		dataType: int64
+		sourceColumn: iso_day_of_week
+
+	column day_name
+		dataType: string
+		sourceColumn: day_name
+
+	column is_weekend
+		dataType: int64
+		sourceColumn: is_weekend
+
+	column holiday_flag
+		dataType: int64
+		sourceColumn: holiday_flag
+
+	column rainstorm_window_flag
+		dataType: int64
+		sourceColumn: rainstorm_window_flag
+
+	column split_label
+		dataType: string
+		sourceColumn: split_label
+
+	partition dim_fiscal_calendar-partition = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/dim_fiscal_calendar.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"dt_month", type text}, {"fiscal_year", Int64.Type}, {"fiscal_quarter", Int64.Type}, {"fiscal_period", Int64.Type}, {"fiscal_week_of_year", Int64.Type}, {"fiscal_week_of_period", Int64.Type}, {"period_week_pattern", type text}, {"iso_day_of_week", Int64.Type}, {"day_name", type text}, {"is_weekend", Int64.Type}, {"holiday_flag", Int64.Type}, {"rainstorm_window_flag", Int64.Type}, {"split_label", type text}})
+				in
+				    Typed
+

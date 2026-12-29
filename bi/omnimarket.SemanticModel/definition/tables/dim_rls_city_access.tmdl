@@ -1,0 +1,27 @@
+/// [Governance] Dynamic Row-Level Security mapping user_principal_name to permitted city_id scopes.
+table dim_rls_city_access
+	isHidden
+
+	column city_id
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: city_id
+
+	column user_principal_name
+		dataType: string
+		sourceColumn: user_principal_name
+
+	column access_scope
+		dataType: string
+		sourceColumn: access_scope
+
+	partition dim_rls_city_access-partition = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/dim_rls_city_access.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Typed = Table.TransformColumnTypes(Source, {{"city_id", Int64.Type}, {"user_principal_name", type text}, {"access_scope", type text}})
+				in
+				    Typed
+

@@ -1,0 +1,76 @@
+{
+  "rules": [
+    {
+      "ID": "OME_NO_BIDIRECTIONAL_RELATIONSHIPS",
+      "Name": "Avoid bi-directional relationships on star-schema tables",
+      "Category": "Performance",
+      "Description": "Bi-directional cross-filtering introduces ambiguity and degrades VertiPaq query plans. Use single-direction 1:N filtering (and explicit DAX CROSSFILTER only if required).",
+      "Severity": 3,
+      "Scope": "Relationship",
+      "Expression": "CrossFilteringBehavior == CrossFilteringBehavior.BothDirections and not FromTable.Name.StartsWith(\"dim_rls\") and not ToTable.Name.StartsWith(\"dim_rls\")"
+    },
+    {
+      "ID": "OME_HIDE_FOREIGN_KEYS",
+      "Name": "Hide all fact-table foreign key columns used in relationships",
+      "Category": "Modeling",
+      "Description": "Foreign key columns on the many-side of relationships should be hidden so report authors slice exclusively via conformed Kimball dimensions.",
+      "Severity": 2,
+      "Scope": "Relationship",
+      "Expression": "not FromColumn.IsHidden"
+    },
+    {
+      "ID": "OME_NO_FLOAT_CONTROL_TOTALS",
+      "Name": "Never use Double/Float data type for financial or unit control total columns",
+      "Category": "Epistemic & Financial Integrity",
+      "Description": "Anti-Shortcut Contract: control totals must use exact INT64 micro-units or Decimal/Currency, never IEEE-754 floating point.",
+      "Severity": 3,
+      "Scope": "DataColumn",
+      "Expression": "(Name.Contains(\"micro\") or Name.Contains(\"control_total\")) and DataType == DataType.Double"
+    },
+    {
+      "ID": "OME_MEASURE_EPISTEMIC_TAG_REQUIRED",
+      "Name": "Every DAX measure must carry an explicit Epistemic Hygiene tag in its Description",
+      "Category": "Epistemic & Financial Integrity",
+      "Description": "Every measure must explicitly declare [Empirical Fact], [Causal Estimate], or [Calibrated Simulation] in its Description to prevent mixing observed units with simulated currency.",
+      "Severity": 3,
+      "Scope": "Measure",
+      "Expression": "not (Description.Contains(\"[Empirical Fact]\") or Description.Contains(\"[Causal Estimate]\") or Description.Contains(\"[Calibrated Simulation]\"))"
+    },
+    {
+      "ID": "OME_MEASURE_FORMAT_STRING_REQUIRED",
+      "Name": "Provide explicit FormatString on every non-SVG measure",
+      "Category": "Formatting",
+      "Description": "Measures should define explicit formatting for executive readability (except ImageUrl SVG measures).",
+      "Severity": 2,
+      "Scope": "Measure",
+      "Expression": "string.IsNullOrWhiteSpace(FormatString) and DataCategory != \"ImageUrl\""
+    },
+    {
+      "ID": "OME_DO_NOT_SUMMARIZE_NUMERIC_KEYS",
+      "Name": "Disable implicit SummarizeBy on numeric ID/key columns",
+      "Category": "Modeling",
+      "Description": "Numeric identifier columns (*_id) must set SummarizeBy = None so Power BI never accidentally sums store_id or product_id.",
+      "Severity": 2,
+      "Scope": "DataColumn",
+      "Expression": "Name.EndsWith(\"_id\") and SummarizeBy != AggregateFunction.None"
+    },
+    {
+      "ID": "OME_DISABLE_AUTO_DATETIME",
+      "Name": "Model must disable Auto Date/Time (use conformed NRF 4-4-5 dim_fiscal_calendar)",
+      "Category": "Performance",
+      "Description": "Hidden local date tables bloat VertiPaq RAM. Use the single conformed dim_fiscal_calendar marked as Date Table.",
+      "Severity": 3,
+      "Scope": "Table",
+      "Expression": "Name.StartsWith(\"LocalDateTable_\") or Name.StartsWith(\"DateTableTemplate_\")"
+    },
+    {
+      "ID": "OME_USE_DIVIDE_FUNCTION",
+      "Name": "Use DAX DIVIDE() instead of raw division operator (/) in measures",
+      "Category": "DAX Expressions",
+      "Description": "DIVIDE() handles zero denominators safely without verbose IF checks (excludes SVG URI strings).",
+      "Severity": 2,
+      "Scope": "Measure",
+      "Expression": "DataCategory != \"ImageUrl\" and Expression.Contains(\" / \")"
+    }
+  ]
+}

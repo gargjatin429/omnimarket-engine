@@ -1,0 +1,75 @@
+relationship rel_store_to_city
+	isActive: false
+	fromColumn: dim_store.city_id
+	toColumn: dim_city.city_id
+
+relationship rel_daily_to_calendar
+	fromColumn: fct_store_sku_daily.dt
+	toColumn: dim_fiscal_calendar.dt
+
+relationship rel_daily_to_city
+	fromColumn: fct_store_sku_daily.city_id
+	toColumn: dim_city.city_id
+
+relationship rel_daily_to_store
+	fromColumn: fct_store_sku_daily.store_id
+	toColumn: dim_store.store_id
+
+relationship rel_daily_to_product
+	fromColumn: fct_store_sku_daily.product_id
+	toColumn: dim_product.product_id
+
+relationship rel_citysku_to_calendar
+	fromColumn: fct_city_sku_daily.dt
+	toColumn: dim_fiscal_calendar.dt
+
+relationship rel_citysku_to_city
+	fromColumn: fct_city_sku_daily.city_id
+	toColumn: dim_city.city_id
+
+relationship rel_citysku_to_product
+	fromColumn: fct_city_sku_daily.product_id
+	toColumn: dim_product.product_id
+
+relationship rel_fcst_to_calendar
+	fromColumn: fct_forecasts_store_sku.dt
+	toColumn: dim_fiscal_calendar.dt
+
+relationship rel_fcst_to_city
+	fromColumn: fct_forecasts_store_sku.city_id
+	toColumn: dim_city.city_id
+
+relationship rel_fcst_to_store
+	fromColumn: fct_forecasts_store_sku.store_id
+	toColumn: dim_store.store_id
+
+relationship rel_fcst_to_product
+	fromColumn: fct_forecasts_store_sku.product_id
+	toColumn: dim_product.product_id
+
+relationship rel_milp_to_calendar
+	fromColumn: fct_milp_allocation_eval.dt
+	toColumn: dim_fiscal_calendar.dt
+
+relationship rel_milp_to_city
+	fromColumn: fct_milp_allocation_eval.city_id
+	toColumn: dim_city.city_id
+
+relationship rel_milp_to_store
+	fromColumn: fct_milp_allocation_eval.store_id
+	toColumn: dim_store.store_id
+
+relationship rel_milp_to_product
+	fromColumn: fct_milp_allocation_eval.product_id
+	toColumn: dim_product.product_id
+
+relationship rel_ascm_to_calendar
+	fromColumn: fct_ascm_rainstorm_series.dt
+	toColumn: dim_fiscal_calendar.dt
+
+relationship rel_rls_to_city
+	crossFilteringBehavior: bothDirections
+	securityFilteringBehavior: bothDirections
+	fromColumn: dim_rls_city_access.city_id
+	toColumn: dim_city.city_id
+

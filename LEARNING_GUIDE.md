@@ -252,5 +252,40 @@ This is a **living curriculum** updated at the end of every module. Every unfami
 
 ---
 
-## Upcoming Modules (To Be Populated as Built)
-- **Module 6:** Native Power BI PBIP/TMDL, VertiPaq Optimization, Tabular Editor BPA, Hypothesis Metamorphic Testing.
+## Module 6 — Layers 6–7: Native Windows Power BI PBIP/TMDL, Tabular Editor BPA & Red-Team QA
+
+### Concept 6.1 — Git-Native PBIP/TMDL & VertiPaq Memory Engineering (`< 350 MB` Gate)
+- **Why naive `.pbix` dashboards fail in production teams:**
+  1. Traditional `.pbix` files are opaque binary ZIP archives—impossible to code-review in Git PRs, impossible to diff measure edits, and impossible to lint in CI.
+  2. Importing wide denormalized tables or raw `116.4M` exploded hourly rows into Power BI's in-memory **VertiPaq** engine explodes RAM past `2–4 GB`, triggering sluggish visuals and refresh crashes.
+  3. Mixing observed unit sales with assumed dollar margin simulations in the same unlabelled KPI folder tricks executives into confusing simulated cash with audited ledger facts.
+- **How our Pillar 1 Semantic Layer solves it (`src/omnichannel/bi/` + `bi/`):**
+  - **Lean Kimball Star-Schema Export (`export_semantic_tables.py`):** Exports 12 lean ZSTD Parquet tables directly from DuckDB Gold (`5,825,707` total rows, `56.21 MB` on disk, **`169.39 MB` estimated VertiPaq RAM** — less than half our `350 MB` budget!) using exact `INT64` micro-units (`0` drift against DuckDB!) and integer basis-point discounts (`INT16`), sorted by `(dt, city_id, product_id, store_id)` for maximum VertiPaq Run-Length Encoding (RLE).
+  - **Git-Native PBIP / TMDL (`bi/omnimarket.pbip` + `26` `.tmdl` files):** Compiled via real **Tabular Editor 2.29.0 CLI** (`-S scripts/*.csx -TMDL definition`) and audited via **real Best Practice Analyzer (`-AX bi/bpa/omnimarket_bpa_rules.json`)** → **`0` BPA violations** across all 8 rules (zero bi-directional star joins, zero `DOUBLE` control totals, zero Auto Date/Time tables, 100% hidden foreign keys, and **33/33 DAX measures carrying explicit `[Empirical Fact]`, `[Causal Estimate]`, or `[Calibrated Simulation]` tags**!).
+  - **Executive Features Built Right Into TMDL:**
+    - **5 What-If Parameter Sliders** (`Unit Price`, `Gross Margin %`, `Spoilage Salvage %`, `Fixed Drop Cost`, `Stockout Goodwill`) wired via pure VertiPaq Storage Engine `SUM` arithmetic (zero slow `SUMX` row scans!) so executives stress-test HiGHS MILP vs. Naive Proportional live in `< 50 ms`.
+    - **2 Calculation Groups** (`CG_TimeIntelligence`: Current / Prior 7D / WoW Delta / WoW %; `CG_DemandRegime`: Raw POS / MNAR Recovered / Censored Lost) + **1 Field Parameter** (`FP_ExecutiveKPI`).
+    - **3 Inline DAX `<svg>` Micro-Visuals** (`dataCategory: ImageUrl`): Stockout Risk Bullet, Empirical Bayes 95% Credible Interval Whisker (showing shrinkage live vs. Naive MLE!), and What-If Diverging MILP Uplift Bar.
+    - **Dynamic Row-Level Security (`Regional_City_Manager`):** Uses `USERPRINCIPALNAME()` on hidden bridge table `dim_rls_city_access` propagating cleanly to `dim_city` and all downstream facts.
+
+### Concept 6.2 — Hypothesis Property-Based & Metamorphic Red-Team Testing (`tests/test_mod06_redteam.py`)
+- **Why hand-written example unit tests miss subtle numerical bugs:** Hand-picked tests only verify the 2–3 examples the author thought of. **Property-based testing (`Hypothesis`)** generates dozens of adversarial random edge cases (zero budgets, extreme stockouts, tiny sample sizes, high correlations) to try to break mathematical invariants!
+- **Metamorphic Testing (Testing Without an Oracle):** How do you test an MILP optimizer on random inputs when you don't know the optimal answer by hand? You test a **metamorphic relation**: *increasing `fixed_drop_cost` (`F_drop_hi > F_drop_lo`) while holding demand & budget constant MUST NEVER increase the optimal number of truck dispatches (`sum(z_hi) <= sum(z_lo)`)*!
+- **5 Hypothesis Red-Team Properties Verified:** MNAR monotonicity & 0-stockout identity; KKT non-negative WLS exact sum conservation (`< 1e-7`); HiGHS MILP feasibility + drop-cost monotonicity; Empirical Bayes posterior strictly bounded between prior & MLE with monotone shrinkage contraction; Sobol QMC coherent tail ordering (`CVaR95 <= VaR95 <= p50 <= p95`).
+
+### Concept 6.3 — Automated 12-Gate Incident Triage (`src/omnichannel/qa/incident_triage.py`)
+- Instead of manually eyeballing 9 separate JSON reports, our Automated Incident Triage engine evaluates **12 deterministic SLA gates** spanning Layers 2 through 7 (`0` micro-unit drift, `38/38` SQLMesh audits, `0` temporal leakage, `< 1e-6` coherence, `88–92%` MAPIE coverage, SCM ATE recovery, DoubleML placebo `p > 0.05`, `0` MILP budget violations, `>= 10×` Sobol variance reduction, `< 350 MB` VertiPaq RAM, `0` BPA violations, and `100%` TMDL epistemic tagging).
+- Verified both on our live Pillar 1 outputs (**`12/12` gates `HEALTHY_ALL_GATES_GREEN`**) AND under **adversarial fault injection** (breaking Bronze conservation, dropping MAPIE coverage to `72%`, and spiking VertiPaq RAM to `420.5 MB` → triggers deterministic `SEV-1_CRITICAL_BLOCK` with exact remediation playbooks).
+
+### Module 6 — Skeptic Audit (Self-Critique)
+1. *"Is `169.39 MB` an analytical VertiPaq estimate or a live DAX Studio DMV reading?"*
+   - **Transparent distinction:** `export_semantic_tables.py` computes a conservative analytical VertiPaq estimate from exact Parquet column cardinalities, bit-widths, dictionary sizes, and a `1.35×` relationship/hierarchy overhead factor (`169.39 MB` vs. `56.21 MB` ZSTD on disk). To measure exact live Analysis Services VertiPaq RAM on Windows, open `bi/omnimarket.pbip` in Power BI Desktop, hit Refresh, and run `bi/dax/vertipaq_and_benchmark_queries.dax` in **DAX Studio 3.6.2** (already installed!).
+2. *"Why does `expressions.tmdl` default `GoldDataRoot` to the local workspace path?"*
+   - Power BI Desktop Power Query M requires a concrete folder path for `File.Contents(...)` refresh. Making `GoldDataRoot` a **Power Query Parameter** (`IsParameterQuery=true`) lets any reviewer on another machine switch the folder path in one click (Transform Data → Edit Parameters) without editing a single table partition!
+3. *"What happens if someone opens `bi/omnimarket.pbip` on Linux CI where Tabular Editor 2 cannot run?"*
+   - That is why we built **dual validation**: real **Tabular Editor 2.29.0 CLI** runs natively on Windows (`0` BPA violations across 8 custom rules), while our OS-agnostic Python `tmdl_validator.py` runs inside `pytest` on **both Windows and Ubuntu Linux GitHub Actions CI** to guard every PR against untagged measures, hardcoded KPIs, float control totals, or broken RLS.
+
+---
+
+## Pillar 1 Complete!
+All 7 layers (Modules 0–6) on `Dingdong-Inc/FreshRetailNet-50K` are complete, audited, and green across all 12 SLA gates. Pillars 2 (`Cainiao-AI/LaDe`) and 3 (`mercari-us/merrec` + `Criteo Attribution`) are ready for future milestones.

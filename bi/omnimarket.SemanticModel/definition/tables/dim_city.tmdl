@@ -1,0 +1,50 @@
+/// [Empirical Fact] 18 marketplace cities with Module 0/4 April 18-23 rainstorm donor hygiene classification.
+table dim_city
+
+	column city_id
+		dataType: int64
+		isKey
+		summarizeBy: none
+		sourceColumn: city_id
+
+	column city_label
+		dataType: string
+		sourceColumn: city_label
+
+	column store_cnt
+		dataType: int64
+		sourceColumn: store_cnt
+
+	column product_cnt
+		dataType: int64
+		sourceColumn: product_cnt
+
+	column observed_store_sku_days
+		dataType: int64
+		sourceColumn: observed_store_sku_days
+
+	column overall_mean_precpt
+		dataType: double
+		sourceColumn: overall_mean_precpt
+
+	column storm_window_mean_precpt
+		dataType: double
+		sourceColumn: storm_window_mean_precpt
+
+	column storm_window_max_precpt
+		dataType: double
+		sourceColumn: storm_window_max_precpt
+
+	column ascm_donor_hygiene_group
+		dataType: string
+		sourceColumn: ascm_donor_hygiene_group
+
+	partition dim_city-partition = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/dim_city.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Typed = Table.TransformColumnTypes(Source, {{"city_id", Int64.Type}, {"city_label", type text}, {"store_cnt", Int64.Type}, {"product_cnt", Int64.Type}, {"observed_store_sku_days", Int64.Type}, {"overall_mean_precpt", type number}, {"storm_window_mean_precpt", type number}, {"storm_window_max_precpt", type number}, {"ascm_donor_hygiene_group", type text}})
+				in
+				    Typed
+

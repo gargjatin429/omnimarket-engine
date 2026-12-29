@@ -1,0 +1,56 @@
+/// [Causal Estimate] Module 4 DoubleML PLR & Naive OLS discount elasticity benchmarks across strata + placebo.
+table fct_causal_elasticity_summary
+
+	column label
+		dataType: string
+		sourceColumn: label
+
+	column method
+		dataType: string
+		sourceColumn: method
+
+	column target_name
+		dataType: string
+		sourceColumn: target_name
+
+	column n_obs
+		dataType: int64
+		sourceColumn: n_obs
+
+	column theta
+		dataType: double
+		sourceColumn: theta
+
+	column se
+		dataType: double
+		sourceColumn: se
+
+	column ci_low_95
+		dataType: double
+		sourceColumn: ci_low_95
+
+	column ci_high_95
+		dataType: double
+		sourceColumn: ci_high_95
+
+	column t_stat
+		dataType: double
+		sourceColumn: t_stat
+
+	column p_value
+		dataType: double
+		sourceColumn: p_value
+
+	column implied_10pct_discount_lift_pct
+		dataType: double
+		sourceColumn: implied_10pct_discount_lift_pct
+
+	partition fct_causal_elasticity_summary-partition = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_causal_elasticity_summary.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Typed = Table.TransformColumnTypes(Source, {{"label", type text}, {"method", type text}, {"target_name", type text}, {"n_obs", Int64.Type}, {"theta", type number}, {"se", type number}, {"ci_low_95", type number}, {"ci_high_95", type number}, {"t_stat", type number}, {"p_value", type number}, {"implied_10pct_discount_lift_pct", type number}})
+				in
+				    Typed
+

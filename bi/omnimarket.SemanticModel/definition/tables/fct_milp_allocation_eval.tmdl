@@ -1,0 +1,97 @@
+/// [Calibrated Simulation] 348.7K out-of-sample 7-day eval store-SKU allocations comparing HiGHS MILP vs. Naive Proportional.
+table fct_milp_allocation_eval
+
+	column dt
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: dt
+
+	column city_id
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: city_id
+
+	column store_id
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: store_id
+
+	column product_id
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column y_reconciled
+		dataType: double
+		sourceColumn: y_reconciled
+
+	column realized_demand
+		dataType: double
+		sourceColumn: realized_demand
+
+	column naive_allocated_qty
+		dataType: double
+		sourceColumn: naive_allocated_qty
+
+	column naive_dispatched
+		dataType: int64
+		sourceColumn: naive_dispatched
+
+	column naive_sold_units
+		dataType: double
+		sourceColumn: naive_sold_units
+
+	column naive_spoilage_units
+		dataType: double
+		sourceColumn: naive_spoilage_units
+
+	column naive_unmet_units
+		dataType: double
+		sourceColumn: naive_unmet_units
+
+	column naive_baseline_margin_usd
+		dataType: double
+		sourceColumn: naive_baseline_margin_usd
+
+	column milp_allocated_qty
+		dataType: double
+		sourceColumn: milp_allocated_qty
+
+	column milp_dispatched
+		dataType: int64
+		sourceColumn: milp_dispatched
+
+	column milp_sold_units
+		dataType: double
+		sourceColumn: milp_sold_units
+
+	column milp_spoilage_units
+		dataType: double
+		sourceColumn: milp_spoilage_units
+
+	column milp_unmet_units
+		dataType: double
+		sourceColumn: milp_unmet_units
+
+	column milp_baseline_margin_usd
+		dataType: double
+		sourceColumn: milp_baseline_margin_usd
+
+	partition fct_milp_allocation_eval-partition = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_milp_allocation_eval.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"city_id", Int64.Type}, {"store_id", Int64.Type}, {"product_id", Int64.Type}, {"y_reconciled", type number}, {"realized_demand", type number}, {"naive_allocated_qty", type number}, {"naive_dispatched", Int64.Type}, {"naive_sold_units", type number}, {"naive_spoilage_units", type number}, {"naive_unmet_units", type number}, {"naive_baseline_margin_usd", type number}, {"milp_allocated_qty", type number}, {"milp_dispatched", Int64.Type}, {"milp_sold_units", type number}, {"milp_spoilage_units", type number}, {"milp_unmet_units", type number}, {"milp_baseline_margin_usd", type number}})
+				in
+				    Typed
+
