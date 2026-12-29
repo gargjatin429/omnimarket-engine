@@ -1,4 +1,4 @@
-/// [Empirical Fact] Conformed NRF 4-4-5 Fiscal Calendar (97 contiguous days, FY2024).
+/// [Empirical Fact] Conformed Custom 4-4-5 Fiscal Calendar (FY start 2024-02-04, 97 contiguous days).
 table dim_fiscal_calendar
 	dataCategory: Time
 

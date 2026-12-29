@@ -103,7 +103,7 @@ def fit_ridge_ascm_weights(
     choosing `lambda` via leave-one-time-period-out (LOTO) cross-validation over pre-treatment days.
     """
     w_scm = fit_classic_scm_weights(y_treated_pre, y_donors_pre)
-    t_pre, n_donors = y_donors_pre.shape
+    t_pre = y_donors_pre.shape[0]
 
     best_lam = lambda_grid[len(lambda_grid) // 2]
     best_cv_mse = float("inf")
@@ -133,9 +133,6 @@ def fit_ridge_ascm_weights(
     gram_full = y_donors_pre @ y_donors_pre.T + best_lam * np.eye(t_pre, dtype=np.float64)
     delta_w_full = y_donors_pre.T @ np.linalg.solve(gram_full, resid_full)
     w_ascm = w_scm + delta_w_full
-    # Keep affine sum close to 1 while preserving de-biasing gain
-    if abs(float(w_ascm.sum())) > 1e-9 and n_donors > 0:
-        pass
     return w_scm, w_ascm, float(best_lam)
 
 
@@ -144,12 +141,16 @@ def apply_cupac_variance_reduction(
     *,
     outcome_col: str,
     storm_start: str = STORM_START,
+    include_promo_covariates: bool = True,
 ) -> tuple[pl.DataFrame, float, float]:
     """Apply CUPAC (Control Using Predictions As Covariates) using strictly weather-free covariates.
 
-    Fits a Ridge ML outcome predictor strictly on pre-storm days (`dt < storm_start`) using ONLY
-    exogenous calendar & pre-existing store-SKU features (`day_of_week`, `holiday_flag`,
-    `city_id` one-hot, `mean_discount_depth`, `activity_share` — ZERO rainfall/temperature!).
+    Fits a Ridge ML outcome predictor strictly on pre-storm days (`dt < storm_start`).
+    When `include_promo_covariates=True` (default), uses `city_id` one-hot, `day_of_week`,
+    `holiday_flag`, `mean_discount_depth`, and `activity_share` (ZERO rainfall/temperature).
+    When `include_promo_covariates=False` (strictly exogenous calendar-only sensitivity), excludes
+    contemporaneous storm-window `mean_discount_depth` and `activity_share` so post-treatment
+    pricing responses cannot enter the covariate adjustment.
     Computes optimal CUPED/CUPAC slope `gamma = Cov(Y_pre, Y_hat_pre) / Var(Y_hat_pre)` and returns
     CUPAC-adjusted outcomes `Y_cupac = Y - gamma * (Y_hat - mean(Y_hat_pre))` plus variance reduction %.
     """
@@ -166,13 +167,16 @@ def apply_cupac_variance_reduction(
         dow_oh = np.zeros((n, 7), dtype=np.float64)
         for i, d_val in enumerate(dow):
             dow_oh[i, int(d_val) % 7] = 1.0
-        extra = np.column_stack(
-            [
-                df["holiday_flag"].to_numpy().astype(np.float64),
-                df["mean_discount_depth"].to_numpy().astype(np.float64),
-                df["activity_share"].to_numpy().astype(np.float64),
-            ]
-        )
+        if include_promo_covariates:
+            extra = np.column_stack(
+                [
+                    df["holiday_flag"].to_numpy().astype(np.float64),
+                    df["mean_discount_depth"].to_numpy().astype(np.float64),
+                    df["activity_share"].to_numpy().astype(np.float64),
+                ]
+            )
+        else:
+            extra = df["holiday_flag"].to_numpy().astype(np.float64)[:, None]
         return np.hstack([c_oh, dow_oh, extra])
 
     pre_mask = (ordered["dt"] < storm_start).to_numpy()
@@ -294,8 +298,17 @@ def evaluate_ascm_experiment(
         city_panel,
         outcome_col=outcome_col,
         storm_start=post_start,
+        include_promo_covariates=True,
     )
     cupac_col = f"{outcome_col}_cupac"
+
+    # 1b. Strictly exogenous calendar-only CUPAC sensitivity (excludes storm-window discount/activity)
+    panel_cal_cupac, cal_cupac_gamma, cal_cupac_var_red_pct = apply_cupac_variance_reduction(
+        city_panel,
+        outcome_col=outcome_col,
+        storm_start=post_start,
+        include_promo_covariates=False,
+    )
 
     def _run_spec(
         df_src: pl.DataFrame,
@@ -411,6 +424,16 @@ def evaluate_ascm_experiment(
         post_end,
         "Clean13_CUPAC",
     )
+    _, _, ascm_cal_cupac, _ = _run_spec(
+        panel_cal_cupac,
+        cupac_col,
+        treated_list,
+        clean_donors,
+        pre_start,
+        post_start,
+        post_end,
+        "Clean13_CalendarOnly_CUPAC",
+    )
 
     # Naive Contaminated 14-city donor pool check (when city_id=2 exists in panel)
     contaminated_fit: dict[str, Any] | None = None
@@ -500,6 +523,12 @@ def evaluate_ascm_experiment(
         "ridge_ascm": ascm_raw.to_dict(),
         "scm_cupac": scm_cupac.to_dict(),
         "ascm_cupac": ascm_cupac.to_dict(),
+        "sensitivity_calendar_only_cupac_ascm": {
+            "cupac_gamma": cal_cupac_gamma,
+            "cupac_pre_variance_reduction_pct": cal_cupac_var_red_pct,
+            "covariates": ["city_id_onehot", "day_of_week_onehot", "holiday_flag"],
+            "ascm_fit": ascm_cal_cupac.to_dict(),
+        },
         "naive_contaminated_14_donor_ascm": contaminated_fit,
         "sensitivity_south5_ascm_cupac": south5_fit,
         "in_space_placebo": {

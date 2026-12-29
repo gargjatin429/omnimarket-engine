@@ -233,8 +233,11 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
         ("mapie_pi90_lo", "double"),
         ("mapie_pi90_hi", "double"),
         ("actual_mnar_demand", "double"),
+        ("actual_raw_sale", "double"),
+        ("stock_hour6_22_cnt", "int64"),
         ("mapie_covered_flag", "int64"),
         ("naive_covered_flag", "int64"),
+        ("mapie_covered_raw_flag", "int64"),
     ]
     fct_milp_cols = [
         ("dt", "dateTime"),
@@ -315,32 +318,25 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
             "expression": "DIVIDE(AVERAGE(fct_store_sku_daily[discount_bps]), 10000)",
         },
         {
-            "name": "Store-SKU Holdout WAPE (SOTA)",
+            "name": "Store-SKU Holdout WAPE vs Raw POS (SOTA)",
             "displayFolder": "01_Empirical_Facts",
-            "description": "[Empirical Fact] Out-of-sample 7-day eval WAPE of Module 3 Two-Tier MinT + KKT WLS reconciled forecasts.",
+            "description": "[Empirical Fact] Out-of-sample 7-day eval WAPE of Module 3 reconciled forecasts scored strictly against raw observed POS sales.",
             "formatString": "0.00%",
-            "expression": "DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_mnar_demand] - fct_forecasts_store_sku[y_reconciled])), SUM(fct_forecasts_store_sku[actual_mnar_demand]))",
+            "expression": "DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_raw_sale] - fct_forecasts_store_sku[y_reconciled])), SUM(fct_forecasts_store_sku[actual_raw_sale]))",
         },
         {
-            "name": "Store-SKU Holdout WAPE (Naive)",
+            "name": "MAPIE 90% PI Coverage vs Raw POS",
             "displayFolder": "01_Empirical_Facts",
-            "description": "[Empirical Fact] Out-of-sample 7-day eval WAPE of Naive SeasonalNaive baseline forecasts.",
+            "description": "[Empirical Fact] Empirical out-of-sample coverage of Mondrian MAPIE 90% prediction intervals evaluated strictly against raw observed POS sales.",
             "formatString": "0.00%",
-            "expression": "DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_mnar_demand] - fct_forecasts_store_sku[y_hat_naive])), SUM(fct_forecasts_store_sku[actual_mnar_demand]))",
+            "expression": "DIVIDE(SUM(fct_forecasts_store_sku[mapie_covered_raw_flag]), COUNTROWS(fct_forecasts_store_sku))",
         },
         {
-            "name": "MAPIE 90% PI Empirical Coverage",
+            "name": "MAPIE 90% PI Coverage (Uncensored Eval)",
             "displayFolder": "01_Empirical_Facts",
-            "description": "[Empirical Fact] Empirical out-of-sample coverage of Module 3 Mondrian MAPIE 90% prediction intervals (target gate: 88%-92%).",
+            "description": "[Empirical Fact] Empirical coverage of Mondrian MAPIE 90% prediction intervals restricted to strictly uncensored eval rows (0 stockout hours, zero imputation).",
             "formatString": "0.00%",
-            "expression": "DIVIDE(SUM(fct_forecasts_store_sku[mapie_covered_flag]), COUNTROWS(fct_forecasts_store_sku))",
-        },
-        {
-            "name": "Naive Gaussian 90% PI Coverage",
-            "displayFolder": "01_Empirical_Facts",
-            "description": "[Empirical Fact] Empirical out-of-sample coverage of Naive parametric Gaussian 90% prediction intervals.",
-            "formatString": "0.00%",
-            "expression": "DIVIDE(SUM(fct_forecasts_store_sku[naive_covered_flag]), COUNTROWS(fct_forecasts_store_sku))",
+            "expression": "CALCULATE(DIVIDE(SUM(fct_forecasts_store_sku[mapie_covered_raw_flag]), COUNTROWS(fct_forecasts_store_sku)), fct_forecasts_store_sku[stock_hour6_22_cnt] = 0)",
         },
         {
             "name": "EB Posterior Stockout Rate",
@@ -357,6 +353,34 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
             "expression": "CALCULATE(COUNTROWS(dim_store), dim_store[is_chronic_confirmed_95] = 1)",
         },
         # --- 02_Causal_Estimates ---
+        {
+            "name": "Store-SKU Holdout WAPE (SOTA)",
+            "displayFolder": "02_Causal_Estimates",
+            "description": "[Causal Estimate] Out-of-sample 7-day eval WAPE of Module 3 Two-Tier MinT + KKT WLS reconciled forecasts evaluated against MNAR-recovered latent demand.",
+            "formatString": "0.00%",
+            "expression": "DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_mnar_demand] - fct_forecasts_store_sku[y_reconciled])), SUM(fct_forecasts_store_sku[actual_mnar_demand]))",
+        },
+        {
+            "name": "Store-SKU Holdout WAPE (Naive)",
+            "displayFolder": "02_Causal_Estimates",
+            "description": "[Causal Estimate] Out-of-sample 7-day eval WAPE of Naive SeasonalNaive baseline forecasts evaluated against MNAR-recovered latent demand.",
+            "formatString": "0.00%",
+            "expression": "DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_mnar_demand] - fct_forecasts_store_sku[y_hat_naive])), SUM(fct_forecasts_store_sku[actual_mnar_demand]))",
+        },
+        {
+            "name": "MAPIE 90% PI Empirical Coverage",
+            "displayFolder": "02_Causal_Estimates",
+            "description": "[Causal Estimate] Out-of-sample coverage of Module 3 Mondrian MAPIE 90% prediction intervals evaluated against MNAR-recovered latent demand (target gate: 88%-92%).",
+            "formatString": "0.00%",
+            "expression": "DIVIDE(SUM(fct_forecasts_store_sku[mapie_covered_flag]), COUNTROWS(fct_forecasts_store_sku))",
+        },
+        {
+            "name": "Naive Gaussian 90% PI Coverage",
+            "displayFolder": "02_Causal_Estimates",
+            "description": "[Causal Estimate] Out-of-sample coverage of unscaled Naive parametric Gaussian 90% prediction intervals evaluated against MNAR-recovered latent demand.",
+            "formatString": "0.00%",
+            "expression": "DIVIDE(SUM(fct_forecasts_store_sku[naive_covered_flag]), COUNTROWS(fct_forecasts_store_sku))",
+        },
         {
             "name": "MNAR Recovered Demand Units",
             "displayFolder": "02_Causal_Estimates",
@@ -452,7 +476,7 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
         {
             "name": "Sim Dynamic MILP Margin ($)",
             "displayFolder": "03_Calibrated_Simulation_WhatIf",
-            "description": "[Calibrated Simulation] Dynamic 7-day HiGHS MILP contribution margin reacting live to What-If sliders via pure Storage Engine SUM scans.",
+            "description": "[Calibrated Simulation] Re-prices the static pre-solved 7-day HiGHS MILP allocation under active What-If slider economics via pure Storage Engine SUM scans (does not re-solve HiGHS MILP live).",
             "formatString": "$#,##0.00",
             "expression": (
                 "VAR _price = [WhatIf Unit Price ($)] "
@@ -472,7 +496,7 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
         {
             "name": "Sim Dynamic Naive Margin ($)",
             "displayFolder": "03_Calibrated_Simulation_WhatIf",
-            "description": "[Calibrated Simulation] Dynamic 7-day Naive Proportional contribution margin reacting live to identical What-If sliders.",
+            "description": "[Calibrated Simulation] Re-prices the static 7-day Naive Proportional allocation under identical What-If slider economics for apples-to-apples sensitivity comparison.",
             "formatString": "$#,##0.00",
             "expression": (
                 "VAR _price = [WhatIf Unit Price ($)] "
@@ -528,10 +552,12 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
         {
             "name": "SVG Stockout Risk Bullet",
             "displayFolder": "04_Inline_SVG_MicroVisuals",
-            "description": "[Empirical Fact] Inline DAX SVG bullet bar rendering Open-Hour Stockout Rate vs. 55% chronic threshold line.",
+            "description": "[Empirical Fact] Inline DAX SVG bullet bar rendering Open-Hour Stockout Rate vs. 55% chronic threshold line (returns BLANK on empty filter context).",
             "dataCategory": "ImageUrl",
             "expression": (
-                "VAR _rate = MIN(MAX([Open-Hour Stockout Rate %], 0), 1) "
+                "VAR _raw = [Open-Hour Stockout Rate %] "
+                "RETURN IF(ISBLANK(_raw), BLANK(), "
+                "VAR _rate = MIN(MAX(_raw, 0), 1) "
                 "VAR _barW = ROUND(_rate * 120, 1) "
                 'VAR _fill = IF(_rate >= 0.55, "#DC2626", IF(_rate >= 0.45, "#D97706", "#059669")) '
                 "RETURN "
@@ -540,18 +566,20 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
                 "\"<rect x='4' y='5' width='120' height='10' rx='2' fill='#E5E7EB'/>\" & "
                 "\"<rect x='4' y='5' width='\" & _barW & \"' height='10' rx='2' fill='\" & _fill & \"'/>\" & "
                 "\"<line x1='70' y1='2' x2='70' y2='18' stroke='#111827' stroke-width='1.5' stroke-dasharray='2,1'/>\" & "
-                '"</svg>"'
+                '"</svg>")'
             ),
         },
         {
             "name": "SVG EB Credible Interval Whisker",
             "displayFolder": "04_Inline_SVG_MicroVisuals",
-            "description": "[Empirical Fact] Inline DAX SVG whisker plot comparing Empirical Bayes 95% credible interval against Naive MLE rate.",
+            "description": "[Empirical Fact] Inline DAX SVG whisker plot comparing Empirical Bayes 95% credible interval against Naive MLE rate (returns BLANK on empty filter context).",
             "dataCategory": "ImageUrl",
             "expression": (
+                "VAR _rawEb = AVERAGE(dim_store[eb_posterior_mean]) "
+                "RETURN IF(ISBLANK(_rawEb), BLANK(), "
                 "VAR _lo = MIN(MAX(AVERAGE(dim_store[eb_ci95_low]), 0), 1) "
                 "VAR _hi = MIN(MAX(AVERAGE(dim_store[eb_ci95_high]), 0), 1) "
-                "VAR _eb = MIN(MAX(AVERAGE(dim_store[eb_posterior_mean]), 0), 1) "
+                "VAR _eb = MIN(MAX(_rawEb, 0), 1) "
                 "VAR _mle = MIN(MAX(AVERAGE(dim_store[eb_naive_mle_rate]), 0), 1) "
                 "VAR _xLo = ROUND(10 + _lo * 120, 1) "
                 "VAR _xHi = ROUND(10 + _hi * 120, 1) "
@@ -565,16 +593,18 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
                 "\"<line x1='\" & _xLo & \"' y1='10' x2='\" & _xHi & \"' y2='10' stroke='#1D4ED8' stroke-width='3'/>\" & "
                 "\"<circle cx='\" & _xMle & \"' cy='10' r='3' fill='#FFFFFF' stroke='#6B7280' stroke-width='1.5'/>\" & "
                 "\"<circle cx='\" & _xEb & \"' cy='10' r='4' fill='#1D4ED8'/>\" & "
-                '"</svg>"'
+                '"</svg>")'
             ),
         },
         {
             "name": "SVG MILP vs Naive Margin Bar",
             "displayFolder": "04_Inline_SVG_MicroVisuals",
-            "description": "[Calibrated Simulation] Inline DAX SVG diverging uplift bar reacting live to What-If Margin and Spoilage sliders.",
+            "description": "[Calibrated Simulation] Inline DAX SVG diverging uplift bar reacting live to What-If Margin and Spoilage sliders (returns BLANK on empty filter context).",
             "dataCategory": "ImageUrl",
             "expression": (
-                "VAR _pct = MIN(MAX([Sim Dynamic MILP Uplift %], -0.25), 0.25) "
+                "VAR _rawPct = [Sim Dynamic MILP Uplift %] "
+                "RETURN IF(ISBLANK(_rawPct), BLANK(), "
+                "VAR _pct = MIN(MAX(_rawPct, -0.25), 0.25) "
                 "VAR _w = ROUND(ABS(_pct) * 240, 1) "
                 "VAR _x = IF(_pct >= 0, 70, 70 - _w) "
                 'VAR _col = IF(_pct >= 0, "#059669", "#DC2626") '
@@ -584,17 +614,17 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
                 "\"<rect x='10' y='5' width='120' height='10' rx='2' fill='#F3F4F6'/>\" & "
                 "\"<rect x='\" & _x & \"' y='5' width='\" & _w & \"' height='10' rx='2' fill='\" & _col & \"'/>\" & "
                 "\"<line x1='70' y1='2' x2='70' y2='18' stroke='#374151' stroke-width='1.5'/>\" & "
-                '"</svg>"'
+                '"</svg>")'
             ),
         },
     ]
 
-    # 3. Assemble all Tables (12 Gold + _Measures + 5 What-If + 2 Calc Groups + 1 Field Param = 21 tables)
+    # 3. Assemble all Tables (12 Gold + _Measures + 5 What-If + 1 Calc Group + 1 Field Param = 20 tables)
     tables: list[dict[str, Any]] = [
         {
             "name": "dim_fiscal_calendar",
             "dataCategory": "Time",
-            "description": "[Empirical Fact] Conformed NRF 4-4-5 Fiscal Calendar (97 contiguous days, FY2024).",
+            "description": "[Empirical Fact] Conformed Custom 4-4-5 Fiscal Calendar (FY start 2024-02-04, 97 contiguous days).",
             "columns": _make_columns(dim_fiscal_cols, key_col="dt"),
             "partitions": _parquet_m_partition("dim_fiscal_calendar", dim_fiscal_cols),
         },
@@ -737,20 +767,20 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
         _what_if_table(
             "Param_FixedDropCost",
             "Fixed Drop Cost",
-            "GENERATESERIES(0.50, 6.00, 0.25)",
+            "GENERATESERIES(0.50, 6.00, 0.05)",
             "double",
             "$#,##0.00",
-            "[Calibrated Simulation] What-If cold-chain tote drop cost parameter ($0.50-$6.00, default $3.20).",
+            "[Calibrated Simulation] What-If cold-chain tote drop cost parameter ($0.50-$6.00 in $0.05 steps, default $3.20).",
         ),
         _what_if_table(
             "Param_GoodwillPenalty",
             "Goodwill Penalty",
-            "GENERATESERIES(0.00, 5.00, 0.25)",
+            "GENERATESERIES(0.00, 5.00, 0.05)",
             "double",
             "$#,##0.00",
-            "[Calibrated Simulation] What-If per-unit stockout goodwill penalty parameter ($0.00-$5.00, default $1.80).",
+            "[Calibrated Simulation] What-If per-unit stockout goodwill penalty parameter ($0.00-$5.00 in $0.05 steps, default $1.80).",
         ),
-        # --- 2 Calculation Groups ---
+        # --- 1 Calculation Group (clean single-precedence time intelligence; KPI switching via FP_ExecutiveKPI) ---
         {
             "name": "CG_TimeIntelligence",
             "description": "Calculation Group providing Current, Prior 7D, WoW Delta, and WoW % across any selected measure.",
@@ -794,53 +824,6 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
             "partitions": [
                 {
                     "name": "CG_TimeIntelligence-partition",
-                    "mode": "import",
-                    "source": {"type": "calculationGroup"},
-                }
-            ],
-        },
-        {
-            "name": "CG_DemandRegime",
-            "description": "Calculation Group switching seamlessly between Observed POS, MNAR Latent Recovered, and Censored Lost Units.",
-            "calculationGroup": {
-                "precedence": 20,
-                "calculationItems": [
-                    {"name": "Selected Metric", "ordinal": 0, "expression": "SELECTEDMEASURE()"},
-                    {
-                        "name": "Raw POS [Empirical]",
-                        "ordinal": 1,
-                        "expression": "[Raw POS Sales Units]",
-                    },
-                    {
-                        "name": "MNAR Recovered [Causal]",
-                        "ordinal": 2,
-                        "expression": "[MNAR Recovered Demand Units]",
-                    },
-                    {
-                        "name": "Censored Lost [Causal]",
-                        "ordinal": 3,
-                        "expression": "[MNAR Censored Lost Units]",
-                    },
-                ],
-            },
-            "columns": [
-                {
-                    "name": "Demand Regime",
-                    "dataType": "string",
-                    "sourceColumn": "Name",
-                    "sortByColumn": "Ordinal",
-                },
-                {
-                    "name": "Ordinal",
-                    "dataType": "int64",
-                    "isHidden": True,
-                    "sourceColumn": "Ordinal",
-                    "summarizeBy": "none",
-                },
-            ],
-            "partitions": [
-                {
-                    "name": "CG_DemandRegime-partition",
                     "mode": "import",
                     "source": {"type": "calculationGroup"},
                 }
@@ -1128,7 +1111,7 @@ def _write_pbip_and_report_shell(bi_root: Path) -> None:
             },
             {
                 "name": "Page2_ForecastingAndMAPIE",
-                "displayName": "2. Two-Tier Reconciliation & MAPIE Conformal [Empirical]",
+                "displayName": "2. Two-Tier Reconciliation & MAPIE Conformal [Empirical + MNAR]",
                 "ordinal": 1,
                 "width": 1280,
                 "height": 720,

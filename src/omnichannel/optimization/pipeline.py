@@ -30,6 +30,7 @@ from omnichannel.config import Settings
 from omnichannel.optimization.empirical_bayes import score_empirical_bayes_shrinkage
 from omnichannel.optimization.milp_allocation import (
     PerishableEconomics,
+    run_milp_sensitivity_grid,
     run_multi_store_milp_allocation,
 )
 from omnichannel.optimization.sobol_qmc import (
@@ -244,13 +245,24 @@ def run_module5_pipeline(settings: Settings, *, console: Console | None = None) 
     eval_inputs = _load_eval_allocation_inputs(settings)
     milp_alloc_df, milp_summary = run_multi_store_milp_allocation(eval_inputs, econ=econ)
     milp_sec = round(time.perf_counter() - t1, 2)
+    t1b = time.perf_counter()
+    milp_sensitivity_grid = run_milp_sensitivity_grid(
+        eval_inputs,
+        drop_costs=(1.50, 2.50, 3.20),
+        pack_sizes=(0.50, 1.00),
+        primary_summary=milp_summary,
+        time_limit=0.4,
+    )
+    sens_sec = round(time.perf_counter() - t1b, 2)
     out.print(
         f"[green]HiGHS MILP solved {milp_summary['cohorts_solved']:,} cohorts in {milp_sec}s[/green] "
-        f"(Optimal={milp_summary['highs_optimal_rate_pct']}%, budget violations={milp_summary['budget_constraint_violations']}): "
+        f"(Optimal={milp_summary['highs_optimal_rate_pct']}%, fallbacks={milp_summary['highs_incumbent_fallback_cohorts']}, "
+        f"budget violations={milp_summary['budget_constraint_violations']}): "
         f"Naive Margin=${milp_summary['naive_proportional']['realized_contribution_margin_sim_usd']:,.2f} -> "
         f"MILP Margin=[bold]${milp_summary['highs_milp']['realized_contribution_margin_sim_usd']:,.2f}[/bold] "
         f"([bold]{milp_summary['milp_vs_naive_margin_gain_sim_usd']:+,.2f} USD / {milp_summary['milp_vs_naive_margin_gain_pct']:+.2f}%[/bold], "
-        f"dispatches avoided={milp_summary['dispatches_avoided']:,}, spoilage saved={milp_summary['spoilage_units_saved']:+,.1f} units)"
+        f"dispatches avoided={milp_summary['dispatches_avoided']:,}, spoilage saved={milp_summary['spoilage_units_saved']:+,.1f} units) | "
+        f"6-point sensitivity grid completed in {sens_sec}s"
     )
 
     # --- Stage 2: Empirical Bayes Beta-Binomial Shrinkage (898 Stores + 49,886 Store-SKUs) ---
@@ -280,8 +292,10 @@ def run_module5_pipeline(settings: Settings, *, console: Console | None = None) 
         f"(sparse Q25: +{sku_eb_summary['out_of_sample_validation']['sparse_q25_mse_improvement_pct']:.2f}%)"
     )
 
-    # --- Stage 3: 10,000-Trial Scrambled Sobol QMC Portfolio Margin Risk & Convergence Proof ---
-    out.rule("[bold cyan]Stage 3/4: 10,000-Trial Sobol QMC Margin Risk Bands & Convergence Proof")
+    # --- Stage 3: 16,384-Trial (2^14) Scrambled Sobol QMC Portfolio Margin Risk & Convergence Proof ---
+    out.rule(
+        "[bold cyan]Stage 3/4: 16,384-Trial (2^14) Sobol QMC Margin Risk Bands & Convergence Proof"
+    )
     t3 = time.perf_counter()
     corr_mat, city_cv_df = _estimate_city_demand_correlation_and_cv(settings)
     city_portfolio = (
@@ -303,7 +317,7 @@ def run_module5_pipeline(settings: Settings, *, console: Console | None = None) 
         city_portfolio,
         corr_mat,
         econ,
-        n_trials=10_000,
+        n_trials=16_384,
         convergence_replicates=24,
         seed=42,
         naive_strata_df=naive_strata,
@@ -313,7 +327,7 @@ def run_module5_pipeline(settings: Settings, *, console: Console | None = None) 
     qmc_sec = round(time.perf_counter() - t3, 2)
     conv = qmc_report["convergence_proof"]
     out.print(
-        f"[green]10,000-Trial Sobol QMC completed in {qmc_sec}s[/green]: "
+        f"[green]16,384-Trial Sobol QMC completed in {qmc_sec}s[/green]: "
         f"MILP Expected 7d Margin=${qmc_report['highs_milp_risk_bands']['expected_margin_sim_usd']:,.0f} "
         f"(VaR95=${qmc_report['highs_milp_risk_bands']['p05_var95_sim_usd']:,.0f}, "
         f"CVaR95=${qmc_report['highs_milp_risk_bands']['cvar95_expected_shortfall_sim_usd']:,.0f}) | "
@@ -370,10 +384,12 @@ def run_module5_pipeline(settings: Settings, *, console: Console | None = None) 
         "total_elapsed_seconds": total_sec,
         "stage_timings_seconds": {
             "highs_milp_allocation": milp_sec,
+            "highs_milp_sensitivity_grid": sens_sec,
             "empirical_bayes_shrinkage": eb_sec,
             "sobol_qmc_risk": qmc_sec,
         },
         "milp_allocation": milp_summary,
+        "milp_sensitivity_grid": milp_sensitivity_grid,
         "empirical_bayes_stores": store_eb_summary,
         "empirical_bayes_store_skus": sku_eb_summary,
         "top_10_chronic_stockout_stores": top_chronic_stores,

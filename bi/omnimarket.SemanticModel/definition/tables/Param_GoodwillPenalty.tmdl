@@ -1,4 +1,4 @@
-/// [Calibrated Simulation] What-If per-unit stockout goodwill penalty parameter ($0.00-$5.00, default $1.80).
+/// [Calibrated Simulation] What-If per-unit stockout goodwill penalty parameter ($0.00-$5.00 in $0.05 steps, default $1.80).
 table Param_GoodwillPenalty
 
 	column 'Goodwill Penalty'
@@ -14,5 +14,5 @@ table Param_GoodwillPenalty
 
 	partition Param_GoodwillPenalty-calc = calculated
 		mode: import
-		source = GENERATESERIES(0.00, 5.00, 0.25)
+		source = GENERATESERIES(0.00, 5.00, 0.05)
 

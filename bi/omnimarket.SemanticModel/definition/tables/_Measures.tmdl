@@ -21,23 +21,18 @@ table _Measures
 		formatString: 0.000
 		displayFolder: 01_Empirical_Facts
 
-	/// [Empirical Fact] Out-of-sample 7-day eval WAPE of Module 3 Two-Tier MinT + KKT WLS reconciled forecasts.
-	measure 'Store-SKU Holdout WAPE (SOTA)' = DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_mnar_demand] - fct_forecasts_store_sku[y_reconciled])), SUM(fct_forecasts_store_sku[actual_mnar_demand]))
+	/// [Empirical Fact] Out-of-sample 7-day eval WAPE of Module 3 reconciled forecasts scored strictly against raw observed POS sales.
+	measure 'Store-SKU Holdout WAPE vs Raw POS (SOTA)' = DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_raw_sale] - fct_forecasts_store_sku[y_reconciled])), SUM(fct_forecasts_store_sku[actual_raw_sale]))
 		formatString: 0.00%
 		displayFolder: 01_Empirical_Facts
 
-	/// [Empirical Fact] Out-of-sample 7-day eval WAPE of Naive SeasonalNaive baseline forecasts.
-	measure 'Store-SKU Holdout WAPE (Naive)' = DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_mnar_demand] - fct_forecasts_store_sku[y_hat_naive])), SUM(fct_forecasts_store_sku[actual_mnar_demand]))
+	/// [Empirical Fact] Empirical out-of-sample coverage of Mondrian MAPIE 90% prediction intervals evaluated strictly against raw observed POS sales.
+	measure 'MAPIE 90% PI Coverage vs Raw POS' = DIVIDE(SUM(fct_forecasts_store_sku[mapie_covered_raw_flag]), COUNTROWS(fct_forecasts_store_sku))
 		formatString: 0.00%
 		displayFolder: 01_Empirical_Facts
 
-	/// [Empirical Fact] Empirical out-of-sample coverage of Module 3 Mondrian MAPIE 90% prediction intervals (target gate: 88%-92%).
-	measure 'MAPIE 90% PI Empirical Coverage' = DIVIDE(SUM(fct_forecasts_store_sku[mapie_covered_flag]), COUNTROWS(fct_forecasts_store_sku))
-		formatString: 0.00%
-		displayFolder: 01_Empirical_Facts
-
-	/// [Empirical Fact] Empirical out-of-sample coverage of Naive parametric Gaussian 90% prediction intervals.
-	measure 'Naive Gaussian 90% PI Coverage' = DIVIDE(SUM(fct_forecasts_store_sku[naive_covered_flag]), COUNTROWS(fct_forecasts_store_sku))
+	/// [Empirical Fact] Empirical coverage of Mondrian MAPIE 90% prediction intervals restricted to strictly uncensored eval rows (0 stockout hours, zero imputation).
+	measure 'MAPIE 90% PI Coverage (Uncensored Eval)' = CALCULATE(DIVIDE(SUM(fct_forecasts_store_sku[mapie_covered_raw_flag]), COUNTROWS(fct_forecasts_store_sku)), fct_forecasts_store_sku[stock_hour6_22_cnt] = 0)
 		formatString: 0.00%
 		displayFolder: 01_Empirical_Facts
 
@@ -50,6 +45,26 @@ table _Measures
 	measure 'EB Confirmed Chronic Stores (95%)' = CALCULATE(COUNTROWS(dim_store), dim_store[is_chronic_confirmed_95] = 1)
 		formatString: #,##0
 		displayFolder: 01_Empirical_Facts
+
+	/// [Causal Estimate] Out-of-sample 7-day eval WAPE of Module 3 Two-Tier MinT + KKT WLS reconciled forecasts evaluated against MNAR-recovered latent demand.
+	measure 'Store-SKU Holdout WAPE (SOTA)' = DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_mnar_demand] - fct_forecasts_store_sku[y_reconciled])), SUM(fct_forecasts_store_sku[actual_mnar_demand]))
+		formatString: 0.00%
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Out-of-sample 7-day eval WAPE of Naive SeasonalNaive baseline forecasts evaluated against MNAR-recovered latent demand.
+	measure 'Store-SKU Holdout WAPE (Naive)' = DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_mnar_demand] - fct_forecasts_store_sku[y_hat_naive])), SUM(fct_forecasts_store_sku[actual_mnar_demand]))
+		formatString: 0.00%
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Out-of-sample coverage of Module 3 Mondrian MAPIE 90% prediction intervals evaluated against MNAR-recovered latent demand (target gate: 88%-92%).
+	measure 'MAPIE 90% PI Empirical Coverage' = DIVIDE(SUM(fct_forecasts_store_sku[mapie_covered_flag]), COUNTROWS(fct_forecasts_store_sku))
+		formatString: 0.00%
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Out-of-sample coverage of unscaled Naive parametric Gaussian 90% prediction intervals evaluated against MNAR-recovered latent demand.
+	measure 'Naive Gaussian 90% PI Coverage' = DIVIDE(SUM(fct_forecasts_store_sku[naive_covered_flag]), COUNTROWS(fct_forecasts_store_sku))
+		formatString: 0.00%
+		displayFolder: 02_Causal_Estimates
 
 	/// [Causal Estimate] Latent unit demand recovered by Module 3 Gamma-Poisson MNAR intraday model (INT64 micro-units).
 	measure 'MNAR Recovered Demand Units' = DIVIDE(SUM(fct_store_sku_daily[mnar_recovered_units_micro]), 1000000)
@@ -116,12 +131,12 @@ table _Measures
 		formatString: $#,##0.00
 		displayFolder: 03_Calibrated_Simulation_WhatIf
 
-	/// [Calibrated Simulation] Dynamic 7-day HiGHS MILP contribution margin reacting live to What-If sliders via pure Storage Engine SUM scans.
+	/// [Calibrated Simulation] Re-prices the static pre-solved 7-day HiGHS MILP allocation under active What-If slider economics via pure Storage Engine SUM scans (does not re-solve HiGHS MILP live).
 	measure 'Sim Dynamic MILP Margin ($)' = VAR _price = [WhatIf Unit Price ($)] VAR _gm = [WhatIf Gross Margin %] VAR _salv = [WhatIf Spoilage Salvage %] VAR _drop = [WhatIf Fixed Drop Cost ($)] VAR _gw = [WhatIf Stockout Goodwill ($)] VAR _uMargin = _price * _gm VAR _uOverage = _price * (1 - _gm) * (1 - _salv) + 0.60 RETURN _uMargin * SUM(fct_milp_allocation_eval[milp_sold_units]) - _uOverage * SUM(fct_milp_allocation_eval[milp_spoilage_units]) - _gw * SUM(fct_milp_allocation_eval[milp_unmet_units]) - _drop * SUM(fct_milp_allocation_eval[milp_dispatched])
 		formatString: $#,##0.00
 		displayFolder: 03_Calibrated_Simulation_WhatIf
 
-	/// [Calibrated Simulation] Dynamic 7-day Naive Proportional contribution margin reacting live to identical What-If sliders.
+	/// [Calibrated Simulation] Re-prices the static 7-day Naive Proportional allocation under identical What-If slider economics for apples-to-apples sensitivity comparison.
 	measure 'Sim Dynamic Naive Margin ($)' = VAR _price = [WhatIf Unit Price ($)] VAR _gm = [WhatIf Gross Margin %] VAR _salv = [WhatIf Spoilage Salvage %] VAR _drop = [WhatIf Fixed Drop Cost ($)] VAR _gw = [WhatIf Stockout Goodwill ($)] VAR _uMargin = _price * _gm VAR _uOverage = _price * (1 - _gm) * (1 - _salv) + 0.60 RETURN _uMargin * SUM(fct_milp_allocation_eval[naive_sold_units]) - _uOverage * SUM(fct_milp_allocation_eval[naive_spoilage_units]) - _gw * SUM(fct_milp_allocation_eval[naive_unmet_units]) - _drop * SUM(fct_milp_allocation_eval[naive_dispatched])
 		formatString: $#,##0.00
 		displayFolder: 03_Calibrated_Simulation_WhatIf
@@ -151,18 +166,18 @@ table _Measures
 		formatString: 0.0"x"
 		displayFolder: 03_Calibrated_Simulation_WhatIf
 
-	/// [Empirical Fact] Inline DAX SVG bullet bar rendering Open-Hour Stockout Rate vs. 55% chronic threshold line.
-	measure 'SVG Stockout Risk Bullet' = VAR _rate = MIN(MAX([Open-Hour Stockout Rate %], 0), 1) VAR _barW = ROUND(_rate * 120, 1) VAR _fill = IF(_rate >= 0.55, "#DC2626", IF(_rate >= 0.45, "#D97706", "#059669")) RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='20' viewBox='0 0 140 20'>" & "<rect x='4' y='5' width='120' height='10' rx='2' fill='#E5E7EB'/>" & "<rect x='4' y='5' width='" & _barW & "' height='10' rx='2' fill='" & _fill & "'/>" & "<line x1='70' y1='2' x2='70' y2='18' stroke='#111827' stroke-width='1.5' stroke-dasharray='2,1'/>" & "</svg>"
+	/// [Empirical Fact] Inline DAX SVG bullet bar rendering Open-Hour Stockout Rate vs. 55% chronic threshold line (returns BLANK on empty filter context).
+	measure 'SVG Stockout Risk Bullet' = VAR _raw = [Open-Hour Stockout Rate %] RETURN IF(ISBLANK(_raw), BLANK(), VAR _rate = MIN(MAX(_raw, 0), 1) VAR _barW = ROUND(_rate * 120, 1) VAR _fill = IF(_rate >= 0.55, "#DC2626", IF(_rate >= 0.45, "#D97706", "#059669")) RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='20' viewBox='0 0 140 20'>" & "<rect x='4' y='5' width='120' height='10' rx='2' fill='#E5E7EB'/>" & "<rect x='4' y='5' width='" & _barW & "' height='10' rx='2' fill='" & _fill & "'/>" & "<line x1='70' y1='2' x2='70' y2='18' stroke='#111827' stroke-width='1.5' stroke-dasharray='2,1'/>" & "</svg>")
 		displayFolder: 04_Inline_SVG_MicroVisuals
 		dataCategory: ImageUrl
 
-	/// [Empirical Fact] Inline DAX SVG whisker plot comparing Empirical Bayes 95% credible interval against Naive MLE rate.
-	measure 'SVG EB Credible Interval Whisker' = VAR _lo = MIN(MAX(AVERAGE(dim_store[eb_ci95_low]), 0), 1) VAR _hi = MIN(MAX(AVERAGE(dim_store[eb_ci95_high]), 0), 1) VAR _eb = MIN(MAX(AVERAGE(dim_store[eb_posterior_mean]), 0), 1) VAR _mle = MIN(MAX(AVERAGE(dim_store[eb_naive_mle_rate]), 0), 1) VAR _xLo = ROUND(10 + _lo * 120, 1) VAR _xHi = ROUND(10 + _hi * 120, 1) VAR _xEb = ROUND(10 + _eb * 120, 1) VAR _xMle = ROUND(10 + _mle * 120, 1) RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='20' viewBox='0 0 140 20'>" & "<line x1='10' y1='10' x2='130' y2='10' stroke='#D1D5DB' stroke-width='2'/>" & "<line x1='76' y1='2' x2='76' y2='18' stroke='#EF4444' stroke-width='1' stroke-dasharray='2,2'/>" & "<line x1='" & _xLo & "' y1='10' x2='" & _xHi & "' y2='10' stroke='#1D4ED8' stroke-width='3'/>" & "<circle cx='" & _xMle & "' cy='10' r='3' fill='#FFFFFF' stroke='#6B7280' stroke-width='1.5'/>" & "<circle cx='" & _xEb & "' cy='10' r='4' fill='#1D4ED8'/>" & "</svg>"
+	/// [Empirical Fact] Inline DAX SVG whisker plot comparing Empirical Bayes 95% credible interval against Naive MLE rate (returns BLANK on empty filter context).
+	measure 'SVG EB Credible Interval Whisker' = VAR _rawEb = AVERAGE(dim_store[eb_posterior_mean]) RETURN IF(ISBLANK(_rawEb), BLANK(), VAR _lo = MIN(MAX(AVERAGE(dim_store[eb_ci95_low]), 0), 1) VAR _hi = MIN(MAX(AVERAGE(dim_store[eb_ci95_high]), 0), 1) VAR _eb = MIN(MAX(_rawEb, 0), 1) VAR _mle = MIN(MAX(AVERAGE(dim_store[eb_naive_mle_rate]), 0), 1) VAR _xLo = ROUND(10 + _lo * 120, 1) VAR _xHi = ROUND(10 + _hi * 120, 1) VAR _xEb = ROUND(10 + _eb * 120, 1) VAR _xMle = ROUND(10 + _mle * 120, 1) RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='20' viewBox='0 0 140 20'>" & "<line x1='10' y1='10' x2='130' y2='10' stroke='#D1D5DB' stroke-width='2'/>" & "<line x1='76' y1='2' x2='76' y2='18' stroke='#EF4444' stroke-width='1' stroke-dasharray='2,2'/>" & "<line x1='" & _xLo & "' y1='10' x2='" & _xHi & "' y2='10' stroke='#1D4ED8' stroke-width='3'/>" & "<circle cx='" & _xMle & "' cy='10' r='3' fill='#FFFFFF' stroke='#6B7280' stroke-width='1.5'/>" & "<circle cx='" & _xEb & "' cy='10' r='4' fill='#1D4ED8'/>" & "</svg>")
 		displayFolder: 04_Inline_SVG_MicroVisuals
 		dataCategory: ImageUrl
 
-	/// [Calibrated Simulation] Inline DAX SVG diverging uplift bar reacting live to What-If Margin and Spoilage sliders.
-	measure 'SVG MILP vs Naive Margin Bar' = VAR _pct = MIN(MAX([Sim Dynamic MILP Uplift %], -0.25), 0.25) VAR _w = ROUND(ABS(_pct) * 240, 1) VAR _x = IF(_pct >= 0, 70, 70 - _w) VAR _col = IF(_pct >= 0, "#059669", "#DC2626") RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='20' viewBox='0 0 140 20'>" & "<rect x='10' y='5' width='120' height='10' rx='2' fill='#F3F4F6'/>" & "<rect x='" & _x & "' y='5' width='" & _w & "' height='10' rx='2' fill='" & _col & "'/>" & "<line x1='70' y1='2' x2='70' y2='18' stroke='#374151' stroke-width='1.5'/>" & "</svg>"
+	/// [Calibrated Simulation] Inline DAX SVG diverging uplift bar reacting live to What-If Margin and Spoilage sliders (returns BLANK on empty filter context).
+	measure 'SVG MILP vs Naive Margin Bar' = VAR _rawPct = [Sim Dynamic MILP Uplift %] RETURN IF(ISBLANK(_rawPct), BLANK(), VAR _pct = MIN(MAX(_rawPct, -0.25), 0.25) VAR _w = ROUND(ABS(_pct) * 240, 1) VAR _x = IF(_pct >= 0, 70, 70 - _w) VAR _col = IF(_pct >= 0, "#059669", "#DC2626") RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='20' viewBox='0 0 140 20'>" & "<rect x='10' y='5' width='120' height='10' rx='2' fill='#F3F4F6'/>" & "<rect x='" & _x & "' y='5' width='" & _w & "' height='10' rx='2' fill='" & _col & "'/>" & "<line x1='70' y1='2' x2='70' y2='18' stroke='#374151' stroke-width='1.5'/>" & "</svg>")
 		displayFolder: 04_Inline_SVG_MicroVisuals
 		dataCategory: ImageUrl
 

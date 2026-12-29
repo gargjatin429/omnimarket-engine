@@ -246,7 +246,7 @@ def export_semantic_gold_tables(
             """,
         ),
         "fct_forecasts_store_sku": (
-            "[Empirical Fact]",
+            "[Empirical Fact + MNAR Target]",
             """
             SELECT
                 f.dt,
@@ -261,6 +261,8 @@ def export_semantic_gold_tables(
                 ROUND(f.mapie_pi90_lo, 4) AS mapie_pi90_lo,
                 ROUND(f.mapie_pi90_hi, 4) AS mapie_pi90_hi,
                 ROUND(r.mnar_recovered_demand, 4) AS actual_mnar_demand,
+                ROUND(r.raw_sale_amount, 4) AS actual_raw_sale,
+                CAST(r.stock_hour6_22_cnt AS TINYINT) AS stock_hour6_22_cnt,
                 CAST(
                     CASE
                         WHEN r.mnar_recovered_demand BETWEEN f.mapie_pi90_lo AND f.mapie_pi90_hi
@@ -272,7 +274,13 @@ def export_semantic_gold_tables(
                         WHEN r.mnar_recovered_demand BETWEEN f.naive_pi90_lo AND f.naive_pi90_hi
                         THEN 1 ELSE 0
                     END AS TINYINT
-                ) AS naive_covered_flag
+                ) AS naive_covered_flag,
+                CAST(
+                    CASE
+                        WHEN r.raw_sale_amount BETWEEN f.mapie_pi90_lo AND f.mapie_pi90_hi
+                        THEN 1 ELSE 0
+                    END AS TINYINT
+                ) AS mapie_covered_raw_flag
             FROM gold.fct_forecasts_store_sku AS f
             INNER JOIN gold.fct_recovered_demand_daily AS r
                 ON f.store_id = r.store_id

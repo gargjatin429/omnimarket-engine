@@ -62,6 +62,14 @@ table fct_forecasts_store_sku
 		dataType: double
 		sourceColumn: actual_mnar_demand
 
+	column actual_raw_sale
+		dataType: double
+		sourceColumn: actual_raw_sale
+
+	column stock_hour6_22_cnt
+		dataType: int64
+		sourceColumn: stock_hour6_22_cnt
+
 	column mapie_covered_flag
 		dataType: int64
 		sourceColumn: mapie_covered_flag
@@ -70,12 +78,16 @@ table fct_forecasts_store_sku
 		dataType: int64
 		sourceColumn: naive_covered_flag
 
+	column mapie_covered_raw_flag
+		dataType: int64
+		sourceColumn: mapie_covered_raw_flag
+
 	partition fct_forecasts_store_sku-partition = m
 		mode: import
 		source =
 				let
 				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_forecasts_store_sku.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
-				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"city_id", Int64.Type}, {"store_id", Int64.Type}, {"product_id", Int64.Type}, {"horizon_step", Int64.Type}, {"y_hat_naive", type number}, {"y_reconciled", type number}, {"naive_pi90_lo", type number}, {"naive_pi90_hi", type number}, {"mapie_pi90_lo", type number}, {"mapie_pi90_hi", type number}, {"actual_mnar_demand", type number}, {"mapie_covered_flag", Int64.Type}, {"naive_covered_flag", Int64.Type}})
+				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"city_id", Int64.Type}, {"store_id", Int64.Type}, {"product_id", Int64.Type}, {"horizon_step", Int64.Type}, {"y_hat_naive", type number}, {"y_reconciled", type number}, {"naive_pi90_lo", type number}, {"naive_pi90_hi", type number}, {"mapie_pi90_lo", type number}, {"mapie_pi90_hi", type number}, {"actual_mnar_demand", type number}, {"actual_raw_sale", type number}, {"stock_hour6_22_cnt", Int64.Type}, {"mapie_covered_flag", Int64.Type}, {"naive_covered_flag", Int64.Type}, {"mapie_covered_raw_flag", Int64.Type}})
 				in
 				    Typed
 

@@ -124,8 +124,8 @@ def test_toy_20_store_empirical_bayes_shrinkage_beats_naive_mle() -> None:
     assert summary["prior"]["prior_mean"] == pytest.approx(0.40, abs=0.12)
 
 
-def test_sobol_qmc_10k_risk_bands_and_variance_convergence_proof() -> None:
-    """Verify 10K Sobol QMC risk ordering and >5x variance reduction vs. Pseudo-Random MC."""
+def test_sobol_qmc_16k_risk_bands_and_variance_convergence_proof() -> None:
+    """Verify 16,384 (2^14) Sobol QMC risk ordering and >5x variance reduction vs. Pseudo-Random MC."""
     econ = PerishableEconomics()
     d = 6
     city_df = pl.DataFrame(
@@ -146,12 +146,12 @@ def test_sobol_qmc_10k_risk_bands_and_variance_convergence_proof() -> None:
         city_df,
         corr,
         econ,
-        n_trials=10_000,
+        n_trials=16_384,
         convergence_replicates=16,
         seed=42,
     )
     rb = res["highs_milp_risk_bands"]
-    assert res["n_trials"] == 10_000
+    assert res["n_trials"] == 16_384
     assert (
         rb["cvar95_expected_shortfall_sim_usd"]
         <= rb["p05_var95_sim_usd"]

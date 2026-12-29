@@ -1,4 +1,4 @@
-"""10,000-Trial Scrambled Sobol Quasi-Monte Carlo (QMC) Margin Risk Bands & Variance Convergence Proof.
+"""16,384-Trial (2^14) Scrambled Sobol Quasi-Monte Carlo (QMC) Margin Risk Bands & Convergence Proof.
 
 Epistemic Hygiene Note:
   All dollar margin-at-risk / VaR / CVaR figures are explicitly tagged `[Calibrated Simulation]`
@@ -7,9 +7,10 @@ Epistemic Hygiene Note:
 Why Scrambled Sobol QMC beats Naive Pseudo-Random Monte Carlo (`rng.normal`):
   - Pseudo-random MC draws clump randomly in multi-dimensional space, converging slowly at
     `SE ~ O(N^{-0.5})`.
-  - Scrambled Sobol low-discrepancy sequences (`scipy.stats.qmc.Sobol(scramble=True)`) stratify
-    every projection uniformly, converging dramatically faster (`O(N^{-1 + eps})` on smooth
-    payoffs) and delivering massive variance reduction at the exact same trial count!
+  - Scrambled Sobol low-discrepancy sequences (`scipy.stats.qmc.Sobol(scramble=True)`) drawn at
+    an exact power of 2 (`2^14 = 16,384` — preserving full digital-net balance properties without
+    truncation!) stratify every projection uniformly, converging dramatically faster
+    (`O(N^{-1 + eps})` on smooth payoffs) and delivering massive variance reduction at the same N.
 """
 
 from __future__ import annotations
@@ -182,20 +183,26 @@ def run_sobol_qmc_margin_risk(
     city_corr_matrix: np.ndarray,
     econ: PerishableEconomics,
     *,
-    n_trials: int = 10_000,
+    n_trials: int = 16_384,
     convergence_replicates: int = 24,
     seed: int = 42,
     naive_strata_df: pl.DataFrame | None = None,
     milp_strata_df: pl.DataFrame | None = None,
     dispatch_totals: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Run 10,000-trial Scrambled Sobol QMC portfolio risk bands + PRNG vs. Sobol convergence proof.
+    """Run power-of-2 Scrambled Sobol QMC portfolio risk bands + PRNG vs. Sobol convergence proof.
 
+    Requires `n_trials` to be an exact power of 2 (default `16_384 = 2^14`) to preserve the full
+    Sobol digital-net balance properties without truncation.
     When `naive_strata_df` & `milp_strata_df` are provided (from `build_stratified_city_portfolio`),
     evaluates correlated 18-city Student-t shocks at exact `(city_id, fill_ratio_bin)` store-SKU
     granularity (eliminating Jensen's Inequality city-pooling bias). Otherwise falls back to
     city-level totals in `city_portfolio_df` (used by lightweight unit tests).
     """
+    if n_trials < 2 or (n_trials & (n_trials - 1)) != 0:
+        raise ValueError(
+            f"Sobol QMC requires an exact power-of-2 n_trials for digital-net balance; got {n_trials}."
+        )
     ordered = city_portfolio_df.sort("city_id")
     d_dim = ordered.height
     city_ids = ordered["city_id"].to_numpy().tolist()
@@ -240,13 +247,13 @@ def run_sobol_qmc_margin_risk(
         def _eval_milp(u: np.ndarray) -> np.ndarray:
             return _evaluate_portfolio_trials(u, chol_l, milp_q, milp_z, base_d, cv_d, econ)
 
-    # 1. Exact 10,000-trial Scrambled Sobol draw
+    # 1. Exact power-of-2 Scrambled Sobol draw (`2^m`, zero truncation!)
     sobol_engine = qmc.Sobol(d=d_dim, scramble=True, seed=seed)
-    m_pow = int(np.ceil(np.log2(max(n_trials, 2))))
-    u_sobol_10k = sobol_engine.random_base2(m=m_pow)[:n_trials]
+    m_pow = n_trials.bit_length() - 1
+    u_sobol = sobol_engine.random_base2(m=m_pow)
 
-    naive_margins = _eval_naive(u_sobol_10k)
-    milp_margins = _eval_milp(u_sobol_10k)
+    naive_margins = _eval_naive(u_sobol)
+    milp_margins = _eval_milp(u_sobol)
 
     def _risk_summary(vals: np.ndarray) -> dict[str, float]:
         var_95 = float(np.quantile(vals, 0.05))

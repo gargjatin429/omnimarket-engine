@@ -440,3 +440,133 @@ def recover_mnar_demand(
         invariants_passed=invariants_ok,
     )
     return result_df, summary
+
+
+def validate_mnar_artificial_censoring(
+    bronze_df: pl.DataFrame,
+    *,
+    censor_start_hour: int = 14,
+    holdout_days: int = 14,
+) -> dict[str, Any]:
+    """Empirically validate MNAR recovery against 100% real uncensored ground truth via artificial masking.
+
+    Takes strictly uncensored `train` rows (`stock_hour6_22_cnt == 0`) from the final `holdout_days`
+    of `train`, fits the MNAR recovery model strictly on earlier `train` days (`dt < cutoff`),
+    artificially censors evening hours `[censor_start_hour, 22:00)` (mirroring the real 86.83%
+    evening carryover stockout regime), and compares Raw Censored vs. Naive Uniform Pro-Rata vs.
+    SOTA Gamma-Poisson MNAR against exact unmasked ground-truth sales!
+    """
+    split_col = "_source_split" if "_source_split" in bronze_df.columns else "source_split"
+    train_all = bronze_df.filter(pl.col(split_col) == "train").with_columns(
+        pl.col("dt").cast(pl.String).alias("_dt_s")
+    )
+    unique_dts = sorted(train_all.select("_dt_s").unique()["_dt_s"].to_list())
+    if len(unique_dts) <= holdout_days + 7:
+        return {"validated": False, "reason": "insufficient_train_days"}
+
+    cutoff_dt = unique_dts[-holdout_days]
+    fit_rows = train_all.filter(pl.col("_dt_s") < cutoff_dt).with_columns(
+        pl.lit("train").alias("_source_split")
+    )
+    uncens_holdout = train_all.filter(
+        (pl.col("_dt_s") >= cutoff_dt) & (pl.col("stock_hour6_22_cnt") == 0)
+    )
+    del train_all
+    if uncens_holdout.is_empty():
+        return {"validated": False, "reason": "no_uncensored_holdout_rows"}
+
+    n_cens_hours = 22 - censor_start_hour  # e.g., hours 14..21 = 8 hours
+    # Mask hours [censor_start_hour..21] to 0 sales and stock_status = 1 while keeping true sale_amount!
+    masked_sale_exprs = [
+        pl.lit(0.0)
+        if censor_start_hour <= h < 22
+        else pl.col("hours_sale").list.get(h).cast(pl.Float64)
+        for h in range(24)
+    ]
+    masked_st_exprs = [
+        pl.lit(1, dtype=pl.Int8)
+        if censor_start_hour <= h < 22
+        else pl.col("hours_stock_status").list.get(h).cast(pl.Int8)
+        for h in range(24)
+    ]
+    eval_masked = uncens_holdout.with_columns(
+        pl.col("sale_amount").cast(pl.Float64).alias("_true_uncensored_sale"),
+        pl.concat_list(masked_sale_exprs).alias("hours_sale"),
+        pl.concat_list(masked_st_exprs).alias("hours_stock_status"),
+        pl.lit(n_cens_hours, dtype=pl.Int64).alias("stock_hour6_22_cnt"),
+        pl.lit("eval").alias("_source_split"),
+    ).with_columns(
+        pl.col("hours_sale").list.sum().cast(pl.Float64).alias("sale_amount"),
+    )
+
+    keep_cols = [
+        "city_id",
+        "store_id",
+        "first_category_id",
+        "product_id",
+        "dt",
+        "sale_amount",
+        "hours_sale",
+        "hours_stock_status",
+        "stock_hour6_22_cnt",
+        "discount",
+        "activity_flag",
+        "_source_split",
+    ]
+    combined = pl.concat(
+        [
+            fit_rows.select(keep_cols).with_columns(
+                pl.col("hours_sale").cast(pl.List(pl.Float64)),
+                pl.col("hours_stock_status").cast(pl.List(pl.Int8)),
+            ),
+            eval_masked.select(keep_cols).with_columns(
+                pl.col("hours_sale").cast(pl.List(pl.Float64)),
+                pl.col("hours_stock_status").cast(pl.List(pl.Int8)),
+            ),
+        ]
+    )
+
+    rec_val, _ = recover_mnar_demand(combined)
+    scored_val = rec_val.filter(pl.col("_source_split") == "eval").join(
+        eval_masked.select(
+            pl.col("store_id").cast(pl.Int64),
+            pl.col("product_id").cast(pl.Int64),
+            pl.col("dt").cast(pl.String).alias("dt_str"),
+            "_true_uncensored_sale",
+        ),
+        on=["store_id", "product_id", "dt_str"],
+        how="inner",
+    )
+
+    y_true = scored_val["_true_uncensored_sale"].to_numpy()
+    y_raw = scored_val["raw_sale_amount"].to_numpy()
+    y_pro = scored_val["naive_prorata_demand"].to_numpy()
+    y_mnar = scored_val["mnar_recovered_demand"].to_numpy()
+
+    denom = max(float(np.sum(np.abs(y_true))), 1e-9)
+    mae_raw = float(np.mean(np.abs(y_true - y_raw)))
+    mae_pro = float(np.mean(np.abs(y_true - y_pro)))
+    mae_mnar = float(np.mean(np.abs(y_true - y_mnar)))
+
+    return {
+        "validated": True,
+        "epistemic_tag": "[Empirical Fact]",
+        "fit_cutoff_dt": cutoff_dt,
+        "holdout_days": holdout_days,
+        "censor_window_hours": f"{censor_start_hour:02d}:00-22:00 ({n_cens_hours}h evening mask)",
+        "uncensored_holdout_rows_masked": int(scored_val.height),
+        "true_total_units": round(float(np.sum(y_true)), 2),
+        "raw_censored_total_units": round(float(np.sum(y_raw)), 2),
+        "naive_prorata_total_units": round(float(np.sum(y_pro)), 2),
+        "mnar_recovered_total_units": round(float(np.sum(y_mnar)), 2),
+        "mae_raw_censored": round(mae_raw, 4),
+        "mae_naive_prorata": round(mae_pro, 4),
+        "mae_sota_mnar": round(mae_mnar, 4),
+        "wape_raw_censored": round(float(np.sum(np.abs(y_true - y_raw))) / denom, 4),
+        "wape_naive_prorata": round(float(np.sum(np.abs(y_true - y_pro))) / denom, 4),
+        "wape_sota_mnar": round(float(np.sum(np.abs(y_true - y_mnar))) / denom, 4),
+        "bias_pct_naive_prorata": round((float(np.sum(y_pro)) - denom) / denom * 100.0, 2),
+        "bias_pct_sota_mnar": round((float(np.sum(y_mnar)) - denom) / denom * 100.0, 2),
+        "mnar_beats_prorata_mae": mae_mnar < mae_pro,
+        "mnar_beats_raw_mae": mae_mnar < mae_raw,
+    }

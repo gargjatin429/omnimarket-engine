@@ -131,7 +131,6 @@ def validate_tmdl_semantic_model(repo_root: Path) -> dict[str, Any]:
         "Param_FixedDropCost",
         "Param_GoodwillPenalty",
         "CG_TimeIntelligence",
-        "CG_DemandRegime",
         "FP_ExecutiveKPI",
     }
     missing_tables = sorted(required_tables - table_names)
@@ -156,6 +155,14 @@ def validate_tmdl_semantic_model(repo_root: Path) -> dict[str, Any]:
                 violations.append(
                     f"Control total column {tf.stem}.{col_name} uses {dtype} instead of int64"
                 )
+
+    # 3b. Verify What-If slider step sizes allow selecting exact MILP defaults ($3.20 & $1.80)
+    for param_tbl in ("Param_FixedDropCost", "Param_GoodwillPenalty"):
+        p_file = tables_dir / f"{param_tbl}.tmdl"
+        if p_file.is_file() and ", 0.05)" not in p_file.read_text(encoding="utf-8"):
+            violations.append(
+                f"{param_tbl}.tmdl must use 0.05 step size so defaults are selectable"
+            )
 
     # 4. Verify Relationships (no bi-directional cross-filtering on non-RLS star-schema tables)
     rel_file = tmdl_dir / "relationships.tmdl"
@@ -207,6 +214,10 @@ def validate_tmdl_semantic_model(repo_root: Path) -> dict[str, Any]:
             if m["data_category"] == "ImageUrl":
                 if "data:image/svg+xml" not in expr or "<svg" not in expr:
                     violations.append(f"SVG measure '{m['name']}' missing valid inline SVG URI")
+                if "ISBLANK(" not in expr:
+                    violations.append(
+                        f"SVG measure '{m['name']}' missing ISBLANK() empty-context guard"
+                    )
                 svg_measures.append(m["name"])
     else:
         violations.append("Missing tables/_Measures.tmdl")

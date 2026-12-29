@@ -130,7 +130,9 @@ def fit_doubleml_plr_elasticity(
         verbosity=-1,
     )
 
-    dml_data = dml.DoubleMLData.from_arrays(x=x_arr, y=y_arr, d=d_arr)
+    dml_data = dml.DoubleMLData.from_arrays(
+        x=x_arr, y=y_arr, d=d_arr, force_all_x_finite="allow-nan"
+    )
     plr = dml.DoubleMLPLR(
         dml_data,
         ml_l=ml_l,

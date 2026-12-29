@@ -49,11 +49,16 @@ class ReconciliationAuditSummary:
     min_reconciled_forecast_value: float
     nonnegativity_passed: bool
     eval_wape_naive_seasonal_store_sku: float
+    eval_wape_unreconciled_base_store_sku: float
     eval_wape_sota_reconciled_store_sku: float
     eval_wape_naive_seasonal_city_product: float
+    eval_wape_unreconciled_base_city_product: float
     eval_wape_sota_reconciled_city_product: float
     eval_mae_naive_seasonal_city_product: float
     eval_mae_sota_reconciled_city_product: float
+    eval_wape_naive_seasonal_store_sku_raw_pos: float | None = None
+    eval_wape_sota_reconciled_store_sku_raw_pos: float | None = None
+    eval_wape_sota_reconciled_uncensored_only: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -581,14 +586,21 @@ def run_two_tier_forecast_and_reconciliation(
     max_coh_err = max(level_checks) if level_checks else 0.0
     min_rec_val = float(store_sku_reconciled["y_reconciled"].min() or 0.0)
 
-    # --- 5. Out-of-Sample Evaluation on `eval` (`mnar_recovered_demand`) ---
-    eval_clean = eval_observed.select(
+    # --- 5. Out-of-Sample Evaluation on `eval` (MNAR Recovered + Dual Raw POS & Unreconciled Ablation) ---
+    eval_cols = [
         pl.col("city_id").cast(pl.Int64),
         pl.col("store_id").cast(pl.Int64),
         pl.col("product_id").cast(pl.Int64),
         pl.col("dt").cast(pl.String).str.to_date("%Y-%m-%d").alias("ds"),
         pl.col("y_eval").cast(pl.Float64),
-    )
+    ]
+    has_raw_pos = "raw_sale_amount" in eval_observed.columns
+    has_so_cnt = "stock_hour6_22_cnt" in eval_observed.columns
+    if has_raw_pos:
+        eval_cols.append(pl.col("raw_sale_amount").cast(pl.Float64))
+    if has_so_cnt:
+        eval_cols.append(pl.col("stock_hour6_22_cnt").cast(pl.Int64))
+    eval_clean = eval_observed.select(eval_cols)
 
     eval_joined_bot = store_sku_reconciled.join(
         eval_clean,
@@ -600,10 +612,44 @@ def run_two_tier_forecast_and_reconciliation(
         float((eval_joined_bot["y_eval"] - eval_joined_bot["y_hat_naive"]).abs().sum() or 0.0)
         / denom_bot
     )
+    wape_base_bot = (
+        float((eval_joined_bot["y_eval"] - eval_joined_bot["y_hat_base"]).abs().sum() or 0.0)
+        / denom_bot
+    )
     wape_sota_bot = (
         float((eval_joined_bot["y_eval"] - eval_joined_bot["y_reconciled"]).abs().sum() or 0.0)
         / denom_bot
     )
+
+    wape_naive_raw_pos: float | None = None
+    wape_sota_raw_pos: float | None = None
+    wape_sota_uncens: float | None = None
+    if has_raw_pos:
+        denom_raw = max(float(eval_joined_bot["raw_sale_amount"].abs().sum() or 1.0), 1e-9)
+        wape_naive_raw_pos = round(
+            float(
+                (eval_joined_bot["raw_sale_amount"] - eval_joined_bot["y_hat_naive"]).abs().sum()
+                or 0.0
+            )
+            / denom_raw,
+            4,
+        )
+        wape_sota_raw_pos = round(
+            float(
+                (eval_joined_bot["raw_sale_amount"] - eval_joined_bot["y_reconciled"]).abs().sum()
+                or 0.0
+            )
+            / denom_raw,
+            4,
+        )
+    if has_so_cnt:
+        unc_bot = eval_joined_bot.filter(pl.col("stock_hour6_22_cnt") == 0)
+        if not unc_bot.is_empty():
+            denom_unc = max(float(unc_bot["y_eval"].abs().sum() or 1.0), 1e-9)
+            wape_sota_uncens = round(
+                float((unc_bot["y_eval"] - unc_bot["y_reconciled"]).abs().sum() or 0.0) / denom_unc,
+                4,
+            )
 
     eval_cp = (
         eval_clean.group_by(["city_id", "product_id", "ds"])
@@ -620,8 +666,10 @@ def run_two_tier_forecast_and_reconciliation(
     )
     denom_cp = max(float(eval_cp["y_eval_cp"].abs().sum() or 1.0), 1e-9)
     err_naive_cp = (eval_cp["y_eval_cp"] - eval_cp["SeasonalNaive"]).abs()
+    err_base_cp = (eval_cp["y_eval_cp"] - eval_cp["SOTAEnsemble"]).abs()
     err_sota_cp = (eval_cp["y_eval_cp"] - eval_cp["y_tier1_mint"]).abs()
     wape_naive_cp = float(err_naive_cp.sum() or 0.0) / denom_cp
+    wape_base_cp = float(err_base_cp.sum() or 0.0) / denom_cp
     wape_sota_cp = float(err_sota_cp.sum() or 0.0) / denom_cp
     mae_naive_cp = float(err_naive_cp.mean() or 0.0)
     mae_sota_cp = float(err_sota_cp.mean() or 0.0)
@@ -642,10 +690,15 @@ def run_two_tier_forecast_and_reconciliation(
         min_reconciled_forecast_value=min_rec_val,
         nonnegativity_passed=(min_rec_val >= -1e-12),
         eval_wape_naive_seasonal_store_sku=round(wape_naive_bot, 4),
+        eval_wape_unreconciled_base_store_sku=round(wape_base_bot, 4),
         eval_wape_sota_reconciled_store_sku=round(wape_sota_bot, 4),
         eval_wape_naive_seasonal_city_product=round(wape_naive_cp, 4),
+        eval_wape_unreconciled_base_city_product=round(wape_base_cp, 4),
         eval_wape_sota_reconciled_city_product=round(wape_sota_cp, 4),
         eval_mae_naive_seasonal_city_product=round(mae_naive_cp, 4),
         eval_mae_sota_reconciled_city_product=round(mae_sota_cp, 4),
+        eval_wape_naive_seasonal_store_sku_raw_pos=wape_naive_raw_pos,
+        eval_wape_sota_reconciled_store_sku_raw_pos=wape_sota_raw_pos,
+        eval_wape_sota_reconciled_uncensored_only=wape_sota_uncens,
     )
     return store_sku_reconciled, tier1_forecasts_pl, summary

@@ -128,16 +128,6 @@ def _gaussian_h_inv(w: np.ndarray, v: np.ndarray, rho: float) -> np.ndarray:
     return np.clip(stats.norm.cdf(z_u), 1e-7, 1.0 - 1e-7)
 
 
-def _gaussian_h(u: np.ndarray, v: np.ndarray, rho: float) -> np.ndarray:
-    """Conditional CDF `h(u | v)` for bivariate Gaussian pair copula."""
-    u_c = np.clip(u, 1e-7, 1.0 - 1e-7)
-    v_c = np.clip(v, 1e-7, 1.0 - 1e-7)
-    z_u = stats.norm.ppf(u_c)
-    z_v = stats.norm.ppf(v_c)
-    arg = (z_u - rho * z_v) / np.sqrt(max(1.0 - rho * rho, 1e-9))
-    return np.clip(stats.norm.cdf(arg), 1e-7, 1.0 - 1e-7)
-
-
 def sample_4d_rvine_copula(
     n_samples: int,
     *,

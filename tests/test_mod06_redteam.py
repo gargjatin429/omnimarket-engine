@@ -35,7 +35,10 @@ from omnichannel.optimization.milp_allocation import (
     build_conformal_scenarios,
     solve_highs_milp_cohort,
 )
-from omnichannel.optimization.sobol_qmc import run_sobol_qmc_margin_risk
+from omnichannel.optimization.sobol_qmc import (
+    build_stratified_city_portfolio,
+    run_sobol_qmc_margin_risk,
+)
 from omnichannel.qa.incident_triage import evaluate_sla_gates
 from omnichannel.qa.tmdl_validator import validate_tmdl_semantic_model
 
@@ -166,8 +169,8 @@ def test_hypothesis_milp_feasibility_and_drop_cost_monotonicity(
     econ_lo = PerishableEconomics(fixed_drop_cost=f_lo, pack_size=1.0)
     econ_hi = PerishableEconomics(fixed_drop_cost=f_lo + f_delta, pack_size=1.0)
 
-    q_lo, z_lo, st_lo = solve_highs_milp_cohort(scens, budget, econ_lo)
-    q_hi, z_hi, st_hi = solve_highs_milp_cohort(scens, budget, econ_hi)
+    q_lo, z_lo, st_lo, _ = solve_highs_milp_cohort(scens, budget, econ_lo)
+    q_hi, z_hi, st_hi, _ = solve_highs_milp_cohort(scens, budget, econ_hi)
 
     # Hard feasibility invariants
     assert float(np.sum(q_lo)) <= budget + 1e-6
@@ -225,18 +228,41 @@ def test_hypothesis_empirical_bayes_shrinkage_bounds_and_contraction(
     cv_val=st.floats(min_value=0.05, max_value=0.35, allow_nan=False),
 )
 def test_hypothesis_sobol_qmc_coherent_tail_ordering(rho: float, cv_val: float) -> None:
-    """Property: Under any positive-definite correlation & CV, CVaR95 <= VaR95 <= p50 <= p95."""
+    """Property: Under any positive-definite correlation & CV on the production stratified QMC path, CVaR95 <= VaR95 <= p50 <= p95."""
     d = 4
-    city_df = pl.DataFrame(
-        {
-            "city_id": list(range(d)),
-            "naive_alloc_qty": [500.0, 600.0, 450.0, 550.0],
-            "naive_dispatches": [300, 350, 280, 320],
-            "milp_alloc_qty": [480.0, 580.0, 430.0, 530.0],
-            "milp_dispatches": [240, 280, 220, 250],
-            "expected_demand": [550.0, 650.0, 500.0, 600.0],
-            "demand_cv": [cv_val] * d,
-        }
+    city_cv_df = pl.DataFrame({"city_id": list(range(d)), "demand_cv": [cv_val] * d})
+    # Build realistic store-SKU rows across all 4 cities to exercise `build_stratified_city_portfolio`
+    alloc_rows = []
+    for cid in range(d):
+        for s_idx in range(3):
+            y_hat = 2.0 + 1.5 * s_idx + 0.4 * cid
+            alloc_rows.append(
+                {
+                    "city_id": cid,
+                    "y_reconciled": y_hat,
+                    "mapie_pi90_lo": max(0.1, y_hat * 0.55),
+                    "mapie_pi90_hi": y_hat * 1.65,
+                    "naive_allocated_qty": round(y_hat * 0.85),
+                    "milp_allocated_qty": round(y_hat * 0.80) if s_idx > 0 else 0.0,
+                    "naive_dispatched": 1,
+                    "milp_dispatched": 1 if s_idx > 0 else 0,
+                }
+            )
+    alloc_df = pl.DataFrame(alloc_rows)
+    naive_strata, milp_strata, disp_totals = build_stratified_city_portfolio(
+        alloc_df, city_cv_df, n_ratio_bins=15
+    )
+    city_df = (
+        alloc_df.group_by("city_id")
+        .agg(
+            naive_alloc_qty=pl.col("naive_allocated_qty").sum(),
+            naive_dispatches=pl.col("naive_dispatched").sum(),
+            milp_alloc_qty=pl.col("milp_allocated_qty").sum(),
+            milp_dispatches=pl.col("milp_dispatched").sum(),
+            expected_demand=pl.col("y_reconciled").sum(),
+        )
+        .join(city_cv_df, on="city_id", how="inner")
+        .sort("city_id")
     )
     corr = np.full((d, d), rho, dtype=np.float64)
     np.fill_diagonal(corr, 1.0)
@@ -247,6 +273,9 @@ def test_hypothesis_sobol_qmc_coherent_tail_ordering(rho: float, cv_val: float) 
         n_trials=1024,
         convergence_replicates=4,
         seed=7,
+        naive_strata_df=naive_strata,
+        milp_strata_df=milp_strata,
+        dispatch_totals=disp_totals,
     )
     rb = res["highs_milp_risk_bands"]
     assert (
@@ -262,13 +291,13 @@ def test_pbip_tmdl_structural_and_epistemic_hygiene_audit() -> None:
     repo_root = discover_repo_root()
     audit = validate_tmdl_semantic_model(repo_root)
     assert audit["passed"] is True, f"TMDL audit violations: {audit['violations']}"
-    assert audit["table_count"] == 21
-    assert audit["measure_count"] >= 30
+    assert audit["table_count"] == 20
+    assert audit["measure_count"] >= 35
     assert audit["svg_microvisual_count"] == 3
     assert audit["dynamic_rls_verified"] is True
-    assert audit["epistemic_measure_breakdown"]["[Empirical Fact]"] >= 10
-    assert audit["epistemic_measure_breakdown"]["[Causal Estimate]"] >= 8
-    assert audit["epistemic_measure_breakdown"]["[Calibrated Simulation]"] >= 10
+    assert audit["epistemic_measure_breakdown"]["[Empirical Fact]"] >= 9
+    assert audit["epistemic_measure_breakdown"]["[Causal Estimate]"] >= 12
+    assert audit["epistemic_measure_breakdown"]["[Calibrated Simulation]"] >= 12
 
 
 def test_automated_incident_triage_healthy_and_adversarial_fault_injection() -> None:

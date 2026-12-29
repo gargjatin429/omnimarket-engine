@@ -23,6 +23,7 @@ Usage:
 
 from __future__ import annotations
 
+import gc
 import json
 import os
 import time
@@ -38,7 +39,10 @@ from rich.console import Console
 from rich.table import Table
 
 from omnichannel.config import Settings
-from omnichannel.forecasting.censored_demand import recover_mnar_demand
+from omnichannel.forecasting.censored_demand import (
+    recover_mnar_demand,
+    validate_mnar_artificial_censoring,
+)
 from omnichannel.forecasting.conformal_forecast import run_mapie_conformal_pipeline
 from omnichannel.forecasting.reconciliation import (
     build_causal_balanced_train_panel,
@@ -182,8 +186,13 @@ def run_module3_pipeline(settings: Settings, *, console: Console | None = None) 
     )
     t1 = time.perf_counter()
     bronze_df = _load_clean_bronze_for_recovery(settings.bronze_dir / "freshretail_daily_delta")
+    artificial_censoring_val = validate_mnar_artificial_censoring(
+        bronze_df, censor_start_hour=14, holdout_days=14
+    )
+    gc.collect()
     recovered_df, recovery_summary = recover_mnar_demand(bronze_df)
     del bronze_df
+    gc.collect()
     rec_sec = round(time.perf_counter() - t1, 2)
     if not recovery_summary.invariants_passed:
         raise RuntimeError(f"MNAR recovery invariants failed: {recovery_summary}")
@@ -193,7 +202,10 @@ def run_module3_pipeline(settings: Settings, *, console: Console | None = None) 
         f"MNAR recovered={recovery_summary.total_mnar_recovered_units:,.1f} "
         f"([bold]+{recovery_summary.mnar_uplift_pct_overall:.2f}%[/bold] overall, "
         f"[bold]+{recovery_summary.mnar_uplift_pct_on_censored_days:.2f}%[/bold] on censored days, "
-        f"[bold]+{recovery_summary.mnar_uplift_pct_on_deep_discount_days:.2f}%[/bold] on deep-promo <0.70)"
+        f"[bold]+{recovery_summary.mnar_uplift_pct_on_deep_discount_days:.2f}%[/bold] on deep-promo <0.70) | "
+        f"Artificial-censoring MAE: Raw={artificial_censoring_val.get('mae_raw_censored')}, "
+        f"ProRata={artificial_censoring_val.get('mae_naive_prorata')}, "
+        f"MNAR=[bold]{artificial_censoring_val.get('mae_sota_mnar')}[/bold]"
     )
 
     out.rule("[bold cyan]Stage 2/5: Causal Balanced 90-Day Train Panel & Out-of-Sample Eval Split")
@@ -311,6 +323,7 @@ def run_module3_pipeline(settings: Settings, *, console: Console | None = None) 
             "duckdb_persist": persist_sec,
         },
         "mnar_censored_recovery": recovery_summary.to_dict(),
+        "mnar_artificial_censoring_validation": artificial_censoring_val,
         "two_tier_reconciliation": rec_audit.to_dict(),
         "mapie_conformal_90": conf_summary.to_dict(),
         "persisted_gold_tables": persisted_counts,
