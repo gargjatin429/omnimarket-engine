@@ -1,0 +1,178 @@
+/// Dedicated KPI table organized strictly by Epistemic Hygiene folders.
+table _Measures
+
+	/// [Empirical Fact] Exact sum of observed POS sales units computed from INT64 micro-units (zero FLOAT control-total drift).
+	measure 'Raw POS Sales Units' = DIVIDE(SUM(fct_store_sku_daily[sale_units_micro]), 1000000)
+		formatString: #,##0.00
+		displayFolder: 01_Empirical_Facts
+
+	/// [Empirical Fact] Share of clean store-SKU-days experiencing >= 1 open-hour (06:00-22:00) stockout.
+	measure 'Open-Hour Stockout Rate %' = DIVIDE(SUM(fct_store_sku_daily[is_open_stockout]), COUNTROWS(fct_store_sku_daily))
+		formatString: 0.00%
+		displayFolder: 01_Empirical_Facts
+
+	/// [Empirical Fact] Total open-hour (06:00-22:00) stockout hours across clean store-SKU-days.
+	measure 'Total Open Stockout Hours' = SUM(fct_store_sku_daily[stock_hour6_22_cnt])
+		formatString: #,##0
+		displayFolder: 01_Empirical_Facts
+
+	/// [Empirical Fact] Average daily discount multiplier (1.00 = no discount, lower = deeper discount) from integer basis points.
+	measure 'Mean Discount Factor' = DIVIDE(AVERAGE(fct_store_sku_daily[discount_bps]), 10000)
+		formatString: 0.000
+		displayFolder: 01_Empirical_Facts
+
+	/// [Empirical Fact] Out-of-sample 7-day eval WAPE of Module 3 Two-Tier MinT + KKT WLS reconciled forecasts.
+	measure 'Store-SKU Holdout WAPE (SOTA)' = DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_mnar_demand] - fct_forecasts_store_sku[y_reconciled])), SUM(fct_forecasts_store_sku[actual_mnar_demand]))
+		formatString: 0.00%
+		displayFolder: 01_Empirical_Facts
+
+	/// [Empirical Fact] Out-of-sample 7-day eval WAPE of Naive SeasonalNaive baseline forecasts.
+	measure 'Store-SKU Holdout WAPE (Naive)' = DIVIDE(SUMX(fct_forecasts_store_sku, ABS(fct_forecasts_store_sku[actual_mnar_demand] - fct_forecasts_store_sku[y_hat_naive])), SUM(fct_forecasts_store_sku[actual_mnar_demand]))
+		formatString: 0.00%
+		displayFolder: 01_Empirical_Facts
+
+	/// [Empirical Fact] Empirical out-of-sample coverage of Module 3 Mondrian MAPIE 90% prediction intervals (target gate: 88%-92%).
+	measure 'MAPIE 90% PI Empirical Coverage' = DIVIDE(SUM(fct_forecasts_store_sku[mapie_covered_flag]), COUNTROWS(fct_forecasts_store_sku))
+		formatString: 0.00%
+		displayFolder: 01_Empirical_Facts
+
+	/// [Empirical Fact] Empirical out-of-sample coverage of Naive parametric Gaussian 90% prediction intervals.
+	measure 'Naive Gaussian 90% PI Coverage' = DIVIDE(SUM(fct_forecasts_store_sku[naive_covered_flag]), COUNTROWS(fct_forecasts_store_sku))
+		formatString: 0.00%
+		displayFolder: 01_Empirical_Facts
+
+	/// [Empirical Fact] Empirical Bayes Beta-Binomial shrunken store stockout rate fitted via MMLE on train.
+	measure 'EB Posterior Stockout Rate' = AVERAGE(dim_store[eb_posterior_mean])
+		formatString: 0.00%
+		displayFolder: 01_Empirical_Facts
+
+	/// [Empirical Fact] Count of stores exceeding 55% stockout threshold with >= 95% Beta-Binomial posterior probability.
+	measure 'EB Confirmed Chronic Stores (95%)' = CALCULATE(COUNTROWS(dim_store), dim_store[is_chronic_confirmed_95] = 1)
+		formatString: #,##0
+		displayFolder: 01_Empirical_Facts
+
+	/// [Causal Estimate] Latent unit demand recovered by Module 3 Gamma-Poisson MNAR intraday model (INT64 micro-units).
+	measure 'MNAR Recovered Demand Units' = DIVIDE(SUM(fct_store_sku_daily[mnar_recovered_units_micro]), 1000000)
+		formatString: #,##0.00
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Estimated latent demand lost to open-hour stockouts (MNAR recovered minus observed POS sales).
+	measure 'MNAR Censored Lost Units' = DIVIDE(SUM(fct_store_sku_daily[mnar_lost_units_micro]), 1000000)
+		formatString: #,##0.00
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Percentage latent demand uplift above observed POS sales due to MNAR stockout recovery.
+	measure 'MNAR Latent Demand Uplift %' = DIVIDE([MNAR Censored Lost Units], [Raw POS Sales Units])
+		formatString: 0.00%
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] 5-fold LightGBM DoubleML PLR semi-elasticity of continuous discount depth on MNAR-recovered demand (N=4.48M).
+	measure 'DoubleML Elasticity (MNAR Pooled)' = CALCULATE(MAX(fct_causal_elasticity_summary[theta]), fct_causal_elasticity_summary[label] = "Real_Pooled_DoubleML_Recovered")
+		formatString: 0.0000
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] 5-fold LightGBM DoubleML PLR semi-elasticity on raw stockout-censored POS sales (shows attenuation bias).
+	measure 'DoubleML Elasticity (Raw Pooled)' = CALCULATE(MAX(fct_causal_elasticity_summary[theta]), fct_causal_elasticity_summary[label] = "Real_Pooled_DoubleML_Raw")
+		formatString: 0.0000
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Centerpiece stockout attenuation bias recovered by MNAR imputation (MNAR DoubleML minus Raw DoubleML).
+	measure 'DoubleML Raw-vs-Recovered Delta' = [DoubleML Elasticity (MNAR Pooled)] - [DoubleML Elasticity (Raw Pooled)]
+		formatString: +0.0000;-0.0000;0.0000
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Refutation p-value from 200k-row permuted-discount DoubleML placebo test (pass gate: p > 0.05).
+	measure 'DoubleML Placebo p-Value' = CALCULATE(MAX(fct_causal_elasticity_summary[p_value]), fct_causal_elasticity_summary[label] = "Real_Placebo_Permuted_Discount")
+		formatString: 0.0000
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] April 18-23 Southern rainstorm delivery demand surge estimated via Ridge ASCM + CUPAC on clean 13-city donor pool.
+	measure 'ASCM Rainstorm Demand Surge %' = VAR _logLift = CALCULATE(AVERAGE(fct_ascm_rainstorm_series[gap_log_points]), fct_ascm_rainstorm_series[period] = "storm") RETURN EXP(_logLift) - 1
+		formatString: +0.00%;-0.00%;0.00%
+		displayFolder: 02_Causal_Estimates
+
+	/// [Calibrated Simulation] Active Power BI What-If slider for fresh perishable crate price (default $18.00).
+	measure 'WhatIf Unit Price ($)' = SELECTEDVALUE(Param_UnitPrice[Unit Price], 18.0)
+		formatString: $#,##0.00
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] Active Power BI What-If slider for fresh perishable gross margin % (default 40%).
+	measure 'WhatIf Gross Margin %' = SELECTEDVALUE(Param_GrossMarginPct[Gross Margin Pct], 0.40)
+		formatString: 0.0%
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] Active Power BI What-If slider for end-of-day clearance salvage recovery % (default 15%).
+	measure 'WhatIf Spoilage Salvage %' = SELECTEDVALUE(Param_SpoilageSalvagePct[Spoilage Salvage Pct], 0.15)
+		formatString: 0.0%
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] Active Power BI What-If slider for cold-chain tote drop handling cost (default $3.20).
+	measure 'WhatIf Fixed Drop Cost ($)' = SELECTEDVALUE(Param_FixedDropCost[Fixed Drop Cost], 3.20)
+		formatString: $#,##0.00
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] Active Power BI What-If slider for per-unit stockout goodwill penalty (default $1.80).
+	measure 'WhatIf Stockout Goodwill ($)' = SELECTEDVALUE(Param_GoodwillPenalty[Goodwill Penalty], 1.80)
+		formatString: $#,##0.00
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] Dynamic 7-day HiGHS MILP contribution margin reacting live to What-If sliders via pure Storage Engine SUM scans.
+	measure 'Sim Dynamic MILP Margin ($)' = VAR _price = [WhatIf Unit Price ($)] VAR _gm = [WhatIf Gross Margin %] VAR _salv = [WhatIf Spoilage Salvage %] VAR _drop = [WhatIf Fixed Drop Cost ($)] VAR _gw = [WhatIf Stockout Goodwill ($)] VAR _uMargin = _price * _gm VAR _uOverage = _price * (1 - _gm) * (1 - _salv) + 0.60 RETURN _uMargin * SUM(fct_milp_allocation_eval[milp_sold_units]) - _uOverage * SUM(fct_milp_allocation_eval[milp_spoilage_units]) - _gw * SUM(fct_milp_allocation_eval[milp_unmet_units]) - _drop * SUM(fct_milp_allocation_eval[milp_dispatched])
+		formatString: $#,##0.00
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] Dynamic 7-day Naive Proportional contribution margin reacting live to identical What-If sliders.
+	measure 'Sim Dynamic Naive Margin ($)' = VAR _price = [WhatIf Unit Price ($)] VAR _gm = [WhatIf Gross Margin %] VAR _salv = [WhatIf Spoilage Salvage %] VAR _drop = [WhatIf Fixed Drop Cost ($)] VAR _gw = [WhatIf Stockout Goodwill ($)] VAR _uMargin = _price * _gm VAR _uOverage = _price * (1 - _gm) * (1 - _salv) + 0.60 RETURN _uMargin * SUM(fct_milp_allocation_eval[naive_sold_units]) - _uOverage * SUM(fct_milp_allocation_eval[naive_spoilage_units]) - _gw * SUM(fct_milp_allocation_eval[naive_unmet_units]) - _drop * SUM(fct_milp_allocation_eval[naive_dispatched])
+		formatString: $#,##0.00
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] Live What-If dollar contribution margin gain of HiGHS MILP over Naive Proportional allocation.
+	measure 'Sim Dynamic MILP Margin Uplift ($)' = [Sim Dynamic MILP Margin ($)] - [Sim Dynamic Naive Margin ($)]
+		formatString: +$#,##0.00;-$#,##0.00;$0.00
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] Live What-If percentage contribution margin gain of HiGHS MILP over Naive Proportional.
+	measure 'Sim Dynamic MILP Uplift %' = DIVIDE([Sim Dynamic MILP Margin Uplift ($)], ABS([Sim Dynamic Naive Margin ($)]))
+		formatString: +0.00%;-0.00%;0.00%
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] Perishable crate units saved from end-of-day spoilage by HiGHS MILP vs. Naive Proportional.
+	measure 'Sim MILP Spoilage Units Saved' = SUM(fct_milp_allocation_eval[naive_spoilage_units]) - SUM(fct_milp_allocation_eval[milp_spoilage_units])
+		formatString: #,##0.0
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] Loss-making cold-chain tote micro-drops avoided by HiGHS MILP binary dispatch optimization.
+	measure 'Sim MILP Dispatches Avoided' = SUM(fct_milp_allocation_eval[naive_dispatched]) - SUM(fct_milp_allocation_eval[milp_dispatched])
+		formatString: #,##0
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] Audited variance reduction factor of Scrambled Sobol QMC vs. Naive PRNG MC at N=8,192 trials.
+	measure 'Sim Sobol QMC Variance Reduction (8192)' = CALCULATE(MAX(fct_qmc_convergence_ladder[variance_reduction_factor]), fct_qmc_convergence_ladder[n_trials] = 8192)
+		formatString: 0.0"x"
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Empirical Fact] Inline DAX SVG bullet bar rendering Open-Hour Stockout Rate vs. 55% chronic threshold line.
+	measure 'SVG Stockout Risk Bullet' = VAR _rate = MIN(MAX([Open-Hour Stockout Rate %], 0), 1) VAR _barW = ROUND(_rate * 120, 1) VAR _fill = IF(_rate >= 0.55, "#DC2626", IF(_rate >= 0.45, "#D97706", "#059669")) RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='20' viewBox='0 0 140 20'>" & "<rect x='4' y='5' width='120' height='10' rx='2' fill='#E5E7EB'/>" & "<rect x='4' y='5' width='" & _barW & "' height='10' rx='2' fill='" & _fill & "'/>" & "<line x1='70' y1='2' x2='70' y2='18' stroke='#111827' stroke-width='1.5' stroke-dasharray='2,1'/>" & "</svg>"
+		displayFolder: 04_Inline_SVG_MicroVisuals
+		dataCategory: ImageUrl
+
+	/// [Empirical Fact] Inline DAX SVG whisker plot comparing Empirical Bayes 95% credible interval against Naive MLE rate.
+	measure 'SVG EB Credible Interval Whisker' = VAR _lo = MIN(MAX(AVERAGE(dim_store[eb_ci95_low]), 0), 1) VAR _hi = MIN(MAX(AVERAGE(dim_store[eb_ci95_high]), 0), 1) VAR _eb = MIN(MAX(AVERAGE(dim_store[eb_posterior_mean]), 0), 1) VAR _mle = MIN(MAX(AVERAGE(dim_store[eb_naive_mle_rate]), 0), 1) VAR _xLo = ROUND(10 + _lo * 120, 1) VAR _xHi = ROUND(10 + _hi * 120, 1) VAR _xEb = ROUND(10 + _eb * 120, 1) VAR _xMle = ROUND(10 + _mle * 120, 1) RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='20' viewBox='0 0 140 20'>" & "<line x1='10' y1='10' x2='130' y2='10' stroke='#D1D5DB' stroke-width='2'/>" & "<line x1='76' y1='2' x2='76' y2='18' stroke='#EF4444' stroke-width='1' stroke-dasharray='2,2'/>" & "<line x1='" & _xLo & "' y1='10' x2='" & _xHi & "' y2='10' stroke='#1D4ED8' stroke-width='3'/>" & "<circle cx='" & _xMle & "' cy='10' r='3' fill='#FFFFFF' stroke='#6B7280' stroke-width='1.5'/>" & "<circle cx='" & _xEb & "' cy='10' r='4' fill='#1D4ED8'/>" & "</svg>"
+		displayFolder: 04_Inline_SVG_MicroVisuals
+		dataCategory: ImageUrl
+
+	/// [Calibrated Simulation] Inline DAX SVG diverging uplift bar reacting live to What-If Margin and Spoilage sliders.
+	measure 'SVG MILP vs Naive Margin Bar' = VAR _pct = MIN(MAX([Sim Dynamic MILP Uplift %], -0.25), 0.25) VAR _w = ROUND(ABS(_pct) * 240, 1) VAR _x = IF(_pct >= 0, 70, 70 - _w) VAR _col = IF(_pct >= 0, "#059669", "#DC2626") RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='20' viewBox='0 0 140 20'>" & "<rect x='10' y='5' width='120' height='10' rx='2' fill='#F3F4F6'/>" & "<rect x='" & _x & "' y='5' width='" & _w & "' height='10' rx='2' fill='" & _col & "'/>" & "<line x1='70' y1='2' x2='70' y2='18' stroke='#374151' stroke-width='1.5'/>" & "</svg>"
+		displayFolder: 04_Inline_SVG_MicroVisuals
+		dataCategory: ImageUrl
+
+	column Placeholder
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Value]
+
+	partition _Measures-calc = calculated
+		mode: import
+		source = ROW("Value", 1)
+

@@ -1,0 +1,18 @@
+/// [Calibrated Simulation] What-If fresh crate unit price parameter ($8-$30, default $18).
+table Param_UnitPrice
+
+	column 'Unit Price'
+		dataType: double
+		formatString: $#,##0.00
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+	partition Param_UnitPrice-calc = calculated
+		mode: import
+		source = GENERATESERIES(8, 30, 1)
+

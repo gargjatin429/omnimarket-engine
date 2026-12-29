@@ -1,0 +1,40 @@
+/// Field Parameter enabling dynamic executive KPI switching with clear epistemic prefixes.
+table FP_ExecutiveKPI
+
+	column 'KPI Label'
+		dataType: string
+		sourceColumn: [Value1]
+		sortByColumn: 'KPI Order'
+
+		relatedColumnDetails
+			groupByColumn: 'KPI Fields'
+
+	column 'KPI Fields'
+		dataType: string
+		isHidden
+		sourceColumn: [Value2]
+		sortByColumn: 'KPI Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	column 'KPI Order'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Value3]
+
+	partition FP_ExecutiveKPI-calc = calculated
+		mode: import
+		source =
+				{
+				    ("[Empirical] Raw POS Sales Units", NAMEOF('_Measures'[Raw POS Sales Units]), 0),
+				    ("[Empirical] Open-Hour Stockout Rate %", NAMEOF('_Measures'[Open-Hour Stockout Rate %]), 1),
+				    ("[Causal] MNAR Recovered Demand Units", NAMEOF('_Measures'[MNAR Recovered Demand Units]), 2),
+				    ("[Sim] Dynamic MILP Margin ($)", NAMEOF('_Measures'[Sim Dynamic MILP Margin ($)]), 3),
+				    ("[Sim] Dynamic MILP Uplift ($)", NAMEOF('_Measures'[Sim Dynamic MILP Margin Uplift ($)]), 4)
+				}
+

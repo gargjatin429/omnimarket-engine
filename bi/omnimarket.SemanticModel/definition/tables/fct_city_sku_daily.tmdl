@@ -1,0 +1,66 @@
+/// [Empirical Fact] 293.7K city-SKU-day aggregates matching Module 3 Tier 1 MinT reconciliation grain.
+table fct_city_sku_daily
+
+	column dt
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: dt
+
+	column city_id
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: city_id
+
+	column product_id
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column source_split
+		dataType: string
+		sourceColumn: source_split
+
+	column total_sale_units_micro
+		dataType: int64
+		sourceColumn: total_sale_units_micro
+
+	column active_store_sku_cnt
+		dataType: int64
+		sourceColumn: active_store_sku_cnt
+
+	column stockout_store_sku_cnt
+		dataType: int64
+		sourceColumn: stockout_store_sku_cnt
+
+	column total_open_stockout_hours
+		dataType: int64
+		sourceColumn: total_open_stockout_hours
+
+	column mean_discount
+		dataType: double
+		sourceColumn: mean_discount
+
+	column activity_share
+		dataType: double
+		sourceColumn: activity_share
+
+	column mean_precpt
+		dataType: double
+		sourceColumn: mean_precpt
+
+	partition fct_city_sku_daily-partition = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_city_sku_daily.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"city_id", Int64.Type}, {"product_id", Int64.Type}, {"source_split", type text}, {"total_sale_units_micro", Int64.Type}, {"active_store_sku_cnt", Int64.Type}, {"stockout_store_sku_cnt", Int64.Type}, {"total_open_stockout_hours", Int64.Type}, {"mean_discount", type number}, {"activity_share", type number}, {"mean_precpt", type number}})
+				in
+				    Typed
+

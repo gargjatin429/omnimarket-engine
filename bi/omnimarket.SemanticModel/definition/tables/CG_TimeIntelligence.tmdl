@@ -1,0 +1,27 @@
+/// Calculation Group providing Current, Prior 7D, WoW Delta, and WoW % across any selected measure.
+table CG_TimeIntelligence
+
+	calculationGroup
+		precedence: 10
+
+		calculationItem Current = SELECTEDMEASURE()
+
+		calculationItem 'Prior 7D' = CALCULATE(SELECTEDMEASURE(), DATEADD(dim_fiscal_calendar[dt], -7, DAY))
+
+		calculationItem 'WoW Delta' = SELECTEDMEASURE() - CALCULATE(SELECTEDMEASURE(), DATEADD(dim_fiscal_calendar[dt], -7, DAY))
+
+		calculationItem 'WoW %' = VAR _cur = SELECTEDMEASURE() VAR _prev = CALCULATE(SELECTEDMEASURE(), DATEADD(dim_fiscal_calendar[dt], -7, DAY)) RETURN DIVIDE(_cur - _prev, ABS(_prev))
+
+			formatStringDefinition = "+0.0%;-0.0%;0.0%"
+
+	column 'Time Horizon'
+		dataType: string
+		sourceColumn: Name
+		sortByColumn: Ordinal
+
+	column Ordinal
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordinal
+

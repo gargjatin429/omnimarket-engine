@@ -1,0 +1,6 @@
+/// Dynamic RLS filtering cities and all downstream facts by logged-in USERPRINCIPALNAME() via dim_rls_city_access.
+role Regional_City_Manager
+	modelPermission: read
+
+	tablePermission dim_rls_city_access = [user_principal_name] = USERPRINCIPALNAME()
+

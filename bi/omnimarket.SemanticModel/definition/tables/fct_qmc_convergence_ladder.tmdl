@@ -1,0 +1,28 @@
+/// [Calibrated Simulation] Module 5 24-replicate Scrambled Sobol QMC vs. Naive PRNG variance convergence ladder.
+table fct_qmc_convergence_ladder
+
+	column n_trials
+		dataType: int64
+		sourceColumn: n_trials
+
+	column prng_estimator_se
+		dataType: double
+		sourceColumn: prng_estimator_se
+
+	column sobol_estimator_se
+		dataType: double
+		sourceColumn: sobol_estimator_se
+
+	column variance_reduction_factor
+		dataType: double
+		sourceColumn: variance_reduction_factor
+
+	partition fct_qmc_convergence_ladder-partition = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_qmc_convergence_ladder.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Typed = Table.TransformColumnTypes(Source, {{"n_trials", Int64.Type}, {"prng_estimator_se", type number}, {"sobol_estimator_se", type number}, {"variance_reduction_factor", type number}})
+				in
+				    Typed
+

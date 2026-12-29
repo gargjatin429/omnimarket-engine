@@ -1,0 +1,67 @@
+// ============================================================================
+// DAX Studio — VertiPaq Analyzer & Server Timings Benchmark Queries
+// Model: bi/omnimarket.pbip (Omnichannel Marketplace Engine, Pillar 1)
+// Target Budget: < 350 MB Total VertiPaq RAM (Audited Est: ~169.4 MB)
+// ============================================================================
+
+// --- 1. VertiPaq Table & Column Memory Footprint DMV (run against local PBI Desktop) ---
+/*
+SELECT
+    DIMENSION_NAME AS [Table],
+    COLUMN_ID AS [Column],
+    DICTIONARY_SIZE AS [Dictionary_Bytes],
+    USED_SIZE AS [Data_Bytes]
+FROM $SYSTEM.DISCOVER_STORAGE_TABLE_COLUMN_SEGMENTS
+ORDER BY USED_SIZE DESC
+*/
+
+// --- 2. Executive KPI Verification (Zero Hardcoded Values, Exact Micro-Unit Control) ---
+EVALUATE
+ROW(
+    "Raw_POS_Sales_Units", [Raw POS Sales Units],
+    "MNAR_Recovered_Demand_Units", [MNAR Recovered Demand Units],
+    "MNAR_Latent_Uplift_Pct", [MNAR Latent Demand Uplift %],
+    "Open_Hour_Stockout_Rate", [Open-Hour Stockout Rate %],
+    "MAPIE_90_PI_Coverage", [MAPIE 90% PI Empirical Coverage],
+    "Naive_Gaussian_90_PI_Coverage", [Naive Gaussian 90% PI Coverage],
+    "EB_Confirmed_Chronic_Stores", [EB Confirmed Chronic Stores (95%)],
+    "DoubleML_MNAR_Elasticity", [DoubleML Elasticity (MNAR Pooled)],
+    "DoubleML_Raw_Elasticity", [DoubleML Elasticity (Raw Pooled)],
+    "DoubleML_Placebo_pValue", [DoubleML Placebo p-Value],
+    "ASCM_Rainstorm_Surge_Pct", [ASCM Rainstorm Demand Surge %],
+    "Sim_MILP_Margin_USD", [Sim Dynamic MILP Margin ($)],
+    "Sim_Naive_Margin_USD", [Sim Dynamic Naive Margin ($)],
+    "Sim_MILP_Uplift_USD", [Sim Dynamic MILP Margin Uplift ($)],
+    "Sim_Sobol_VarRed_8192", [Sim Sobol QMC Variance Reduction (8192)]
+)
+
+// --- 3. What-If Slider Stress Benchmark (Storage Engine Speed Across 348,700 Eval Rows) ---
+// Verify < 50ms Storage Engine time with zero Formula Engine row-by-row SUMX callback!
+EVALUATE
+SUMMARIZECOLUMNS(
+    dim_city[city_label],
+    dim_city[ascm_donor_hygiene_group],
+    "MILP_Margin_Sim", [Sim Dynamic MILP Margin ($)],
+    "Naive_Margin_Sim", [Sim Dynamic Naive Margin ($)],
+    "MILP_Uplift_Sim", [Sim Dynamic MILP Margin Uplift ($)],
+    "Dispatches_Avoided", [Sim MILP Dispatches Avoided],
+    "Spoilage_Saved_Units", [Sim MILP Spoilage Units Saved]
+)
+ORDER BY [MILP_Uplift_Sim] DESC
+
+// --- 4. Empirical Bayes Store Triage + Inline SVG Micro-Visuals (Top 15 Risk Stores) ---
+EVALUATE
+TOPN(
+    15,
+    SUMMARIZECOLUMNS(
+        dim_store[store_label],
+        dim_city[city_label],
+        "Train_Obs_Days", SUM(dim_store[eb_train_obs_days]),
+        "Naive_MLE_Rate", AVERAGE(dim_store[eb_naive_mle_rate]),
+        "EB_Posterior_Rate", [EB Posterior Stockout Rate],
+        "Prob_Chronic_Gt55", AVERAGE(dim_store[eb_prob_chronic_gt55]),
+        "SVG_Bullet", [SVG Stockout Risk Bullet],
+        "SVG_EB_Whisker", [SVG EB Credible Interval Whisker]
+    ),
+    [EB_Posterior_Rate], DESC
+)

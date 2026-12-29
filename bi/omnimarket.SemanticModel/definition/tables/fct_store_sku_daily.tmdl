@@ -1,0 +1,81 @@
+/// [Empirical Fact + MNAR Causal Recovery] 4.83M lean store-SKU-days using INT64 micro-units for exact conservation & <350 MB VertiPaq RAM.
+table fct_store_sku_daily
+
+	column dt
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: dt
+
+	column city_id
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: city_id
+
+	column store_id
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: store_id
+
+	column product_id
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column source_split
+		dataType: string
+		sourceColumn: source_split
+
+	column sale_units_micro
+		dataType: int64
+		sourceColumn: sale_units_micro
+
+	column mnar_recovered_units_micro
+		dataType: int64
+		sourceColumn: mnar_recovered_units_micro
+
+	column mnar_lost_units_micro
+		dataType: int64
+		sourceColumn: mnar_lost_units_micro
+
+	column naive_prorata_units_micro
+		dataType: int64
+		sourceColumn: naive_prorata_units_micro
+
+	column stock_hour6_22_cnt
+		dataType: int64
+		sourceColumn: stock_hour6_22_cnt
+
+	column is_open_stockout
+		dataType: int64
+		sourceColumn: is_open_stockout
+
+	column stockout_spell_cnt
+		dataType: int64
+		sourceColumn: stockout_spell_cnt
+
+	column discount_bps
+		dataType: int64
+		sourceColumn: discount_bps
+
+	column activity_flag
+		dataType: int64
+		sourceColumn: activity_flag
+
+	partition fct_store_sku_daily-partition = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_store_sku_daily.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"city_id", Int64.Type}, {"store_id", Int64.Type}, {"product_id", Int64.Type}, {"source_split", type text}, {"sale_units_micro", Int64.Type}, {"mnar_recovered_units_micro", Int64.Type}, {"mnar_lost_units_micro", Int64.Type}, {"naive_prorata_units_micro", Int64.Type}, {"stock_hour6_22_cnt", Int64.Type}, {"is_open_stockout", Int64.Type}, {"stockout_spell_cnt", Int64.Type}, {"discount_bps", Int64.Type}, {"activity_flag", Int64.Type}})
+				in
+				    Typed
+

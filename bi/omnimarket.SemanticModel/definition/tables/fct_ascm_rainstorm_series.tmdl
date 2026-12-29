@@ -1,0 +1,36 @@
+/// [Causal Estimate] Module 4 April 18-23 Southern rainstorm actual vs. Ridge ASCM + CUPAC counterfactual series.
+table fct_ascm_rainstorm_series
+
+	column dt
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: dt
+
+	column period
+		dataType: string
+		sourceColumn: period
+
+	column treated_actual
+		dataType: double
+		sourceColumn: treated_actual
+
+	column ascm_counterfactual
+		dataType: double
+		sourceColumn: ascm_counterfactual
+
+	column gap_log_points
+		dataType: double
+		sourceColumn: gap_log_points
+
+	partition fct_ascm_rainstorm_series-partition = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_ascm_rainstorm_series.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"period", type text}, {"treated_actual", type number}, {"ascm_counterfactual", type number}, {"gap_log_points", type number}})
+				in
+				    Typed
+
