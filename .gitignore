@@ -28,9 +28,11 @@ htmlcov/
 *.db
 _delta_log/
 
-# SQLMesh local state / caches
+# SQLMesh local state / caches / logs
 .sqlmesh/
+.cache/
 cache/
+/logs/
 
 # Power BI transient local caches (PBIP/TMDL source files ARE tracked)
 *.pbix

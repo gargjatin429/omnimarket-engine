@@ -65,7 +65,7 @@ All statistics below are **`[Empirical Fact]`** verified programmatically by `sr
 
 ---
 
-## 3. Lakehouse & Warehouse Engineering Results *(Module 1 Complete; Module 2 Pending)*
+## 3. Lakehouse & Warehouse Engineering Results *(Modules 1–2 Complete)*
 
 ### Module 1 — Bronze Delta Lakehouse Benchmarks (`[Empirical Fact]` — Audited on Full 4.85M / 116.4M Dataset)
 
@@ -90,7 +90,23 @@ Executed end-to-end on local Windows CPU (`4GB` DuckDB memory cap, zero silent s
 | `zstd_hilbert` | 14.01 | **3.76×** | **95.78%** | 3.46 | 2.21 | No |
 | `zstd_hilbert_bloom` | **14.03** | **3.76×** | **95.78%** | **3.37** | **2.10** | **Yes** |
 
-- *Pending Module 2:* SQLMesh Virtual Data Environment plan/apply timings, Gap-and-Island stockout spell distributions, 30+ audit pass report, SQLGlot AST lineage map.
+### Module 2 — SQLMesh Silver & Gold Warehouse (`[Empirical Fact]` — Audited on Full 4.83M Rows in `24.26s`)
+
+Executed end-to-end on local Windows CPU (`4GB` DuckDB RAM cap, `8` threads) via `src/omnichannel/warehouse/pipeline.py`:
+
+- **SQLMesh Virtual Data Environment (`dev` → zero-copy `prod`):**
+  - Built & verified all 11 Silver/Gold models with blocking WAP audits in `dev`: **`10.17s`**.
+  - Zero-copy promotion `dev` → `prod` (`prod_zero_copy_snapshot_reuse = True`): **`0.63s`** (16× faster than rebuilding).
+- **Kimball Multi-Grain Star Schema & Exact Conservation (`38/38` Audits Passed):**
+  - Dimensions: `gold.dim_fiscal_calendar` (`97` days, NRF 4-4-5 FY2024), `gold.dim_city` (`18`, preserving Module 0's `city_id = 2` rain-contamination tag), `gold.dim_store` (`898`), `gold.dim_product` (`865`).
+  - Facts: `gold.fct_store_sku_daily` (`4,832,627` rows), `gold.fct_stockout_spells` (`2,260,130` contiguous spells), `gold.fct_city_sku_daily` (`293,720` rows — Tier 1 MinT reconciliation grain), `gold.fct_city_category_daily` (`38,509` rows — ASCM weather-shock grain).
+  - Exact integer micro-unit conservation across **Bronze → Silver → all 3 unit Gold facts**: **`4,648,888,590,000` micro-units (`4,648,888.590000` units, `0.0` drift)**.
+- **Gap-and-Island Intraday Stockout Physics Discovery (`[Empirical Fact]`):**
+  - Verified empirically that `stock_hour6_22_cnt` equals the exact sum of half-open hours `[06:00, 22:00)` (`hour_idx` `6..21`, `16` open hours) across `100.00%` of rows (`15,240,160` exact open stockout hours conserved across Silver & Gold spells).
+  - Contiguous spells (`n = 2,260,130`) average **`6.743 hours`** (max `16h`). Only **`18.72%`** begin in the morning (`06:00–09:59`), whereas **`86.83%`** are **evening carryovers** staying out of stock until closing hour `21:00–22:00`—proving dark-store stockouts are overwhelmingly right-censored intraday events (MNAR) with minimal same-day replenishment.
+- **Temporal Spine, Lineage & Leakage Verification:**
+  - `silver.int_temporal_spine` (`4,838,942` slots = `49,886` clean store-SKU pairs × `97` contiguous days) explicitly flags `6,315` mid-series quarantined gaps (`+ 11,058` from `114` all-quarantined pairs = exact `17,373` quarantine total) so trailing lags (`lag_1d`, `lag_7d`, `rolling_7d_mean`) never jump across missing dates.
+  - Multi-hop **SQLGlot AST Column-Level Lineage** traced `8` Gold KPIs across `28` unique edges back to `bronze.daily_sales`; **Dual Temporal Leakage Guard** confirmed `0` static `LEAD`/`FOLLOWING` violations across all 11 models and `0.0` feature delta under `1,000×` future perturbation.
 
 ## 4. Censored Demand Recovery & Probabilistic Forecasting *(Populated in Module 3)*
 - *Pending Module 3:* Naive vs. MNAR-recovered demand uplift, MAPIE empirical coverage (target 88–92% for 90% PI), Two-Tier MinT + WLS reconciliation coherence (`< 1e-6`) and RMSSE lift.
