@@ -16,7 +16,7 @@ htmlcov/
 .env.*.local
 
 # Large data artifacts (reproduced deterministically via download scripts)
-data/
+/data/
 *.parquet
 *.feather
 *.arrow

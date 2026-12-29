@@ -1,0 +1,82 @@
+# Case Study: Recovering Censored Perishable Demand & Unbiased Promo Elasticity at 116M-Row Scale
+
+> **Dataset:** `Dingdong-Inc/FreshRetailNet-50K` (Hugging Face, CC BY 4.0, released May 2025)  
+> **Execution Platform:** 100% Local CPU on Native Windows (16 logical threads, 16 GB RAM, zero cloud spend)  
+> **Status:** Living research paper — updated after each completed module with reproducible, audited measurements.
+
+---
+
+## Epistemic Discipline Legend
+
+To maintain publication-grade intellectual honesty, every quantitative claim in this study carries one of three explicit tags:
+
+| Tag | Meaning | Examples |
+| :--- | :--- | :--- |
+| **`[Empirical Fact]`** | Directly observed and verified from raw `FreshRetailNet-50K` parquet files | Row counts, hierarchy cardinalities, hourly stockout rates, discount anomalies, April 18–23 rainfall shock |
+| **`[Causal Estimate]`** | Estimated via econometric / quasi-experimental identification with explicit assumptions & refutation tests | DoubleML continuous discount elasticity (stratified by `activity_flag`), ASCM + CUPAC rainstorm impact |
+| **`[Calibrated Simulation]`** | Financial currency/margin/spoilage figures parameterized via user-controlled assumptions | Margin-at-risk bands under Sobol QMC, Power BI What-If Margin & Spoilage slider scenarios |
+
+---
+
+## 1. Problem Statement & Core Research Questions
+
+Perishable grocery marketplaces operate on razor-thin margins and tight intraday shelf lives. Yet standard retail analytics pipelines suffer from three compounding failures:
+
+1. **Stockout-Induced Demand Censoring (MNAR):** When a discounted SKU sells out at `14:00`, the POS register records `0` sales from `14:00–22:00`—not because shoppers stopped wanting it, but because the shelf was empty. Treating censored sales as true demand systematically under-forecasts high-velocity SKUs and attenuates measured promotion elasticity.
+2. **Unobserved Freshness & Clearance Confounding:** Not all discounts are equal. Planned marketing campaigns (`activity_flag = 1`) are scheduled in advance; unplanned clearance markdowns (`activity_flag = 0`) often occur when perishable inventory is nearing expiry. Pooling both conflates marketing lift with end-of-life clearance behavior.
+3. **Local-Scale Reconciliation Bottlenecks:** Reconciling forecasts across `50,000` store-SKU series via naive dense Minimum Trace (MinT) requires a `20.0 GB` covariance matrix—impossible on commodity hardware—forcing naive teams to abandon probabilistic coherence altogether.
+
+This study builds a fully reproducible local lakehouse, econometric, and operations research engine to answer four concrete questions:
+- **RQ1:** How severely does open-hour stockout censoring bias naive discount elasticity on real perishable retail data?
+- **RQ2:** How do promo elasticities diverge between planned campaigns (`activity_flag = 1`) and unplanned markdowns (`activity_flag = 0`)?
+- **RQ3:** Can a Two-Tier Reconciliation architecture (dense MinT ≤ 74 MB + WLS down to 50K store-SKUs) achieve `< 1e-6` coherence and valid 88–92% conformal interval coverage on a 16 GB laptop?
+- **RQ4:** What is the causal demand disruption of the exogenous April 18–23 Southern-city rainstorm shock estimated via Augmented Synthetic Control (ASCM) + CUPAC?
+
+---
+
+## 2. Empirical Data Footprint & Blind Spots (Module 0 — Verified)
+
+All statistics below are **`[Empirical Fact]`** verified programmatically by `src/omnichannel/data/audit_raw_freshretail.py` against SHA-256-verified downloads of `train.parquet` and `eval.parquet`:
+
+- **Scale & Temporal Coverage:**
+  - `train.parquet`: `4,500,000` daily rows (`2024-03-28` through `2024-06-25`, 90 days) across `4,500` parquet row groups.
+  - `eval.parquet`: `350,000` daily rows (`2024-06-26` through `2024-07-02`, 7 days).
+  - Combined footprint: **`4,850,000` daily store-SKU rows** containing 24-element hourly arrays (`hours_sale`, `hours_stock_status`) → **`116,400,000` total exploded hourly slots**.
+- **Hierarchy Cardinalities (Train):**
+  - `18` cities · `898` stores · `7` management groups · `32` Cat1 · `84` Cat2 · `233` Cat3 · `865` products · **`50,000`** active `(store_id, product_id)` pairs.
+  - Intermediate aggregations: `397` `(city, cat1)`, `3,041` `(city, product)`, `13,040` `(store, cat1)`.
+- **Measured Raw Anomalies (Targeted for Module 1 Quarantine):**
+  - `train.parquet`: `16,039` rows with `discount == 0.0` and `34` rows with `discount > 1.0` (max `1.088`) → `16,073` quarantine rows (`0.357%`), shifting the raw mean discount from `0.91440` (clean) to `0.91114` (naive).
+  - `eval.parquet`: `1,300` rows with `discount == 0.0` and `0` rows with `discount > 1.0` → `1,300` quarantine rows (`0.371%`).
+  - Zero null cells, zero negative `sale_amount` rows, and zero duplicate `(store_id, product_id, dt)` keys across all `4,850,000` rows.
+  - **Module 0 Empirical Discovery (Why Quarantine Changes Science, Not Just Hygiene):** In raw `train.parquet` (before quarantining `discount == 0.0`), the `< 0.50` bucket appeared to have `50.1%` `activity_flag = 1` and `66.0%` stockouts. Separating the `16,039` `discount == 0.0` anomalies from the `15,886` legitimate deep-discount rows (`0 < discount < 0.50`) reveals two completely different regimes:
+    - Legitimate deep discounts (`0 < discount < 0.50`, `n = 15,886`): `99.99%` planned campaigns (`activity_flag = 1`), `53.83%` open-hour stockouts, `2.16` mean units/day.
+    - Corrupted/sentinel zero-discount rows (`discount == 0.0`, `n = 16,039`): `0.75%` `activity_flag = 1`, `77.95%` open-hour stockouts, and **`14.48` mean units/day** (~6.7× higher velocity). Failing to quarantine `discount == 0.0` would severely corrupt deep-discount elasticity estimates.
+- **Measured Discount–Stockout Censoring Signal:**
+  - Open-hour (`06:00–22:00`) stockouts hit `44.27%` of daily rows (mean `3.18` stockout hours/day).
+  - Within-`(store_id, product_id)` demeaned `corr(1 - discount, stockout_flag) = +0.0643` on clean valid-discount rows (`+0.0634` uncleaned).
+  - On clean rows, discounted days (`discount < 0.90`) start with *lower* stockouts at `06:00` (`5.70%` vs. `6.53%`), cross over by `12:00` (`15.69%` vs. `14.25%`), and exceed regular days at `22:00` (`43.38%` vs. `40.92%`); legitimate deep discounts (`0 < discount < 0.50`) raise open-hour stockout incidence from `43.15%` to `53.83%`.
+- **Measured Identification Boundaries & Blind Spots:**
+  1. **Zero price, COGS, margin, or freshness/expiry columns exist** in the source schema (verified programmatically: `unexpected_price_or_freshness_columns = []`). All empirical & causal findings remain strictly in observed units, stockout hours, and unit elasticity; all financial translations are explicitly marked `[Calibrated Simulation]`.
+  2. **Daily discount granularity & unobserved perishable freshness:** `discount` is a daily scalar (`1.0` = no discount, lower = deeper discount), strongly correlated with `activity_flag` (`r = -0.6768`). Among clean moderate discounts (`0.50–0.89`), `93.17%` coincide with planned campaigns (`activity_flag = 1`), leaving a ~`6.8%` unplanned markdown segment (`activity_flag = 0`) that likely captures expiry/clearance behavior. Module 4 therefore stratifies elasticity by `activity_flag` and documents unobserved freshness as an explicit identification limitation.
+- **Verified Exogenous Shock for Quasi-Experimental Evaluation (Module 4):**
+  - `2024-04-18` to `2024-04-23`: localized heavy rainstorm following `21` clean pre-treatment days (`2024-03-28` to `2024-04-17`).
+  - **Module 0 Donor-Pool Hygiene Catch:** In the 6-day window, treated Southern cities `city_id` `{1, 7, 9, 13}` average `19.26–26.72` precipitation (peak daily `29.66–34.58`), while **`city_id = 2`** also experienced heavy rain (`21.36` mean, `26.42` peak). Module 4 will inspect all 18 cities' daily precipitation profiles and exclude rain-contaminated cities from the dry ASCM donor pool rather than blindly assuming all 14 remaining cities are dry.
+
+---
+
+## 3. Lakehouse & Warehouse Engineering Results *(Populated in Modules 1–2)*
+- *Pending Module 1:* Replay harness replay fidelity, Delta Lake Deletion Vector / CDF / crash-recovery benchmarks, ZSTD/Hilbert/Bloom compression ratios, exact quarantine counts.
+- *Pending Module 2:* SQLMesh Virtual Data Environment plan/apply timings, Gap-and-Island stockout spell distributions, 30+ audit pass report, SQLGlot AST lineage map.
+
+## 4. Censored Demand Recovery & Probabilistic Forecasting *(Populated in Module 3)*
+- *Pending Module 3:* Naive vs. MNAR-recovered demand uplift, MAPIE empirical coverage (target 88–92% for 90% PI), Two-Tier MinT + WLS reconciliation coherence (`< 1e-6`) and RMSSE lift.
+
+## 5. Causal Elasticity & Weather Shock Evaluation *(Populated in Module 4)*
+- *Pending Module 4:* Ground-truth simulator 95% CI coverage proof, placebo refutation, **Raw-vs-Recovered Elasticity Delta** stratified by `activity_flag`, ASCM + CUPAC rainstorm ATE.
+
+## 6. Perishable Allocation Optimization & Risk Bands *(Populated in Module 5)*
+- *Pending Module 5:* HiGHS MILP allocation gains vs. naive proportional rule, Empirical Bayes shrinkage of chronic stockout stores, Sobol QMC vs. pseudo-random MC variance convergence proof.
+
+## 7. Executive Semantic Layer & Red-Team Verification *(Populated in Module 6)*
+- *Pending Module 6:* VertiPaq Analyzer memory footprint (`< 350 MB`), Tabular Editor BPA audit, Hypothesis property & metamorphic test suite results.

@@ -1,0 +1,86 @@
+# Omnichannel Marketplace Engine
+
+A flagship, **100% local-CPU (native Windows)** analytics engineering, econometrics, operations research, and Power BI engineering system built from scratch on real, modern public marketplace datasets.
+
+> **Epistemic Hygiene Rule:** Every quantitative claim in this repository is explicitly tagged:
+> - **`[Empirical Fact]`** — directly measured from raw public data without causal or financial assumptions.
+> - **`[Causal Estimate]`** — estimated via formal identification (DoubleML, ASCM, CUPAC) with explicit assumptions and placebo/refutation checks.
+> - **`[Calibrated Simulation]`** — scenario economics (e.g., currency margins, spoilage costs) explicitly parameterized via Power BI What-If sliders because public unit-level datasets omit private cost/price ledgers.
+
+---
+
+## 3-Pillar Real-Data Strategy
+
+We build end-to-end depth one real-world pillar at a time—never faking scale, never leaking future dates, and always benchmarking **naive textbook baselines vs. SOTA methods** side by side.
+
+| Pillar | Status | Real Public Dataset | Scale & Core Engineering Challenge |
+| :--- | :--- | :--- | :--- |
+| **Pillar 1** | **Active (Module 0)** | [`Dingdong-Inc/FreshRetailNet-50K`](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) (CC BY 4.0, May 2025) | **4.85M daily rows → 116.4M exploded hourly slots** across 50,000 store-SKU pairs; MNAR stockout-censored demand recovery, conformal forecasting, two-tier hierarchical reconciliation, causal discount elasticity, HiGHS MILP allocation, and native PBIP/TMDL Power BI. |
+| **Pillar 2** | Queued | `Cainiao-AI/LaDe` | 10.7M real last-mile deliveries: H3 geospatial grids, business-hour dwell math, Erlang-X staffing, R-Vine tail delays. |
+| **Pillar 3** | Queued | `mercari-us/merrec` (KDD 2025) + `Criteo Attribution` | 25M-row streaming, bitemporal `ASOF JOIN`, Splink linkage, Hawkes bots, MinHash LSH, Continuous-Time Absorbing Markov + Shapley-Owen ROAS, double-entry ledger. |
+
+---
+
+## Pillar 1 Module Roadmap
+
+| Module | Layer(s) | Scope | Status |
+| :--- | :--- | :--- | :--- |
+| **Module 0** | Foundation | Windows env verification, `uv` Python 3.12 env, GitHub Actions CI, 5 living docs, `ADR-001`, SHA-256 dataset downloader, automated raw audit | **Completed** |
+| **Module 1** | Layer 2 (Bronze) | 90-day incremental replay harness (late restatements, backfills, purges), Polars streaming + ADBC to DuckDB, Delta Lake 3.x (DVs, CDF, crash-recovery), SHA-256 Merkle manifest, Pandera contracts, `bronze_quarantine` | Planned |
+| **Module 2** | Layers 3–4 (Silver/Gold) | SQLMesh VDEs on DuckDB, Gap-and-Island stockout spells, temporal spines, 4-4-5 fiscal calendar, Kimball multi-grain Gold facts, SQLGlot AST column lineage, 30+ conservation & leakage audits | Planned |
+| **Module 3** | Layer 5A (Forecasting) | MNAR censored demand recovery, StatsForecast + MAPIE Conformal Prediction (88–92% empirical coverage gate), Two-Tier Reconciliation (dense MinT ≤ 74 MB + WLS down to 50K store-SKUs) | Planned |
+| **Module 4** | Layers 1 & 5B (Causal ML) | R-Vine Copula + SCM calibrated simulator, DoubleML continuous discount elasticity stratified by `activity_flag` (Raw vs. Recovered Delta + placebo test), ASCM + CUPAC on April 18–23 rainstorm shock | Planned |
+| **Module 5** | Layer 5C (OR & Risk) | HiGHS MILP multi-store perishable allocation, Empirical Bayes Beta-Binomial shrinkage, 10,000-trial Sobol Quasi-Monte Carlo margin risk bands | Planned |
+| **Module 6** | Layers 6–7 (BI & Red-Team) | Native Windows PBIP/TMDL Power BI (< 350 MB VertiPaq), Tabular Editor C#/BPA, Calculation Groups, inline DAX `<svg>`, What-If sliders, Dynamic RLS, Hypothesis property/metamorphic tests | Planned |
+
+---
+
+## Verified Local Environment (Zero Cloud Cost)
+
+- **OS:** Native Windows (outside OneDrive/Dropbox sync folders)
+- **Compute:** 16 logical CPU threads (AMD Ryzen), 15.37 GB RAM (~4 GB DuckDB execution guardrail)
+- **Python & Packaging:** Python 3.12 managed deterministically via `uv`
+- **Transformation Engine:** `SQLMesh` (`sqlmesh[duckdb]`) — see [ADR-001](docs/adr/001-transformation-engine.md)
+- **BI Tooling:** Native Microsoft Power BI Desktop (PBIP/TMDL), Tabular Editor 2, DAX Studio (Module 6)
+
+---
+
+## Quickstart (Windows PowerShell)
+
+```powershell
+# 1. Copy environment template (optional: defaults work out of the box)
+Copy-Item .env.example .env
+
+# 2. Install Python 3.12 and locked dependencies
+uv sync --group dev
+
+# 3. Download FreshRetailNet-50K with deterministic SHA-256 verification
+uv run python -m omnichannel.data.download_freshretail
+
+# 4. Run the full-scale automated raw data audit (4.85M daily / 116.4M hourly slots)
+uv run python -m omnichannel.data.audit_raw_freshretail
+
+# 5. Run code quality checks and unit tests (includes 20-row hand-verifiable toy proof)
+uv run ruff check src tests
+uv run ruff format --check src tests
+uv run pytest
+```
+
+---
+
+## Living Documentation Map
+
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — 7-layer technical blueprint, hierarchy cardinality & memory math, and repository boundaries.
+- **[LEARNING_GUIDE.md](LEARNING_GUIDE.md)** — Plain-English explanations ("why naive methods fail"), 20-row hand-verifiable toy proofs, skeptic audits, and check-in questions for every module.
+- **[CASE_STUDY.md](CASE_STUDY.md)** — Publishable research case study built on `FreshRetailNet-50K` with strict epistemic tagging.
+- **[docs/adr/001-transformation-engine.md](docs/adr/001-transformation-engine.md)** — Architecture Decision Record justifying `SQLMesh` over `dbt-duckdb`.
+
+---
+
+## Anti-Shortcut Contract
+
+1. **Both baselines, every time:** Every SOTA method is implemented alongside the naive textbook baseline to prove bias reduction quantitatively.
+2. **No silent subsampling:** Full-scale runs process all 4.85M daily / 116.4M hourly slots on local CPU using streaming and memory-bounded execution.
+3. **Zero temporal leakage:** Future target dates and post-cutoff features are blocked programmatically and verified by automated unit tests.
+4. **Exact control totals:** Financial and unit conservation totals use exact `DECIMAL` / integer arithmetic—never `FLOAT` approximations.
+5. **Reproducible data, clean Git:** Raw `.parquet`, Delta tables, `.duckdb` binaries, and `.venv` are excluded via `.gitignore` and rebuilt deterministically from SHA-256 verified manifests.
