@@ -28,7 +28,7 @@ We build end-to-end depth one real-world pillar at a time—never faking scale, 
 | **Module 0** | Foundation | Windows env verification, `uv` Python 3.12 env, GitHub Actions CI, 5 living docs, `ADR-001`, SHA-256 dataset downloader, automated raw audit | **Completed** |
 | **Module 1** | Layer 2 (Bronze) | 90-day incremental replay harness (late restatements, backfills, purges), Polars streaming + ADBC to DuckDB, Delta Lake 3.x (DVs, CDF, crash-recovery), SHA-256 Merkle manifest, Pandera contracts, `bronze_quarantine`, ZSTD/Hilbert/Bloom benchmarks | **Completed** |
 | **Module 2** | Layers 3–4 (Silver/Gold) | SQLMesh VDEs on DuckDB (`dev` -> zero-copy `prod`), Gap-and-Island stockout spells, temporal spines, 4-4-5 fiscal calendar, Kimball multi-grain Gold facts, SQLGlot AST column lineage, Semantic YAML, 38 conservation/zero-fanout audits & dual temporal leakage guard | **Completed** |
-| **Module 3** | Layer 5A (Forecasting) | MNAR censored demand recovery, StatsForecast + MAPIE Conformal Prediction (88–92% empirical coverage gate), Two-Tier Reconciliation (dense MinT ≤ 74 MB + WLS down to 50K store-SKUs) | Planned |
+| **Module 3** | Layer 5A (Forecasting) | MNAR censored demand recovery (`+24.50%` latent uplift), StatsForecast + Mondrian MAPIE Conformal Prediction (`89.33%` empirical coverage on 90% PI gate), Two-Tier Reconciliation (dense MinT `151.5 MB` + KKT `wls_var` down to `49,886` store-SKUs, `3.64e-11` coherence) | **Completed** |
 | **Module 4** | Layers 1 & 5B (Causal ML) | R-Vine Copula + SCM calibrated simulator, DoubleML continuous discount elasticity stratified by `activity_flag` (Raw vs. Recovered Delta + placebo test), ASCM + CUPAC on April 18–23 rainstorm shock | Planned |
 | **Module 5** | Layer 5C (OR & Risk) | HiGHS MILP multi-store perishable allocation, Empirical Bayes Beta-Binomial shrinkage, 10,000-trial Sobol Quasi-Monte Carlo margin risk bands | Planned |
 | **Module 6** | Layers 6–7 (BI & Red-Team) | Native Windows PBIP/TMDL Power BI (< 350 MB VertiPaq), Tabular Editor C#/BPA, Calculation Groups, inline DAX `<svg>`, What-If sliders, Dynamic RLS, Hypothesis property/metamorphic tests | Planned |
@@ -66,7 +66,10 @@ uv run python -m omnichannel.bronze.pipeline
 # 6. Run the full-scale Module 2 SQLMesh Silver & Gold Warehouse (VDE dev->prod, 38 audits, AST lineage)
 uv run python -m omnichannel.warehouse.pipeline
 
-# 7. Run code quality checks, SQLFluff DuckDB lint, and unit tests (all toy proofs + leakage tests)
+# 7. Run the full-scale Module 3 Demand Recovery, Two-Tier Reconciliation & MAPIE Conformal pipeline
+uv run python -m omnichannel.forecasting.pipeline
+
+# 8. Run code quality checks, SQLFluff DuckDB lint, and unit tests (all toy proofs + leakage tests)
 uv run ruff check src tests warehouse/config.py
 uv run ruff format --check src tests warehouse/config.py
 uv run python -m omnichannel.warehouse.sql_lint

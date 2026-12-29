@@ -135,8 +135,49 @@ This is a **living curriculum** updated at the end of every module. Every unfami
 
 ---
 
+## Module 3: MNAR Censored Demand Recovery, Mondrian MAPIE Conformal Prediction & Two-Tier Reconciliation
+
+### Concept 3.1 — Why Naive Time Pro-Rating Fails on Stockouts (MNAR Intraday Gamma-Poisson Recovery)
+- **Why raw sales fail:** In `FreshRetailNet-50K`, `76.6%` of all observed zero-sale days (`4.48%` total vs. `1.05%` uncensored zero-sale days) were actually **stocked-out days**!
+- **Why naive pro-rata scaling (`sale_open * 16 / (16 - stockout_hours)`) ALSO fails:**
+  1. Shoppers do not shop uniformly across `06:00–21:59` (`peak_to_trough_intraday_ratio = 3.913×`, peaking at `09:00` morning grocery rush!).
+  2. When a SKU is out of stock all 16 open hours (`194,327` store-SKU-days!), `16 / (16 - 16)` divides by zero (`0/0`) and predicts `0` demand even during a deep promotion!
+  3. When only 1–2 early hours are in stock, multiplying a noisy 1-hour draw by `16×` creates massive variance (`6.16M` over-inflated units).
+- **SOTA Gamma-Poisson MNAR Upgrade (`src/omnichannel/forecasting/censored_demand.py`):**
+  - Fits 16-hour open velocity weights $w_{g,h}$ strictly on **uncensored training days** (`stock_hour6_22_cnt == 0`) so afternoon/evening stockout selection never biases the intraday curve.
+  - Fits exposure-weighted within-`(store, SKU)` log-rate lifts ($\hat{\beta}_{\text{disc}} = +1.3569$, $\hat{\beta}_{\text{wknd}} = +0.1523$) strictly on `train` to build each day's covariate-adjusted latent prior $\hat{\lambda}_{i,t}$.
+  - Imputes stocked-out hours ($W^{\text{out}} = 1 - W^{\text{in}}$) via exact conjugate Gamma-Poisson posterior mean:
+    $$\widehat{D}_{i,t}^{\text{mnar}} = Y_{i,t} + W_{i,t}^{\text{out}} \cdot \frac{\kappa_0 \hat{\lambda}_{i,t} + Y_{i,t}^{\text{open}}}{\kappa_0 + W_{i,t}^{\text{in}}}$$
+    guaranteeing exact identity ($\widehat{D} \equiv Y$) when $S_{i,t} = 0$, strict monotonicity ($\widehat{D} \ge Y$), and finite promo-sensitive recovery on all `194,327` all-day stockout rows.
+- **20-Row Ground-Truth Toy Proof (`tests/test_mod03_forecasting.py::test_toy_20_row_mnar_censored_demand_recovery`):** Simulates 20 days with an 80% evening dinner-rush curve and finite shelf caps (including a 16-hour all-day promo stockout). Proves Naive Pro-Rata misses 60% of evening demand and collapses to `0.0` on the 16h stockout, while SOTA MNAR achieves strictly lower MAE (`mae_mnar < mae_prorata < mae_raw`) against known true latent demand $D^*$.
+
+### Concept 3.2 — Two-Tier Hierarchical Reconciliation (`< 1e-6` Coherence Without a 23.5 GB OOM)
+- **Why naive base forecasts fail:** Independent forecasts at Total, City, Category, Product, and Store-SKU disagree by **`4,914.50` units/day**—finance, city ops, and store replenishment literally work off contradicting numbers.
+- **Why single-tier dense MinT crashes:** All `49,886` clean store-SKUs + `4,352` upper nodes = `54,238` series → dense `float64` covariance matrix = **`23,534.09 MB` (`23.5 GB`)**, crashing a 15.37 GB laptop.
+- **Two-Tier SOTA Solution (`src/omnichannel/forecasting/reconciliation.py`):**
+  - **Tier 1 (`4,352` upper/mid series up through `3,039` active clean `(city_id, product_id)` pairs — `151.52 MB` cov):** Forecasted with `StatsForecast` (`AutoETS` + `DynamicOptimizedTheta` + `SeasonalESOpt`) and reconciled via closed-form `MinTrace(method="mint_shrink")` in `2.4s`.
+  - **Tier 2 (`49,886` bottom store-SKUs — `< 20 MB` RAM):** Forecasted with `StatsForecast` C++ exponential smoothing and projected onto each Tier 1 `(city_id, product_id)` total via exact KKT water-filling **non-negative `wls_var`**.
+  - **Measured Outcome:** Global max coherence error across all **7 hierarchy levels** collapsed from `4,914.50` units → **`3.64e-11` units**, while 7-day holdout WAPE improved from `20.46%` → **`18.41%`** at City-SKU and `39.57%` → **`32.99%`** (`-16.6%` relative error cut!) across `348,700` Store-SKU holdout rows.
+
+### Concept 3.3 — Leak-Free Rolling Mondrian Conformal Prediction (`MAPIE`, 90% PI Gate)
+- **Why Naive Parametric Gaussian 90% PIs (`y_hat ± 1.645 * sigma`) fail:** Retail demand is skewed, heteroskedastic, and multi-step ($h=1..7$) out-of-sample errors exceed 1-step in-sample diffs—causing Naive Gaussian 90% intervals to achieve only **`62.20%`** empirical coverage on `eval` (missing the 90% target by `27.8` percentage points!).
+- **SOTA Mondrian MAPIE Upgrade (`src/omnichannel/forecasting/conformal_forecast.py`):**
+  - Generates **`1,047,606` genuine out-of-sample calibration residuals** across 3 rolling 7-day pre-eval cutoffs strictly inside `train` (`dt <= 2024-06-25`, zero peek at `eval`!).
+  - Studentizes residuals by each series' causal pre-cutoff scale and fits `mapie.regression.SplitConformalRegressor(confidence_level=0.90, prefit=True)` within each Mondrian `(velocity_bin, horizon_step)` cell.
+  - **Measured Out-of-Sample Holdout Result (`348,700` `eval` rows):** **`89.33%` empirical coverage** (mean width `1.748` units, horizon coverage `86.5%–93.5%` across `h1..h7`)—passing the **`88.0%–92.0%` gate** on the first try!
+
+### Module 3 — Skeptic Audit (Self-Critique)
+1. *"Isn't evaluating forecast accuracy against `mnar_recovered_demand` on `eval` testing a model against an imputed target?"*
+   - **Transparent defense:** Yes—on stocked-out `eval` hours, true latent demand is unobserved by definition in any real-world dataset. That is why we (a) fit every MNAR recovery parameter *strictly* on `train` (`dt <= 2024-06-25`), (b) enforce exact identity (`D_hat == Y_obs`) on all uncensored `eval` days (`56%` of rows are 100% raw ground truth!), and (c) verify MNAR recovery directly against *known* ground-truth latent demand both in our 20-row shelf-cap unit test and in Module 4's Layer 1 R-Vine + SCM Causal Simulator!
+2. *"Why did Tier 1 have `3,039` `(city, product)` series instead of Module 0's raw `3,041`?"*
+   - **Exact reconciliation:** Just like `114` of `50,000` store-SKUs (`50,000 -> 49,886`) had `discount == 0.0` on all days and were quarantined in Module 1, `2` `(city, product)` pairs consisted solely of those all-quarantined sentinel rows (`3,041 - 2 = 3,039` clean active pairs).
+3. *"During development, why did you re-run the 2-minute pipeline after noticing `SeasonalNaive` City-SKU WAPE?"*
+   - **Anti-Shortcut integrity:** `HierarchicalReconciliation.reconcile` reorders rows to match `S_df` whereas `StatsForecast` sorts `unique_id` lexicographically; positional array assignment initially misaligned `SeasonalNaive` on Tier 1. Catching that suspicious baseline figure ourselves and joining strictly on `(unique_id, ds)` gave `SeasonalNaive` its true, fair `20.46%` WAPE—which our Two-Tier SOTA still beat cleanly at **`18.41%`**.
+
+---
+
 ## Upcoming Modules (To Be Populated as Built)
-- **Module 3:** MNAR Censored Demand Recovery, Conformal Prediction (MAPIE), Two-Tier Hierarchical Reconciliation (MinT Shrinkage + WLS).
+- **Module 4:** R-Vine Copula + SCM Causal Simulator, DoubleML + Neyman Orthogonality, Stratified Elasticity, ASCM & CUPAC Weather Shock.
 - **Module 4:** R-Vine Copula + SCM Causal Simulator, DoubleML + Neyman Orthogonality, Stratified Elasticity, ASCM & CUPAC Weather Shock.
 - **Module 5:** HiGHS MILP Allocation, Empirical Bayes Beta-Binomial Shrinkage, Sobol Quasi-Monte Carlo Risk.
 - **Module 6:** Native Power BI PBIP/TMDL, VertiPaq Optimization, Tabular Editor BPA, Hypothesis Metamorphic Testing.

@@ -122,13 +122,18 @@ omnichannel-marketplace-engine/
 │   │   ├── replay_harness.py          # 90-day + eval replay, Delta 3.x DVs/CDF, chaos recovery
 │   │   ├── benchmarks.py              # ZSTD, 2D Hilbert clustering & Parquet Bloom filter benchmarks
 │   │   └── pipeline.py                # End-to-end Module 1 CLI orchestrator
-│   └── warehouse/                 # Module 2: Layers 3-4 SQLMesh Silver & Gold orchestration
-│       ├── stage_bronze.py            # Streams Delta 3.x Bronze into DuckDB under 4GB RAM cap
-│       ├── lineage.py                 # Multi-hop SQLGlot AST column lineage extractor
-│       ├── audits.py                  # 38-check conservation, zero-fanout, spell & 4-4-5 audits
-│       ├── leakage.py                 # Static SQLGlot AST + 1,000x counterfactual leakage guard
-│       ├── sql_lint.py                # SQLFluff DuckDB linter for SQLMesh models
-│       └── pipeline.py                # End-to-end Module 2 VDE dev->prod CLI orchestrator
+│   ├── warehouse/                 # Module 2: Layers 3-4 SQLMesh Silver & Gold orchestration
+│   │   ├── stage_bronze.py            # Streams Delta 3.x Bronze into DuckDB under 4GB RAM cap
+│   │   ├── lineage.py                 # Multi-hop SQLGlot AST column lineage extractor
+│   │   ├── audits.py                  # 38-check conservation, zero-fanout, spell & 4-4-5 audits
+│   │   ├── leakage.py                 # Static SQLGlot AST + 1,000x counterfactual leakage guard
+│   │   ├── sql_lint.py                # SQLFluff DuckDB linter for SQLMesh models
+│   │   └── pipeline.py                # End-to-end Module 2 VDE dev->prod CLI orchestrator
+│   └── forecasting/               # Module 3: Layer 5A Demand Recovery, MAPIE & Reconciliation
+│       ├── censored_demand.py         # Gamma-Poisson MNAR intraday recovery vs. Naive Pro-Rata
+│       ├── reconciliation.py          # Two-Tier MinT Shrinkage (4,352) + KKT WLS (49,886)
+│       ├── conformal_forecast.py      # Rolling temporal Mondrian MAPIE 90% PI calibration
+│       └── pipeline.py                # End-to-end Module 3 CLI orchestrator
 ├── warehouse/                     # SQLMesh project (DuckDB gateway, 4GB RAM cap)
 │   ├── config.py                      # OS-agnostic SQLMesh config (concurrent_tasks=1 for DuckDB)
 │   ├── external_models.yaml           # Typed Bronze input contracts for AST lineage
@@ -139,10 +144,11 @@ omnichannel-marketplace-engine/
 └── tests/
     ├── test_mod00_foundation.py   # Module 0 tests: config, SHA-256, 20-row quarantine bias proof
     ├── test_mod01_bronze.py       # Module 1 tests: Pandera, Hilbert, Merkle, ADBC, Delta 3.x chaos
-    └── test_mod02_warehouse.py    # Module 2 tests: VDE, spells, spine, 4-4-5, 38 audits, leakage
+    ├── test_mod02_warehouse.py    # Module 2 tests: VDE, spells, spine, 4-4-5, 38 audits, leakage
+    └── test_mod03_forecasting.py  # Module 3 tests: 20-row MNAR proof, KKT WLS, MinT & MAPIE
 ```
 
-Future modules will add `src/omnichannel/forecasting/` (Module 3), `src/omnichannel/causal/` (Module 4), `src/omnichannel/optimization/` (Module 5), and `bi/` PBIP/TMDL semantic model (Module 6).
+Future modules will add `src/omnichannel/causal/` (Module 4), `src/omnichannel/optimization/` (Module 5), and `bi/` PBIP/TMDL semantic model (Module 6).
 
 ---
 
