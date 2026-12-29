@@ -112,14 +112,22 @@ omnichannel-marketplace-engine/
 │       └── 001-transformation-engine.md
 ├── src/omnichannel/
 │   ├── config.py                  # OS-agnostic pathlib.Path + .env settings
-│   └── data/
-│       ├── download_freshretail.py    # Deterministic HF downloader + SHA-256 manifest
-│       └── audit_raw_freshretail.py   # Full-scale raw empirical & anomaly verifier
+│   ├── data/
+│   │   ├── download_freshretail.py    # Deterministic HF downloader + SHA-256 manifest
+│   │   └── audit_raw_freshretail.py   # Full-scale raw empirical & anomaly verifier
+│   └── bronze/                    # Module 1: Layer 2 Bronze Delta Lakehouse
+│       ├── contracts.py               # Pandera daily & 200k-row streaming hourly contracts
+│       ├── merkle.py                  # Binary SHA-256 Merkle tree manifest & O(log N) proofs
+│       ├── adbc_bridge.py             # Polars streaming + ADBC zero-copy to DuckDB DECIMAL control
+│       ├── replay_harness.py          # 90-day + eval replay, Delta 3.x DVs/CDF, chaos recovery
+│       ├── benchmarks.py              # ZSTD, 2D Hilbert clustering & Parquet Bloom filter benchmarks
+│       └── pipeline.py                # End-to-end Module 1 CLI orchestrator
 └── tests/
-    └── test_mod00_foundation.py   # Config, SHA-256, 20-row toy quarantine proof & invariants
+    ├── test_mod00_foundation.py   # Module 0 tests: config, SHA-256, 20-row quarantine bias proof
+    └── test_mod01_bronze.py       # Module 1 tests: Pandera, Hilbert, Merkle, ADBC, Delta 3.x chaos
 ```
 
-Future modules will add `src/omnichannel/bronze/` (Module 1), `warehouse/` SQLMesh project (Module 2), `src/omnichannel/forecasting/` (Module 3), `src/omnichannel/causal/` (Module 4), `src/omnichannel/optimization/` (Module 5), and `bi/` PBIP/TMDL semantic model (Module 6).
+Future modules will add `warehouse/` SQLMesh project (Module 2), `src/omnichannel/forecasting/` (Module 3), `src/omnichannel/causal/` (Module 4), `src/omnichannel/optimization/` (Module 5), and `bi/` PBIP/TMDL semantic model (Module 6).
 
 ---
 
