@@ -26,7 +26,7 @@ We build end-to-end depth one real-world pillar at a time—never faking scale, 
 | Module | Layer(s) | Scope | Status |
 | :--- | :--- | :--- | :--- |
 | **Module 0** | Foundation | Windows env verification, `uv` Python 3.12 env, GitHub Actions CI, 5 living docs, `ADR-001`, SHA-256 dataset downloader, automated raw audit | **Completed** |
-| **Module 1** | Layer 2 (Bronze) | 90-day incremental replay harness (late restatements, backfills, purges), Polars streaming + ADBC to DuckDB, Delta Lake 3.x (DVs, CDF, crash-recovery), SHA-256 Merkle manifest, Pandera contracts, `bronze_quarantine` | Planned |
+| **Module 1** | Layer 2 (Bronze) | 90-day incremental replay harness (late restatements, backfills, purges), Polars streaming + ADBC to DuckDB, Delta Lake 3.x (DVs, CDF, crash-recovery), SHA-256 Merkle manifest, Pandera contracts, `bronze_quarantine`, ZSTD/Hilbert/Bloom benchmarks | **Completed** |
 | **Module 2** | Layers 3–4 (Silver/Gold) | SQLMesh VDEs on DuckDB, Gap-and-Island stockout spells, temporal spines, 4-4-5 fiscal calendar, Kimball multi-grain Gold facts, SQLGlot AST column lineage, 30+ conservation & leakage audits | Planned |
 | **Module 3** | Layer 5A (Forecasting) | MNAR censored demand recovery, StatsForecast + MAPIE Conformal Prediction (88–92% empirical coverage gate), Two-Tier Reconciliation (dense MinT ≤ 74 MB + WLS down to 50K store-SKUs) | Planned |
 | **Module 4** | Layers 1 & 5B (Causal ML) | R-Vine Copula + SCM calibrated simulator, DoubleML continuous discount elasticity stratified by `activity_flag` (Raw vs. Recovered Delta + placebo test), ASCM + CUPAC on April 18–23 rainstorm shock | Planned |
@@ -60,7 +60,10 @@ uv run python -m omnichannel.data.download_freshretail
 # 4. Run the full-scale automated raw data audit (4.85M daily / 116.4M hourly slots)
 uv run python -m omnichannel.data.audit_raw_freshretail
 
-# 5. Run code quality checks and unit tests (includes 20-row hand-verifiable toy proof)
+# 5. Run the full-scale Module 1 Bronze Lakehouse pipeline (Delta 3.x, ADBC, Merkle, benchmarks)
+uv run python -m omnichannel.bronze.pipeline
+
+# 6. Run code quality checks and unit tests (includes 20-row hand-verifiable toy proofs)
 uv run ruff check src tests
 uv run ruff format --check src tests
 uv run pytest

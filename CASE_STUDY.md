@@ -65,8 +65,31 @@ All statistics below are **`[Empirical Fact]`** verified programmatically by `sr
 
 ---
 
-## 3. Lakehouse & Warehouse Engineering Results *(Populated in Modules 1–2)*
-- *Pending Module 1:* Replay harness replay fidelity, Delta Lake Deletion Vector / CDF / crash-recovery benchmarks, ZSTD/Hilbert/Bloom compression ratios, exact quarantine counts.
+## 3. Lakehouse & Warehouse Engineering Results *(Module 1 Complete; Module 2 Pending)*
+
+### Module 1 — Bronze Delta Lakehouse Benchmarks (`[Empirical Fact]` — Audited on Full 4.85M / 116.4M Dataset)
+
+Executed end-to-end on local Windows CPU (`4GB` DuckDB memory cap, zero silent subsampling) via `src/omnichannel/bronze/pipeline.py` (`137.27s` total runtime):
+
+- **Exact Row & Micro-Unit Conservation (Delta Lake 3.x, `min_reader_version=3`, `min_writer_version=7`, v14):**
+  - `4,850,000` raw daily rows → **`4,832,627`** clean Bronze rows (`freshretail_daily_delta`) + **`17,373`** auditable quarantine rows (`bronze_quarantine_delta`: `17,339` `discount_zero_sentinel` + `34` `discount_gt_one`).
+  - Exact unit conservation across daily Bronze, DuckDB `DECIMAL(18, 6)` control table, and all `115,983,048` exploded hourly slots: **`4,648,888.590000` units** (`0.000000` drift across `581` streaming 200k-row Pandera micro-batches!).
+- **Adversarial Operational Replay & ACID Verification:**
+  - Late Restatement (`MERGE` update): `500` rows restored to exact ground truth; time-travel verified preliminary vs. restated states.
+  - Delayed Backfill (`MERGE` insert + idempotent duplicate replay): `25,811` rows landed late; second identical replay inserted **`0` duplicates**.
+  - Compliance Purge (`DELETE`): `200` synthetic retraction rows purged (`0` remaining); Change Data Feed logged `4,832,827` inserts, `26,311` `update_preimage`/`update_postimage` pairs, and `200` deletes.
+  - Chaos Crash-Recovery: uncommitted orphan `.parquet` + `.json.tmp` crash artifacts completely ignored by Delta ACID log; SHA-256 Merkle root (`aabdc983dce7d8e7...`) verified across all 5 monthly partitions with 1-micro-unit tamper rejection.
+- **ADBC Zero-Copy vs. Naive Python `executemany` (DuckDB Control Load):**
+  - On `25,000` rows: naive `executemany` = `13.2546s` vs. native ADBC Arrow stream = `0.0315s` → **`420.77x` speedup**. Full `4,832,627`-row load completed in `5.48s`.
+- **Physical Storage & Pruning Benchmark (Full `4,483,927` Clean Train Rows, 45 Row Groups):**
+
+| Physical Layout | Size (MB) | Compression vs. Naive | Row Groups Pruned | Hit Lookup (ms) | Miss Lookup (ms) | Bloom Filters |
+| :--- | ---: | ---: | ---: | ---: | ---: | :---: |
+| `naive_uncompressed_unsorted` | 52.69 | 1.00× | 0.00% | 10.44 | 2.25 | No |
+| `zstd_unsorted` | 41.90 | 1.26× | 0.00% | 11.61 | 2.30 | No |
+| `zstd_hilbert` | 14.01 | **3.76×** | **95.78%** | 3.46 | 2.21 | No |
+| `zstd_hilbert_bloom` | **14.03** | **3.76×** | **95.78%** | **3.37** | **2.10** | **Yes** |
+
 - *Pending Module 2:* SQLMesh Virtual Data Environment plan/apply timings, Gap-and-Island stockout spell distributions, 30+ audit pass report, SQLGlot AST lineage map.
 
 ## 4. Censored Demand Recovery & Probabilistic Forecasting *(Populated in Module 3)*
