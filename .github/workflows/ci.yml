@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "feat/**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-tests:
+    name: Lint, SQL Check, and Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Sync dependencies
+        run: uv sync --frozen --group dev
+
+      - name: Ruff lint check
+        run: uv run ruff check src tests
+
+      - name: Ruff format check
+        run: uv run ruff format --check src tests
+
+      - name: SQLFluff lint check (when SQL models exist)
+        run: |
+          if [ -d "warehouse/models" ] && [ -n "$(find warehouse/models -name '*.sql' -print -quit)" ]; then
+            uv run sqlfluff lint warehouse/models
+          else
+            echo "No SQL models yet (introduced in Module 2). Verifying sqlfluff CLI availability."
+            uv run sqlfluff --version
+          fi
+
+      - name: Run pytest suite
+        run: uv run pytest
