@@ -108,8 +108,33 @@ Executed end-to-end on local Windows CPU (`4GB` DuckDB RAM cap, `8` threads) via
   - `silver.int_temporal_spine` (`4,838,942` slots = `49,886` clean store-SKU pairs × `97` contiguous days) explicitly flags `6,315` mid-series quarantined gaps (`+ 11,058` from `114` all-quarantined pairs = exact `17,373` quarantine total) so trailing lags (`lag_1d`, `lag_7d`, `rolling_7d_mean`) never jump across missing dates.
   - Multi-hop **SQLGlot AST Column-Level Lineage** traced `8` Gold KPIs across `28` unique edges back to `bronze.daily_sales`; **Dual Temporal Leakage Guard** confirmed `0` static `LEAD`/`FOLLOWING` violations across all 11 models and `0.0` feature delta under `1,000×` future perturbation.
 
-## 4. Censored Demand Recovery & Probabilistic Forecasting *(Populated in Module 3)*
-- *Pending Module 3:* Naive vs. MNAR-recovered demand uplift, MAPIE empirical coverage (target 88–92% for 90% PI), Two-Tier MinT + WLS reconciliation coherence (`< 1e-6`) and RMSSE lift.
+## 4. Censored Demand Recovery & Probabilistic Forecasting *(Module 3 — Completed)*
+
+Executed end-to-end on local Windows CPU (`119.34s` total runtime across all `4,832,627` clean daily rows / `115,983,048` clean hourly slots, zero subsampling) via `src/omnichannel/forecasting/pipeline.py`:
+
+### 4.1 MNAR Intraday Censored Demand Recovery (`[Causal Estimate]` / `[Empirical Fact]`)
+- **`[Empirical Fact]` Zero-Sale Censoring Proof:** In `train`, `4.48%` of store-SKU-days record `sale_amount == 0`, yet only `1.05%` have `sale_amount == 0` with full open-hour stock (`stock_hour6_22_cnt == 0`)—meaning **`76.6%` of apparent zero-sale days were actually stockout-censored days**. Moreover, `194,327` store-SKU-days suffered **all-day 16-hour open stockouts**, where naive linear pro-rating (`16 / (16 - S)`) fails (`0/0`).
+- **`[Empirical Fact]` Uncensored Intraday Velocity Curve:** Estimated strictly on completely uncensored `train` days (`stock_hour6_22_cnt == 0`), intraday grocery velocity peaks at `09:00` with a **`3.913×` peak-to-trough ratio** across open hours `[06:00, 22:00)`.
+- **`[Causal Estimate]` Gamma-Poisson MNAR Latent Demand Uplift (Train-Fitted, Zero Eval Leakage):**
+  - Exposure-weighted within-`(store, SKU)` log-rate regression confirms strong MNAR demand acceleration under deeper discounts ($\hat{\beta}_{\text{disc}} = +1.3569$) and weekends ($\hat{\beta}_{\text{wknd}} = +0.1523$).
+  - Across all `4,832,627` clean rows: raw observed sales = **`4,648,888.59` units** vs. Naive Pro-Rata = `6,164,553.80` units (noisy morning blowups + `0` recovery on `194,327` 16h stockouts) vs. **Gamma-Poisson MNAR Recovered Demand = `5,787,952.50` units**:
+    - **`+24.50%`** overall latent unit demand uplift (`+1,139,063.91` censored lost units recovered).
+    - **`+55.77%`** uplift across the `2,122,479` stockout-censored store-SKU-days (`43.92%` of clean rows).
+    - **`+23.79%`** uplift on deep-discount (`discount < 0.70`) store-SKU-days—setting up Module 4's **Raw-vs-Recovered Causal Elasticity Delta**.
+  - Verified mathematical invariants: `0.0` max deviation on all uncensored days and `0.0` minimum lost units (100% monotonicity).
+
+### 4.2 Two-Tier Hierarchical Reconciliation & Mondrian MAPIE Conformal Prediction (`[Empirical Fact]` Out-of-Sample Holdout)
+
+Evaluated strictly out-of-sample on the untouched 7-day `eval` holdout (`2024-06-26` to `2024-07-02`, `348,700` clean observed store-SKU-days across `49,886` active bottom series and `4,352` Tier 1 upper/mid series):
+
+| Evaluation Metric (7-Day Out-of-Sample `eval`) | Naive Textbook Baseline | SOTA Two-Tier + Mondrian MAPIE | Engineering Gate / Outcome |
+| :--- | :---: | :---: | :--- |
+| **Dense Covariance Memory Footprint** | `23,534.09 MB` *(54.2K single-tier OOM!)* | **`151.52 MB`** *(Tier 1 MinT) + `< 20 MB` (Tier 2 WLS)* | **155× smaller RAM — runs locally in `42.9s`** |
+| **Max Hierarchy Coherence Error (All 7 Levels)** | `4,914.50` units/day *(unreconciled)* | **`3.64e-11` units/day** | **PASS (`< 1e-6` gate by 100,000×)** |
+| **City-SKU Holdout WAPE (`3,039` series)** | `20.46%` *(SeasonalNaive)* | **`18.41%`** *(AutoETS+Theta+SeasES + MinT)* | **`-10.0%` relative WAPE reduction** (`MAE 4.48 → 4.03`) |
+| **Store-SKU Holdout WAPE (`49,886` series)** | `39.57%` *(SeasonalNaive)* | **`32.99%`** *(KKT Non-Negative `wls_var`)* | **`-16.6%` relative WAPE reduction** |
+| **90% PI Empirical Coverage (`348,700` rows)** | `62.20%` *(Parametric Gaussian, width `1.121`)* | **`89.33%`** *(Mondrian MAPIE, width `1.748`)* | **PASS (`88.0%–92.0%` nominal 90% PI gate)** |
+| **Horizon Stability (`h1..h7` Coverage)** | Degrades across horizon | **`86.53%` – `93.52%`** (`h1=88.71%`, `h7=87.68%`) | Calibrated on `1,047,606` pre-eval rolling residuals |
 
 ## 5. Causal Elasticity & Weather Shock Evaluation *(Populated in Module 4)*
 - *Pending Module 4:* Ground-truth simulator 95% CI coverage proof, placebo refutation, **Raw-vs-Recovered Elasticity Delta** stratified by `activity_flag`, ASCM + CUPAC rainstorm ATE.

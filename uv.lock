@@ -981,31 +981,29 @@ dependencies = [
     { name = "adbc-driver-manager" },
     { name = "deltalake" },
     { name = "duckdb" },
+    { name = "hierarchicalforecast" },
     { name = "httpx" },
+    { name = "mapie" },
     { name = "pandera", extra = ["polars"] },
     { name = "polars" },
     { name = "pyarrow" },
     { name = "pydantic" },
     { name = "python-dotenv" },
     { name = "rich" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
     { name = "sqlglot" },
     { name = "sqlmesh" },
+    { name = "statsforecast" },
 ]
 
 [package.optional-dependencies]
 causal = [
     { name = "doubleml" },
     { name = "lightgbm" },
-    { name = "scikit-learn" },
-]
-forecast = [
-    { name = "hierarchicalforecast" },
-    { name = "mapie" },
-    { name = "statsforecast" },
 ]
 or = [
     { name = "highspy" },
-    { name = "scipy" },
 ]
 
 [package.dev-dependencies]
@@ -1022,24 +1020,24 @@ requires-dist = [
     { name = "deltalake", specifier = ">=0.25.0" },
     { name = "doubleml", marker = "extra == 'causal'", specifier = ">=0.9.0" },
     { name = "duckdb", specifier = ">=1.2.0,<2.0.0" },
-    { name = "hierarchicalforecast", marker = "extra == 'forecast'", specifier = ">=1.1.0" },
+    { name = "hierarchicalforecast", specifier = ">=1.1.0" },
     { name = "highspy", marker = "extra == 'or'", specifier = ">=1.9.0" },
     { name = "httpx", specifier = ">=0.28.0" },
     { name = "lightgbm", marker = "extra == 'causal'", specifier = ">=4.6.0" },
-    { name = "mapie", marker = "extra == 'forecast'", specifier = ">=0.9.0" },
+    { name = "mapie", specifier = ">=0.9.0" },
     { name = "pandera", extras = ["polars"], specifier = ">=0.23.0" },
     { name = "polars", specifier = ">=1.24.0" },
     { name = "pyarrow", specifier = ">=19.0.0" },
     { name = "pydantic", specifier = ">=2.10.0" },
     { name = "python-dotenv", specifier = ">=1.0.1" },
     { name = "rich", specifier = ">=13.9.0" },
-    { name = "scikit-learn", marker = "extra == 'causal'", specifier = ">=1.6.0" },
-    { name = "scipy", marker = "extra == 'or'", specifier = ">=1.15.0" },
+    { name = "scikit-learn", specifier = ">=1.6.0" },
+    { name = "scipy", specifier = ">=1.15.0" },
     { name = "sqlglot", specifier = ">=26.0.0" },
     { name = "sqlmesh", extras = ["duckdb"], specifier = ">=0.165.0" },
-    { name = "statsforecast", marker = "extra == 'forecast'", specifier = ">=2.0.0" },
+    { name = "statsforecast", specifier = ">=2.0.0" },
 ]
-provides-extras = ["forecast", "causal", "or"]
+provides-extras = ["causal", "or"]
 
 [package.metadata.requires-dev]
 dev = [

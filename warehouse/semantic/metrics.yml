@@ -86,11 +86,11 @@ metrics:
   - name: recovered_latent_units
     label: "MNAR-Recovered Latent Demand Units"
     epistemic_tag: "[Causal Estimate]"
-    model: "gold.fct_recovered_demand_daily (Module 3)"
-    expression: "SUM(recovered_demand_units)"
+    model: gold.fct_recovered_demand_daily
+    expression: "SUM(mnar_recovered_demand)"
     additivity: fully_additive
     unit: "units"
-    status: "planned_module_3"
+    status: "active_module_3"
 
   - name: simulated_gross_margin_dollars
     label: "Simulated Gross Margin ($)"

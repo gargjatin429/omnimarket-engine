@@ -12,31 +12,29 @@ dependencies = [
     "adbc-driver-manager>=1.5.0",
     "deltalake>=0.25.0",
     "duckdb>=1.2.0,<2.0.0",
+    "hierarchicalforecast>=1.1.0",
     "httpx>=0.28.0",
+    "mapie>=0.9.0",
     "pandera[polars]>=0.23.0",
     "polars>=1.24.0",
     "pyarrow>=19.0.0",
     "pydantic>=2.10.0",
     "python-dotenv>=1.0.1",
     "rich>=13.9.0",
+    "scikit-learn>=1.6.0",
+    "scipy>=1.15.0",
     "sqlglot>=26.0.0",
     "sqlmesh[duckdb]>=0.165.0",
+    "statsforecast>=2.0.0",
 ]
 
 [project.optional-dependencies]
-forecast = [
-    "hierarchicalforecast>=1.1.0",
-    "mapie>=0.9.0",
-    "statsforecast>=2.0.0",
-]
 causal = [
     "doubleml>=0.9.0",
     "lightgbm>=4.6.0",
-    "scikit-learn>=1.6.0",
 ]
 or = [
     "highspy>=1.9.0",
-    "scipy>=1.15.0",
 ]
 
 [dependency-groups]
