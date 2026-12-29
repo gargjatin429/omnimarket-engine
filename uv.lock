@@ -381,6 +381,19 @@ wheels = [
 ]
 
 [[package]]
+name = "datasketch"
+version = "2.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "scipy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ab/7f/1da2d5c5de998cefbd95bf2a4e33a7893abbf526e809b49c19a221510d2a/datasketch-2.1.0.tar.gz", hash = "sha256:cbecaf4df1da001ea34e05b0021e00b5e258c88e0fe4cf7f5877b817743455ef", size = 105342, upload-time = "2026-12-21T05:24:34.931Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a5/0b/aa3e1dffd74e9bb28a75bba8fe88b58e43be434fdf3db2f90108a0a026ac/datasketch-2.1.0-py3-none-any.whl", hash = "sha256:9dc18cbd4212b6ad76e04f5ea448e1de2432561871f4a3c33602e5f227aae369", size = 113928, upload-time = "2026-12-21T05:24:33.528Z" },
+]
+
+[[package]]
 name = "dateparser"
 version = "1.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1070,6 +1083,7 @@ source = { editable = "." }
 dependencies = [
     { name = "adbc-driver-manager" },
     { name = "cryptography" },
+    { name = "datasketch" },
     { name = "deltalake" },
     { name = "doubleml" },
     { name = "duckdb" },
@@ -1079,6 +1093,7 @@ dependencies = [
     { name = "httpx" },
     { name = "lightgbm" },
     { name = "mapie" },
+    { name = "networkx" },
     { name = "pandera", extra = ["polars"] },
     { name = "polars" },
     { name = "pyarrow" },
@@ -1088,6 +1103,7 @@ dependencies = [
     { name = "rich" },
     { name = "scikit-learn" },
     { name = "scipy" },
+    { name = "splink" },
     { name = "sqlglot" },
     { name = "sqlmesh" },
     { name = "statsforecast" },
@@ -1105,6 +1121,7 @@ dev = [
 requires-dist = [
     { name = "adbc-driver-manager", specifier = ">=1.5.0" },
     { name = "cryptography", specifier = ">=51.0.1" },
+    { name = "datasketch", specifier = ">=2.1.0" },
     { name = "deltalake", specifier = ">=0.25.0" },
     { name = "doubleml", specifier = ">=0.9.0" },
     { name = "duckdb", specifier = ">=1.2.0,<2.0.0" },
@@ -1114,6 +1131,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.0" },
     { name = "lightgbm", specifier = ">=4.6.0" },
     { name = "mapie", specifier = ">=0.9.0" },
+    { name = "networkx", specifier = ">=3.7" },
     { name = "pandera", extras = ["polars"], specifier = ">=0.23.0" },
     { name = "polars", specifier = ">=1.24.0" },
     { name = "pyarrow", specifier = ">=19.0.0" },
@@ -1123,6 +1141,7 @@ requires-dist = [
     { name = "rich", specifier = ">=13.9.0" },
     { name = "scikit-learn", specifier = ">=1.6.0" },
     { name = "scipy", specifier = ">=1.15.0" },
+    { name = "splink", specifier = ">=5.0.0" },
     { name = "sqlglot", specifier = ">=26.0.0" },
     { name = "sqlmesh", extras = ["duckdb"], specifier = ">=0.165.0" },
     { name = "statsforecast", specifier = ">=2.0.0" },
@@ -1739,6 +1758,20 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/e8/c4/ba2f8066cceb6f23394729afe52f3bf7adec04bf9ed2c820b39e19299111/sortedcontainers-2.4.0.tar.gz", hash = "sha256:25caa5a06cc30b6b83d11423433f65d1f9d76c4c6a0c90e3379eaa43b9bfdb88", size = 30594, upload-time = "2021-05-16T22:03:42.897Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/32/46/9cb0e58b2deb7f82b84065f37f3bffeb12413f947f9388e4cac22c4621ce/sortedcontainers-2.4.0-py2.py3-none-any.whl", hash = "sha256:a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0", size = 29575, upload-time = "2021-05-16T22:03:41.177Z" },
+]
+
+[[package]]
+name = "splink"
+version = "5.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "duckdb" },
+    { name = "pyarrow" },
+    { name = "sqlglot" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/02/06/2d08a2091a559ff31d0ec36e194fbbeb84cadc934e3b35a3bf27ef2186d2/splink-5.0.0.tar.gz", hash = "sha256:389dfc2669b08889324571d5ef19a068bc8901e3a6ea1cc5c23af95fbe021177", size = 2102971, upload-time = "2026-09-28T14:24:19.446Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/bb/a3/65b2a7aeec049a4b5657c238d7e8e29e11e3803bb8ffae4a5ae538e6aa3e/splink-5.0.0-py3-none-any.whl", hash = "sha256:4b4b99a9d9d59f313a6bee766832d5632d33ff39083d153f5e9a5ab505325a1c", size = 2192907, upload-time = "2026-09-28T14:24:17.751Z" },
 ]
 
 [[package]]
