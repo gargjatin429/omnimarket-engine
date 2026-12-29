@@ -3,23 +3,25 @@
 Short, live handoff file updated after every milestone/commit so any fresh chat can resume with zero quality loss if quota runs out.
 
 - **Updated:** 2026-12-29
-- **Active Phase:** **Pillar 2 (`Cainiao-AI/LaDe`) — `P2-M3` Complete, Ready for `P2-M4`**
-- **Current Branch:** `feat/p2-m3-lade-copula-conformal` (branched from `main` @ `68f4be7` after PR #9 squash-merge)
-- **Last Commit:** `P2-M3` zero-leakage features, 4D R-Vine Copula, 3-tier feature ablation, Mondrian CQR ETA & tests
-- **Open PR:** None (`main` @ `68f4be7`, PRs #1–#9 all merged; Linux CI **PASS** including `test_lade_delta_3x_write`)
+- **Active Phase:** **Pillar 2 (`Cainiao-AI/LaDe`) — `P2-M4` Complete, Ready for Final Module `P2-M5`**
+- **Current Branch:** `feat/p2-m4-lade-erlangx-staffing` (stacked cleanly on `feat/p2-m3-lade-copula-conformal` @ `b386455`)
+- **Last Commit:** `P2-M4` Time-Varying Erlang-X + HiGHS MILP shifts (6-point Oct OOT grid) + unrounded Empirical Bayes SLA
+- **Open PR:** None (`main` @ `68f4be7`, PRs #1–#9 all merged)
 - **Untracked Files (DO NOT COMMIT):** `GEMINI_AUDIT_REPORT.md`
 
 ## Completed
 - Pillar 1 (Modules 0–6 + PR #8) & Pillar 2 Part 1 (`P2-M0`–`P2-M2`, PR #9): merged on `main` (`68f4be7`).
-- **`P2-M3` (`feat/p2-m3-lade-copula-conformal`, `434.76s` full-scale local CPU, `50/50` pytest green):**
-  - **Zero-Leakage Features (`10,650,805` rows):** Strict temporal split (`Train 0501-0831: 6.49M` / `Cal 0901-0930: 1.94M` / `Test 1001-1031: 2.22M`), exact `O(N log N)` causal courier backlog event-sweep, strictly lagged H3 congestion (`< accept_ts`), and completed-before-today (`finish_date < accept_date`) Bayesian priors; proven bit-exact via counterfactual future-shift test.
-  - **Out-of-Time Feature Ablation (`2.22M` Oct orders):** Tier 1 Haversine MAE `122.14m` -> Tier 2 `+H3/AOI/Backlog` **`115.68m` (`+5.29%` MAE lift, `-15.1%` MedAE, `R2 0.0716->0.1052`)** -> Tier 3 `+OSM Roads` `116.48m` (`RMSE` `264.17->263.99m`, honest `-0.70%` MAE tradeoff because AOI history absorbs static street density).
-  - **90% Conformal ETA (`2.22M` Oct orders):** **SOTA Mondrian CQR (`30` strata)** achieves **`89.76%`** global coverage, **`0%`** negative bounds, best **Winkler Score `705.2`** (`-23.6%` vs. Global MAPIE `922.5`, `-20.5%` vs. Fair Gaussian `886.9`, `-10.9%` vs. Fair LogNormal `791.8`), and `89.18%–90.64%` across 9/10 city-scenarios (`delivery_jl` `n=1,089` at `84.30%`).
-  - **4D R-Vine Copula (`624,538` H3-hours):** Beats Fair Gaussian by **`+756.35` OOT Log-Likelihood** (`66,150.1` vs `65,393.7`, Train BIC `-13,796.5`); synthetic Gumbel ground-truth test passes; honest bulk-vs-tail Skeptic finding documented (`BB8(180)` wins global density while under-predicting raw `q95` 3-way corner vs. Gaussian `-24.6%` & Naive Indep `-94.8%`).
+- **`P2-M3` (`b386455`):** Zero-leakage 10.65M features, Tier 1→2→3 ablation (`+5.29%` MAE lift), 30-stratum Mondrian CQR (`89.76%` cov, Winkler `705.2`, `-23.6%` vs MAPIE), 4D R-Vine (`+756.35` OOT LL vs Gaussian).
+- **`P2-M4` (`feat/p2-m4-lade-erlangx-staffing`, `175.61s` full-scale local CPU):**
+  - **HiGHS MILP Telemetry (`301` operational hubs × `3` policies × `6` grid points):** **`5,418 / 5,418` OPTIMAL (`100.00%`, `0` fallbacks)**!
+  - **Out-of-Time October Grid (`1,851,659` Oct daytime orders, `[Calibrated Simulation]`):** SOTA Erlang-X (MOL) + HiGHS MILP beats PSA Erlang-C at **6/6 grid points** (`+1.58%` to `+8.88%` savings). At base case (`$8/hr`, `$10/breach`), SOTA saves **`+$1,806,804 (+13.89%)`** vs. Flat Erlang-C (which crashes to `51.57%` SLA vs. SOTA `74.47%`) and **`+$398,432 (+3.44%)`** vs. PSA Erlang-C (`77.46%` SLA). Honest Skeptic finding: deterministic Train-mean sizing hits `~74.5%` OOT SLA under Oct daily surge variance (motivating chance-constrained/P80 staffing).
+  - **Unrounded Empirical Bayes Beta-Binomial MMLE (strictly OOT Oct `LaDe-P`):**
+    - Couriers (`7,907` OOT, `1.04M` orders): `alpha_0_raw=0.246043...`, `beta_0_raw=5.401724...` -> **`+19.29%`** unweighted MSE lift, **`+23.73%`** low-volume lift (`n<=20`), **`+9.15%`** order-weighted MSE lift, `+0.97%` Brier lift.
+    - H3 Res-8 (`4,413` OOT, `1.13M` orders): `alpha_0_raw=0.538991...`, `beta_0_raw=21.375596...` -> **`+12.55%`** unweighted MSE lift, **`+17.35%`** low-volume lift (honest `-1.35%` weighted MSE note due to sparse-zone prior upward pull).
 
 ## Exact Next Steps
-1. User completes `P2-M3` check-in.
-2. Start **`P2-M4` (`feat/p2-m4-lade-erlangx-staffing`)**: Stationary **Erlang-C** vs. **Time-Varying Erlang-X** (abandonment/SLA-timeout + MOL/SIPP) + **HiGHS MILP Courier Shift Scheduling** + **Empirical Bayes Beta-Binomial Shrinkage** for noisy low-volume courier/H3 SLA breach rates.
+1. User completes `P2-M4` check-in.
+2. Start **`P2-M5` (`feat/p2-m5-lade-bi-redteam`)**: Dedicated `< 350 MB` PBIP/TMDL Fulfillment Control Tower (`bi/omnimarket_fulfillment/` — inline DAX `<svg>` dwell bullets & Conformal ETA bars, What-If wage/penalty sliders, Tabular Editor `2.29.0` BPA `0` violations), Hypothesis property/metamorphic red-team tests, Pillar 2 Incident Triage, living docs (`README`, `ARCHITECTURE`, `LEARNING_GUIDE`, `CASE_STUDY`), and PR #10!
 
 ## Known Environment Notes
 - DuckDB capped at `4GB` / `8` threads; `OPENBLAS_NUM_THREADS=4` for heavy numeric jobs.
