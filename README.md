@@ -15,7 +15,7 @@ We build end-to-end depth one real-world pillar at a time—never faking scale, 
 
 | Pillar | Status | Real Public Dataset | Scale & Core Engineering Challenge |
 | :--- | :--- | :--- | :--- |
-| **Pillar 1** | **Active (Module 0)** | [`Dingdong-Inc/FreshRetailNet-50K`](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) (CC BY 4.0, May 2025) | **4.85M daily rows → 116.4M exploded hourly slots** across 50,000 store-SKU pairs; MNAR stockout-censored demand recovery, conformal forecasting, two-tier hierarchical reconciliation, causal discount elasticity, HiGHS MILP allocation, and native PBIP/TMDL Power BI. |
+| **Pillar 1** | **Active (Module 5 Complete)** | [`Dingdong-Inc/FreshRetailNet-50K`](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) (CC BY 4.0, May 2025) | **4.85M daily rows → 116.4M exploded hourly slots** across 50,000 store-SKU pairs; MNAR stockout-censored demand recovery, conformal forecasting, two-tier hierarchical reconciliation, causal discount elasticity, HiGHS MILP allocation, and native PBIP/TMDL Power BI. |
 | **Pillar 2** | Queued | `Cainiao-AI/LaDe` | 10.7M real last-mile deliveries: H3 geospatial grids, business-hour dwell math, Erlang-X staffing, R-Vine tail delays. |
 | **Pillar 3** | Queued | `mercari-us/merrec` (KDD 2025) + `Criteo Attribution` | 25M-row streaming, bitemporal `ASOF JOIN`, Splink linkage, Hawkes bots, MinHash LSH, Continuous-Time Absorbing Markov + Shapley-Owen ROAS, double-entry ledger. |
 
@@ -30,7 +30,7 @@ We build end-to-end depth one real-world pillar at a time—never faking scale, 
 | **Module 2** | Layers 3–4 (Silver/Gold) | SQLMesh VDEs on DuckDB (`dev` -> zero-copy `prod`), Gap-and-Island stockout spells, temporal spines, 4-4-5 fiscal calendar, Kimball multi-grain Gold facts, SQLGlot AST column lineage, Semantic YAML, 38 conservation/zero-fanout audits & dual temporal leakage guard | **Completed** |
 | **Module 3** | Layer 5A (Forecasting) | MNAR censored demand recovery (`+24.50%` latent uplift), StatsForecast + Mondrian MAPIE Conformal Prediction (`89.33%` empirical coverage on 90% PI gate), Two-Tier Reconciliation (dense MinT `151.5 MB` + KKT `wls_var` down to `49,886` store-SKUs, `3.64e-11` coherence) | **Completed** |
 | **Module 4** | Layers 1 & 5B (Causal ML) | Layer 1 4D R-Vine + IPF + SCM simulator (`ATE*` recovered in 95% CI), full `4.48M`-row DoubleML stratified elasticity (`+22.85%` pooled / `+44.35%` planned Raw-vs-Recovered Delta + `p=0.56` placebo), ASCM + CUPAC April 18–23 rainstorm (`+14.45%` surge, `59.65%` CUPAC var reduction, `city_id=2` donor hygiene) | **Completed** |
-| **Module 5** | Layer 5C (OR & Risk) | HiGHS MILP multi-store perishable allocation, Empirical Bayes Beta-Binomial shrinkage, 10,000-trial Sobol Quasi-Monte Carlo margin risk bands | Planned |
+| **Module 5** | Layer 5C (OR & Risk) | HiGHS MILP multi-store perishable allocation (`21,189` cohorts, `99.61%` Optimal, `+$32,702 / +4.87%` vs. Naive Proportional, `37,576` drops avoided, `+9,929` spoiled units saved), Empirical Bayes Beta-Binomial shrinkage (`898` stores + `49,886` store-SKUs, `+3.21%` OOS MSE lift), 10,000-trial Sobol QMC margin risk bands (`315.9x` variance reduction vs. PRNG) | **Completed** |
 | **Module 6** | Layers 6–7 (BI & Red-Team) | Native Windows PBIP/TMDL Power BI (< 350 MB VertiPaq), Tabular Editor C#/BPA, Calculation Groups, inline DAX `<svg>`, What-If sliders, Dynamic RLS, Hypothesis property/metamorphic tests | Planned |
 
 ---
@@ -72,7 +72,10 @@ uv run python -m omnichannel.forecasting.pipeline
 # 8. Run the full-scale Module 4 Causal Simulator, 4.48M-row DoubleML & ASCM+CUPAC pipeline
 uv run python -m omnichannel.causal.pipeline
 
-# 9. Run code quality checks, SQLFluff DuckDB lint, and unit tests (all toy proofs + leakage tests)
+# 9. Run the full-scale Module 5 HiGHS MILP Allocation, Empirical Bayes & 10K Sobol QMC pipeline
+uv run python -m omnichannel.optimization.pipeline
+
+# 10. Run code quality checks, SQLFluff DuckDB lint, and unit tests (all toy proofs + leakage tests)
 uv run ruff check src tests warehouse/config.py
 uv run ruff format --check src tests warehouse/config.py
 uv run python -m omnichannel.warehouse.sql_lint

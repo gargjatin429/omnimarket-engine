@@ -173,8 +173,29 @@ Full 18-city precipitation audit (`2024-04-18` to `2024-04-23`, following `21` c
   - **Stockout Censoring During the Storm:** On raw POS sales, ASCM + CUPAC measured only **`+7.07%`**—meaning **half of the storm demand surge (`~7.4 pp`) was lost to intraday dark-store stockouts**!
   - **Randomization & Placebo Inference:** Treated Southern cities posted the **2nd-highest post/pre RMSPE ratio out of 14 cities** (`2.254` vs. donor median `1.510`, finite-sample permutation `p = 0.1429` with `1/14 = 0.0714` resolution floor); in-time pre-storm placebo ratio was `0.884` (`< 1.0`, zero pre-trend jump).
 
-## 6. Perishable Allocation Optimization & Risk Bands *(Populated in Module 5)*
-- *Pending Module 5:* HiGHS MILP allocation gains vs. naive proportional rule, Empirical Bayes shrinkage of chronic stockout stores, Sobol QMC vs. pseudo-random MC variance convergence proof.
+## 6. Perishable Allocation Optimization & Risk Bands *(Module 5 — Completed)*
+
+Executed end-to-end on local Windows CPU (`90.74s` total runtime across all `348,700` clean `eval` store-SKU-days, `898` stores, and `49,886` store-SKUs, ZERO subsampling) via `src/omnichannel/optimization/pipeline.py`:
+
+### 6.1 HiGHS MILP Multi-Store Perishable Allocation vs. Naive Proportional (`[Calibrated Simulation]`)
+- **Cold-Chain Crate Economics (mirrored in Module 6 Power BI What-If sliders):** `unit_price = $18.00`, `40%` gross margin (`$7.20` margin, `$10.80` COGS), `15%` end-of-day salvage + `$0.60` disposal (`overage = $9.78`), `$1.80` stockout goodwill (`underage = $9.00`, Newsvendor critical fractile = `0.4792`), `pack_size = 1.0` whole crate, `fixed_drop_cost = $3.20` cold-chain tote drop, `85%` scarce DC supply cap.
+- **Formulation & Solver Performance:** `K = 10` strictly positive, exact-mean-preserving LogNormal conformal decile scenarios anchored to Module 3 MAPIE PIs + exact Newsvendor `k_crit` valid-inequality big-M tightening solved across all **`21,189` `(city_id, product_id, dt)` cohorts** in `78.25s` (**`99.61%` proven HiGHS Optimal**, **`0` budget constraint violations**).
+
+| 7-Day Out-of-Sample `eval` Metric (`348,700` Store-SKU-Days) | Naive Proportional Rule | SOTA HiGHS MILP (`highspy`) | Audited Delta |
+| :--- | ---: | ---: | ---: |
+| **Total Allocated Crates** | `381,450` | `351,004` | `-30,446` excess crates cut |
+| **Cold-Chain Tote Dispatches** | `259,120` | **`221,544`** | **`-37,576` micro-drops avoided (`-14.5%`)** |
+| **Realized Perishable Spoilage Rate** | `15.33%` | **`13.83%`** | **`+9,929.3` spoiled units saved** |
+| **Realized 7-Day Contribution Margin (`[Calibrated Sim]`)** | `$671,239.98` | **`$703,942.25`** | **`+$32,702.27 (+4.87%)`** |
+
+### 6.2 Empirical Bayes Beta-Binomial Chronic Stockout Triage (`[Empirical Fact]`)
+- **Store Grain (`898` stores, `0.32s`):** Fitted MMLE prior `Beta(108.16, 136.39)` (fleet mean `44.23%`, effective sample size `244.55`). Shrinks small-sample outlier `store_id = 553` (`80 / 90 = 88.89%` Naive MLE) down by **`-32.65 pp`** to `56.24%` (`P(>55%) = 67.78%` — preventing a false-alarm ops audit), while confirming high-volume **`store_id = 36`** (`city_id = 9`, `1,967 / 3,420 = 57.51%` raw → `56.63%` EB, 95% CI `[55.02%, 58.23%]`, `P(>55%) = 97.64%`) as the **sole confirmed chronic store** at `95%` confidence. Out-of-sample `eval` weighted MSE improved **`+1.30%`** overall and **`+3.64%`** on sparse Q25 stores (`n <= 2,700`).
+- **Store-SKU Grain (`49,886` pairs):** Fitted MMLE prior `Beta(5.20, 6.48)` (mean `44.51%`), identifying `1,820` confirmed chronic pairs (`> 65%` @ 95% prob) and improving untouched out-of-sample `eval` weighted MSE by **`+3.21%`** across `49,819` pairs (`0.065575` → `0.063473`).
+
+### 6.3 10,000-Trial Scrambled Sobol QMC Portfolio Risk & Convergence Proof (`[Calibrated Simulation]`)
+- Evaluated correlated 18-city Student-t (`df = 6`) weekly demand shocks across zero-Jensen-bias `(city_id, fill_ratio_bin)` conformal strata in `11.30s`:
+  - **Downside Tail-Risk Protection:** HiGHS MILP lifts portfolio `VaR 95%` (`p05`) from `$834,977.72` → **`$907,047.08`** (`+$72,069`) and `CVaR 95%` (Expected Shortfall) from `$757,767.93` → **`$835,209.50`** (`+$77,442`), outperforming Naive Proportional in **`99.98%`** of correlated macro scenarios.
+  - **24-Replicate Variance Convergence Proof (`N = 128 .. 8,192`):** Scrambled Sobol QMC achieves **`315.86×` variance reduction** vs. Pseudo-Random MC at `N = 8,192` (`SE = $42.84` vs. `$761.30`; empirical log-log convergence slope **`0.669`** vs. **`0.488`** for PRNG).
 
 ## 7. Executive Semantic Layer & Red-Team Verification *(Populated in Module 6)*
 - *Pending Module 6:* VertiPaq Analyzer memory footprint (`< 350 MB`), Tabular Editor BPA audit, Hypothesis property & metamorphic test suite results.

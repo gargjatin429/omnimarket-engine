@@ -134,11 +134,16 @@ omnichannel-marketplace-engine/
 │   │   ├── reconciliation.py          # Two-Tier MinT Shrinkage (4,352) + KKT WLS (49,886)
 │   │   ├── conformal_forecast.py      # Rolling temporal Mondrian MAPIE 90% PI calibration
 │   │   └── pipeline.py                # End-to-end Module 3 CLI orchestrator
-│   └── causal/                    # Module 4: Layers 1 & 5B Simulator, DoubleML & ASCM+CUPAC
-│       ├── simulator.py               # 4D R-Vine pair-copula + IPF raking + SCM ground truth
-│       ├── doubleml_elasticity.py     # 5-fold LightGBM DoubleML PLR, OLS baseline & placebo
-│       ├── ascm_cupac.py              # Ridge ASCM + CUPAC weather shock & donor-pool hygiene
-│       └── pipeline.py                # End-to-end Module 4 4.48M-row CLI orchestrator
+│   ├── causal/                    # Module 4: Layers 1 & 5B Simulator, DoubleML & ASCM+CUPAC
+│   │   ├── simulator.py               # 4D R-Vine pair-copula + IPF raking + SCM ground truth
+│   │   ├── doubleml_elasticity.py     # 5-fold LightGBM DoubleML PLR, OLS baseline & placebo
+│   │   ├── ascm_cupac.py              # Ridge ASCM + CUPAC weather shock & donor-pool hygiene
+│   │   └── pipeline.py                # End-to-end Module 4 4.48M-row CLI orchestrator
+│   └── optimization/              # Module 5: Layer 5C HiGHS MILP, Empirical Bayes & Sobol QMC
+│       ├── milp_allocation.py         # 10-decile LogNormal HiGHS MILP vs. Naive Proportional
+│       ├── empirical_bayes.py         # Beta-Binomial MMLE shrinkage (898 stores & 49,886 pairs)
+│       ├── sobol_qmc.py               # Zero-Jensen-bias 10K Scrambled Sobol QMC & PRNG proof
+│       └── pipeline.py                # End-to-end Module 5 348.7K-row CLI orchestrator
 ├── warehouse/                     # SQLMesh project (DuckDB gateway, 4GB RAM cap)
 │   ├── config.py                      # OS-agnostic SQLMesh config (concurrent_tasks=1 for DuckDB)
 │   ├── external_models.yaml           # Typed Bronze input contracts for AST lineage
@@ -151,10 +156,11 @@ omnichannel-marketplace-engine/
     ├── test_mod01_bronze.py       # Module 1 tests: Pandera, Hilbert, Merkle, ADBC, Delta 3.x chaos
     ├── test_mod02_warehouse.py    # Module 2 tests: VDE, spells, spine, 4-4-5, 38 audits, leakage
     ├── test_mod03_forecasting.py  # Module 3 tests: 20-row MNAR proof, KKT WLS, MinT & MAPIE
-    └── test_mod04_causal.py       # Module 4 tests: IPF, 4D R-Vine, SCM DoubleML 95% CI, ASCM+CUPAC
+    ├── test_mod04_causal.py       # Module 4 tests: IPF, 4D R-Vine, SCM DoubleML 95% CI, ASCM+CUPAC
+    └── test_mod05_optimization.py # Module 5 tests: 4-store MILP, 20-store EB, 10K Sobol QMC proof
 ```
 
-Future modules will add `src/omnichannel/optimization/` (Module 5) and `bi/` PBIP/TMDL semantic model (Module 6).
+Module 6 will add the native Windows Power BI `bi/` PBIP/TMDL semantic model, Tabular Editor C#/BPA scripts, and Hypothesis property/metamorphic red-team test suite.
 
 ---
 

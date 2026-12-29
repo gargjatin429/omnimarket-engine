@@ -14,6 +14,7 @@ dependencies = [
     "doubleml>=0.9.0",
     "duckdb>=1.2.0,<2.0.0",
     "hierarchicalforecast>=1.1.0",
+    "highspy>=1.9.0",
     "httpx>=0.28.0",
     "lightgbm>=4.6.0",
     "mapie>=0.9.0",
@@ -28,11 +29,6 @@ dependencies = [
     "sqlglot>=26.0.0",
     "sqlmesh[duckdb]>=0.165.0",
     "statsforecast>=2.0.0",
-]
-
-[project.optional-dependencies]
-or = [
-    "highspy>=1.9.0",
 ]
 
 [dependency-groups]
