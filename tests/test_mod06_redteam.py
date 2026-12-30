@@ -362,20 +362,38 @@ def test_p1_pbir_v2_light_executive_theme_and_visual_bindings() -> None:
     # Option B portability guard: zero local drive paths committed in Pillar 1 expressions.tmdl
     expr_text = (sm_dir / "definition" / "expressions.tmdl").read_text(encoding="utf-8")
     assert "<SET_LOCAL_DATA_ROOT>/data/bi/gold_parquet" in expr_text
+    assert "annotation PBI_ResultType = Text" in expr_text
     assert "C:/" not in expr_text
     assert "C:\\" not in expr_text
+
+    model_text = (sm_dir / "definition" / "model.tmdl").read_text(encoding="utf-8")
+    assert 'annotation PBI_QueryOrder = ["GoldDataRoot",' in model_text
+
     parquet_tmdls = [
         p
-        for p in (sm_dir / "definition" / "tables").glob("*.tmdl")
+        for p in sorted((sm_dir / "definition" / "tables").glob("*.tmdl"))
         if "File.Contents(" in p.read_text(encoding="utf-8")
     ]
     assert len(parquet_tmdls) == 12
-    assert all(
-        'Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\\", "/"), "/")'
-        in p.read_text(encoding="utf-8")
-        and 'File.Contents(RootClean & "/' in p.read_text(encoding="utf-8")
-        for p in parquet_tmdls
-    )
+    for p in parquet_tmdls:
+        txt = p.read_text(encoding="utf-8")
+        assert 'Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\\", "/"), "/")' in txt
+        assert 'File.Contents(RootClean & "/' in txt
+        m_block = re.search(r"(?ms)\blet\b(.*?)\bin\b\s*([^\s]+)", txt)
+        assert m_block is not None
+        step_names: list[str] = []
+        for raw_line in m_block.group(1).splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("//"):
+                continue
+            m_step = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$", line)
+            assert m_step is not None
+            lhs, rhs = m_step.group(1), m_step.group(2)
+            assert lhs not in step_names
+            assert lhs not in {p.stem, "GoldDataRoot"}
+            assert not re.search(rf"\b{re.escape(lhs)}\b", rhs)
+            step_names.append(lhs)
+        assert m_block.group(2).strip() in step_names
 
     # Unique .platform logicalIds
     sm_plat = json.loads((sm_dir / ".platform").read_text(encoding="utf-8"))
