@@ -1,45 +1,36 @@
 table fact_conformal_eta_strata
-	lineageTag: b244eba3-d5dc-4658-8310-06f107b5c2c3
 
 	column method_key
 		dataType: string
-		lineageTag: a655b6ea-1444-417f-9aa0-7a3597c5d335
 		sourceColumn: method_key
 
 	column method_label
 		dataType: string
-		lineageTag: cf9c06f2-bedf-42d1-81a6-bca3d39f2666
 		sourceColumn: method_label
 
 	column scenario
 		dataType: string
-		lineageTag: d2a0fcae-a8ea-45b0-b089-900c2bc7416c
 		sourceColumn: scenario
 
 	column city_code
 		dataType: string
 		isHidden
-		lineageTag: 44c5a9cd-b890-4932-a42d-d905880c3d39
 		sourceColumn: city_code
 
 	column n_test_orders
 		dataType: int64
-		lineageTag: 251ede72-ff47-4cb2-8838-fdc562e48f55
 		sourceColumn: n_test_orders
 
 	column coverage_pct
 		dataType: double
-		lineageTag: a75ba095-2f94-4906-a796-d57bf8b841d2
 		sourceColumn: coverage_pct
 
 	column mean_width_min
 		dataType: double
-		lineageTag: ee786e82-9b9b-4f51-afdc-4192f474494e
 		sourceColumn: mean_width_min
 
 	column global_winkler_score_min
 		dataType: double
-		lineageTag: a233b3cf-3127-46dd-8744-2190f1bdfb2a
 		sourceColumn: global_winkler_score_min
 
 	partition fact_conformal_eta_strata_parquet = m

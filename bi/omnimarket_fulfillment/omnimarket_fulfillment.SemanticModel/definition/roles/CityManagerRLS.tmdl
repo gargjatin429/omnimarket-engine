@@ -3,5 +3,3 @@ role CityManagerRLS
 
 	tablePermission dim_city = dim_city[city_code] = LOWER(LEFT(USERPRINCIPALNAME(), 2)) || USERPRINCIPALNAME() = ""
 
-	annotation PBI_Id = ccf976b128fa4ff2b224ae72569f54ce
-

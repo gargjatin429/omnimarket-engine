@@ -9,6 +9,15 @@
         "page": "2.4.0"
       },
       "type": "SharedResources"
+    },
+    "customTheme": {
+      "name": "omnimarket_light_executive.json",
+      "reportVersionAtImport": {
+        "visual": "2.16.0",
+        "report": "3.5.0",
+        "page": "2.4.0"
+      },
+      "type": "RegisteredResources"
     }
   },
   "resourcePackages": [
@@ -20,6 +29,17 @@
           "name": "CY24SU10",
           "path": "BaseThemes/CY24SU10.json",
           "type": "BaseTheme"
+        }
+      ]
+    },
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "omnimarket_light_executive.json",
+          "path": "omnimarket_light_executive.json",
+          "type": "CustomTheme"
         }
       ]
     }

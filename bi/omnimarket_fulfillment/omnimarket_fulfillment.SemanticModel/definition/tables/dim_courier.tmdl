@@ -1,46 +1,37 @@
 table dim_courier
-	lineageTag: a7b4914b-102e-494e-bb49-10672c20731b
 
 	column city_code
 		dataType: string
 		isHidden
-		lineageTag: 82db21ed-bf4c-4a92-a469-3014623c02bb
 		sourceColumn: city_code
 
 	column courier_id
 		dataType: int64
-		lineageTag: ec49663b-1e54-47f2-b885-243198f31dfb
 		summarizeBy: none
 		sourceColumn: courier_id
 
 	column lifetime_orders
 		dataType: int64
-		lineageTag: 38632b36-e922-4ff1-8450-afa8fa49b1a2
 		sourceColumn: lifetime_orders
 
 	column delivery_orders
 		dataType: int64
-		lineageTag: 53ddcc0e-145d-4458-98f8-803c742bc09c
 		sourceColumn: delivery_orders
 
 	column pickup_orders
 		dataType: int64
-		lineageTag: b280e48a-bb7f-4d7e-8686-991082d6c061
 		sourceColumn: pickup_orders
 
 	column active_days
 		dataType: int64
-		lineageTag: 17b9567f-b55f-4310-aa6f-8d509d18d378
 		sourceColumn: active_days
 
 	column distinct_h3_res8
 		dataType: int64
-		lineageTag: 60d43ea5-11e9-49d2-80d3-37eb6ce9969c
 		sourceColumn: distinct_h3_res8
 
 	column pickup_late_breach_orders
 		dataType: int64
-		lineageTag: 06e7edb3-e3a8-4b21-8763-089852a93986
 		sourceColumn: pickup_late_breach_orders
 
 	partition dim_courier_parquet = m

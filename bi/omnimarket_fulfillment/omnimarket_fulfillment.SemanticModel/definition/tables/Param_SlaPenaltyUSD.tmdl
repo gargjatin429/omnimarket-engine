@@ -1,9 +1,7 @@
 table Param_SlaPenaltyUSD
-	lineageTag: b17c6312-633f-4f99-9d2c-099d4a7b6316
 
 	column SlaPenaltyUSD
 		dataType: int64
-		lineageTag: 666f370a-8bea-4ac6-9f1d-96c802e206c7
 		summarizeBy: none
 		sourceColumn: [Value]
 

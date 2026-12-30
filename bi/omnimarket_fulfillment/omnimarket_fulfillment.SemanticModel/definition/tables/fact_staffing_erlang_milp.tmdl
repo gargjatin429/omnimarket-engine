@@ -1,81 +1,65 @@
 table fact_staffing_erlang_milp
-	lineageTag: 6e7d9d67-c771-402a-86e0-b859b67206ae
 
 	column scenario
 		dataType: string
-		lineageTag: e268a443-0ece-4198-bdc4-f2e11c67c3ee
 		sourceColumn: scenario
 
 	column city_code
 		dataType: string
 		isHidden
-		lineageTag: 1775ae9f-d529-4f9b-a184-44e12ad2ee42
 		sourceColumn: city_code
 
 	column region_id
 		dataType: int64
-		lineageTag: 6b1d619b-fd0c-4e65-a62b-2c5849b1a2e1
 		summarizeBy: none
 		sourceColumn: region_id
 
 	column train_mu_orders_per_hr
 		dataType: double
-		lineageTag: e42607d2-c3be-41d5-b4ec-6536ba5c58d4
 		sourceColumn: train_mu_orders_per_hr
 
 	column oct_days
 		dataType: int64
-		lineageTag: ea6d09e0-d595-4944-963d-653a95a3de21
 		sourceColumn: oct_days
 
 	column oct_orders
 		dataType: double
-		lineageTag: 5dc7c08d-d643-4c9e-8817-8548227403ba
 		sourceColumn: oct_orders
 
 	column flat_total_cost
 		dataType: double
-		lineageTag: f1e5a498-3029-4020-85d3-a8a9f288a2c8
 		sourceColumn: flat_total_cost
 
 	column flat_sla_pct
 		dataType: double
-		lineageTag: 586d002b-e7aa-4b09-b390-157db54517a8
 		sourceColumn: flat_sla_pct
 
 	column psa_total_cost
 		dataType: double
-		lineageTag: 9117b152-889c-42f5-94a0-60081efa6312
 		sourceColumn: psa_total_cost
 
 	column psa_sla_pct
 		dataType: double
-		lineageTag: 56e2386d-9a7b-4027-ac28-3d5e0e34c4f9
 		sourceColumn: psa_sla_pct
 
 	column sota_wage_cost
 		dataType: double
-		lineageTag: ae4c8dfc-74de-4c16-9c62-aed9219f8fa5
 		sourceColumn: sota_wage_cost
 
 	column sota_penalty_cost
 		dataType: double
-		lineageTag: 04673c82-a11c-4241-9feb-287667b79844
 		sourceColumn: sota_penalty_cost
 
 	column sota_total_cost
 		dataType: double
-		lineageTag: c534031a-4348-487f-bd55-01861df9af97
 		sourceColumn: sota_total_cost
 
 	column sota_sla_pct
 		dataType: double
-		lineageTag: eae8a849-b52d-4b42-b5a2-9a851aa841bd
 		sourceColumn: sota_sla_pct
 
 	column sota_solver_status
 		dataType: string
-		lineageTag: 1f9713d6-57a4-4035-942d-af848f63577c
 		sourceColumn: sota_solver_status
 
 	partition fact_staffing_erlang_milp_parquet = m

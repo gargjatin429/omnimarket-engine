@@ -1,109 +1,87 @@
 table fact_staffing_sensitivity_grid
-	lineageTag: b776e28e-a7d8-44ee-808d-306ae60788dd
 
 	column hourly_wage_usd
 		dataType: double
-		lineageTag: 6a73c0c8-39ff-4be2-a5ff-10d329128ce6
 		sourceColumn: hourly_wage_usd
 
 	column sla_breach_penalty_usd
 		dataType: double
-		lineageTag: 4af90b10-80ca-4b7e-ab0e-04cd8da34005
 		sourceColumn: sla_breach_penalty_usd
 
 	column is_base_case
 		dataType: boolean
-		lineageTag: e28681a9-e653-4ef9-a27c-5271b66993a1
 		sourceColumn: is_base_case
 
 	column hubs_evaluated
 		dataType: int64
-		lineageTag: 63a853e6-011b-4638-a8b6-9ff436c3403f
 		sourceColumn: hubs_evaluated
 
 	column highs_sota_optimal
 		dataType: int64
-		lineageTag: 2706b760-22fd-4625-a0fc-17661676a000
 		sourceColumn: highs_sota_optimal
 
 	column highs_sota_fallback
 		dataType: int64
-		lineageTag: 7ce7aaca-95fa-4347-97ec-5a9563898100
 		sourceColumn: highs_sota_fallback
 
 	column highs_baseline_optimal
 		dataType: int64
-		lineageTag: 713797d6-cd01-41a0-bd4a-5721abfb5029
 		sourceColumn: highs_baseline_optimal
 
 	column highs_baseline_fallback
 		dataType: int64
-		lineageTag: 893682c7-20a9-4e0b-8be5-6c875cb36ff8
 		sourceColumn: highs_baseline_fallback
 
 	column oct_orders_evaluated
 		dataType: double
-		lineageTag: b023e8fb-edc3-47c4-8885-10e91ee7f4f5
 		sourceColumn: oct_orders_evaluated
 
 	column flat_erlang_c_total_cost
 		dataType: double
-		lineageTag: a8176332-6820-4845-94ea-1963cae09f35
 		sourceColumn: flat_erlang_c_total_cost
 
 	column flat_erlang_c_sla_pct
 		dataType: double
-		lineageTag: eacec60a-7f9f-4b52-b711-867b8d4ee73b
 		sourceColumn: flat_erlang_c_sla_pct
 
 	column psa_erlang_c_total_cost
 		dataType: double
-		lineageTag: 150d7b51-c76d-4c87-a954-ac5575b69fd4
 		sourceColumn: psa_erlang_c_total_cost
 
 	column psa_erlang_c_sla_pct
 		dataType: double
-		lineageTag: 858ed4e9-acb6-41a3-96d8-fab009d89bdc
 		sourceColumn: psa_erlang_c_sla_pct
 
 	column sota_erlang_x_wage_cost
 		dataType: double
-		lineageTag: 532f8a0f-987b-4ad2-8da4-4b4a79f54294
 		sourceColumn: sota_erlang_x_wage_cost
 
 	column sota_erlang_x_penalty_cost
 		dataType: double
-		lineageTag: 50534999-93d5-4337-bcdd-c8759be76d25
 		sourceColumn: sota_erlang_x_penalty_cost
 
 	column sota_erlang_x_total_cost
 		dataType: double
-		lineageTag: 8da46b3e-7a69-43d4-89d2-f89e144f196c
 		sourceColumn: sota_erlang_x_total_cost
 
 	column sota_erlang_x_sla_pct
 		dataType: double
-		lineageTag: a25d03e1-219f-42ba-b995-13a4c5192c27
 		sourceColumn: sota_erlang_x_sla_pct
 
 	column sota_savings_vs_flat_usd
 		dataType: double
-		lineageTag: c1f750c6-3fd8-4b58-abd0-f3ec773540f7
 		sourceColumn: sota_savings_vs_flat_usd
 
 	column sota_savings_vs_flat_pct
 		dataType: double
-		lineageTag: 82e001a8-659b-4f6f-b529-4790ec824fe4
 		sourceColumn: sota_savings_vs_flat_pct
 
 	column sota_savings_vs_psa_usd
 		dataType: double
-		lineageTag: cf72e84e-2dcc-4878-85d3-ceaac1ed2d9b
 		sourceColumn: sota_savings_vs_psa_usd
 
 	column sota_savings_vs_psa_pct
 		dataType: double
-		lineageTag: 2ee86a46-391e-4027-87a0-92423ca27cee
 		sourceColumn: sota_savings_vs_psa_pct
 
 	partition fact_staffing_sensitivity_grid_parquet = m
