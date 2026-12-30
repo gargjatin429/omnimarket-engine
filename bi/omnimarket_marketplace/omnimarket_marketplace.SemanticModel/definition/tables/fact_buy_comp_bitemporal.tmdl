@@ -1,101 +1,81 @@
 table fact_buy_comp_bitemporal
-	lineageTag: 39b82253-e311-4a3c-ac13-cf021e1dd23a
-
 	column order_id
 		dataType: int64
-		lineageTag: 9b60d94f-e3f5-4434-9137-e8a77de0b303
 		summarizeBy: none
 		sourceColumn: order_id
 
 	column user_id
 		dataType: int64
-		lineageTag: 877524ef-6822-4cf5-8d15-e30693c46f6c
 		summarizeBy: none
 		sourceColumn: user_id
 
 	column stratum_key
 		dataType: string
 		isHidden
-		lineageTag: 9406c24e-77c5-49c8-9df5-078d8ac090e3
 		summarizeBy: none
 		sourceColumn: stratum_key
 
 	column month_key
 		dataType: string
 		isHidden
-		lineageTag: 82f52ee7-21e0-404b-afc6-288628b1711a
 		summarizeBy: none
 		sourceColumn: month_key
 
 	column order_date
 		dataType: dateTime
-		formatString: Long Date
-		lineageTag: a2160850-4d0d-42af-b44c-8ffe95acb8b6
 		summarizeBy: none
 		sourceColumn: order_date
 
-		annotation UnderlyingDateTimeDataType = Date
-
 	column product_id
 		dataType: string
-		lineageTag: 69f8d28e-2db9-4e5b-932d-6d6bc39cde3c
 		summarizeBy: none
 		sourceColumn: product_id
 
 	column c0_name
 		dataType: string
-		lineageTag: 807383c9-2d10-449d-bc4a-1de952699582
 		summarizeBy: none
 		sourceColumn: c0_name
 
 	column shipper_name
 		dataType: string
-		lineageTag: c6c95afc-2f6c-4719-bc1f-219b170ee10d
 		summarizeBy: none
 		sourceColumn: shipper_name
 
 	column observed_gmv_cents
 		dataType: int64
-		lineageTag: 90b376a3-135f-42ee-96a9-a330c2976c5c
 		summarizeBy: sum
 		sourceColumn: observed_gmv_cents
 
 	column bitemporal_initial_mkt_cents
 		dataType: int64
-		lineageTag: 03158a34-eebd-4d1f-9293-b3ee8d833773
 		summarizeBy: sum
 		sourceColumn: bitemporal_initial_mkt_cents
 
 	column bitemporal_restated_mkt_cents
 		dataType: int64
-		lineageTag: cf40fc4d-764b-4bc2-a62e-822c4c77f5d6
 		summarizeBy: sum
 		sourceColumn: bitemporal_restated_mkt_cents
 
 	column naive_latest_price_cents
 		dataType: int64
-		lineageTag: 35d387fd-35bf-402d-a67f-9e7a0d61c486
 		summarizeBy: sum
 		sourceColumn: naive_latest_price_cents
 
 	column naive_vs_initial_drift_cents
 		dataType: int64
-		lineageTag: 751ca490-d0d3-42c8-bbdf-e8bcc12885ab
 		summarizeBy: sum
 		sourceColumn: naive_vs_initial_drift_cents
 
 	column restatement_delta_cents
 		dataType: int64
-		lineageTag: 226b1aad-4aff-4dfa-81ad-657521d2cc1e
 		summarizeBy: sum
 		sourceColumn: restatement_delta_cents
 
 	partition fact_buy_comp_bitemporal = m
 		mode: import
 		source =
-				let
-					RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
-					Source = Parquet.Document(File.Contents(RootClean & "/fact_buy_comp_bitemporal.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
-				in
-					Source
-
+			let
+				RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
+				Source = Parquet.Document(File.Contents(RootClean & "/fact_buy_comp_bitemporal.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

@@ -29,4 +29,3 @@ relationship rel_hawkes_stratum
 relationship rel_attr_channel
 	fromColumn: fact_attribution_channels.channel_key
 	toColumn: dim_channel.channel_key
-

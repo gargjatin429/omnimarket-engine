@@ -1,18 +1,13 @@
 table Param_CriteoAovUSD
-	lineageTag: b5351fe4-98b0-4bfe-ba83-3395d851025d
-
 	/// [Calibrated Simulation] What-If Criteo conversion AOV slider ($10 to $200).
 	measure 'Selected Criteo AOV ($)' = SELECTEDVALUE('Param_CriteoAovUSD'[CriteoAovUSD], 50.0)
 		formatString: $#,0
-		lineageTag: 3d9113f6-db46-4a99-ad94-4e052f47535e
 
 	column CriteoAovUSD
 		dataType: double
-		lineageTag: 081189c3-3504-4369-9ad0-532f19f23b46
 		summarizeBy: none
 		sourceColumn: [Value]
 
 	partition Param_CriteoAovUSD = calculated
 		mode: import
 		source = GENERATESERIES(10.0, 200.0, 5.0)
-

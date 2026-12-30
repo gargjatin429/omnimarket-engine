@@ -1,0 +1,44 @@
+table fact_incident_triage_gates
+	column gate_ordinal
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: gate_ordinal
+
+	column gate_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: gate_id
+
+	column module_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: module_name
+
+	column status_label
+		dataType: string
+		summarizeBy: none
+		sourceColumn: status_label
+
+	column passed_flag
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: passed_flag
+
+	column status_hex
+		dataType: string
+		summarizeBy: none
+		sourceColumn: status_hex
+
+	column evidence
+		dataType: string
+		summarizeBy: none
+		sourceColumn: evidence
+
+	partition fact_incident_triage_gates = m
+		mode: import
+		source =
+			let
+				RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
+				Source = Parquet.Document(File.Contents(RootClean & "/fact_incident_triage_gates.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

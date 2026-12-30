@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -133,6 +134,109 @@ def export_marketplace_semantic_tables(
     fact_attr_channels = attr_ch_raw.rename({"channel_name": "channel_key"})
     fact_roas_sens = pl.read_parquet(cfg.gold_dir / "p3_m4_roas_sensitivity.parquet")
 
+    # 3. Lean Forensics Benchmarks & 10-Gate Triage Tables (verbatim from JSON audits)
+    m3_audit = json.loads(
+        (cfg.audits_dir / "p3_m3_forensics_audit.json").read_text(encoding="utf-8")
+    )
+    lsh_naive_pct = round(
+        m3_audit["minhash_lsh"]["naive_exact_baseline"]["duplicate_items_pct"] / 100.0, 4
+    )
+    lsh_sota_pct = round(
+        m3_audit["minhash_lsh"]["sota_minhash_lsh"]["items_with_lsh_match_pct"] / 100.0, 4
+    )
+    splink_tot = int(m3_audit["splink_real_catalog_linkage"]["total_buy_comp_items"])
+    splink_exact_c = int(m3_audit["splink_real_catalog_linkage"]["naive_exact_title_clusters"])
+    splink_naive_comp = round((splink_tot - splink_exact_c) / splink_tot, 4)
+    splink_sota_comp = round(
+        m3_audit["splink_real_catalog_linkage"]["catalog_compression_pct"] / 100.0, 4
+    )
+    splink_id = m3_audit["splink_controlled_identity_benchmark"]
+    hawkes_toy = m3_audit["toy_proofs"]["hawkes_bot_toy"]
+    motif_toy = m3_audit["toy_proofs"]["temporal_motif_toy"]
+
+    fact_forensics_benchmarks = pl.DataFrame(
+        {
+            "benchmark_key": [
+                "lsh_near_dup_match_rate",
+                "splink_catalog_compression",
+                "splink_identity_f1",
+                "hawkes_vs_poisson_auc",
+                "temporal_motif_precision",
+            ],
+            "benchmark_label": [
+                "MinHash LSH Match Rate (225K)",
+                "Splink Catalog Compression (31K)",
+                "Splink Identity F1 [Calibrated Sim]",
+                "Hawkes vs. Poisson AUC [Calibrated Sim]",
+                "Temporal Motif Precision [Calibrated Sim]",
+            ],
+            "epistemic_tag": [
+                "[Empirical Fact]",
+                "[Empirical Fact]",
+                "[Calibrated Simulation]",
+                "[Calibrated Simulation]",
+                "[Calibrated Simulation]",
+            ],
+            "naive_method": [
+                "Exact Title Hash",
+                "Exact Title Cluster",
+                "Levenshtein Threshold",
+                "Poisson Rate Baseline",
+                "Static Undirected 4-Cycle",
+            ],
+            "sota_method": [
+                "MinHash LSH (64-perm)",
+                "Splink 5.0 EM (p>=0.85)",
+                "Splink 5.0 Fellegi-Sunter",
+                "Ogata Hawkes MLE (O(N))",
+                "Causal Temporal 4-Cycle",
+            ],
+            "naive_value": [
+                lsh_naive_pct,
+                splink_naive_comp,
+                float(splink_id["naive_levenshtein"]["f1"]),
+                float(hawkes_toy["synthetic_benchmark_poisson_auc"]),
+                float(motif_toy["naive_static_precision"]),
+            ],
+            "sota_value": [
+                lsh_sota_pct,
+                splink_sota_comp,
+                float(splink_id["splink_em_fellegi_sunter"]["f1"]),
+                float(hawkes_toy["synthetic_benchmark_hawkes_auc"]),
+                float(motif_toy["temporal_precision"]),
+            ],
+            "lift_summary": [
+                f"+{m3_audit['minhash_lsh']['sota_minhash_lsh']['additional_items_caught_beyond_exact']:,} items beyond exact",
+                f"+{m3_audit['splink_real_catalog_linkage']['additional_merges_beyond_exact']:,} merges beyond exact",
+                f"+{splink_id['splink_em_fellegi_sunter']['f1_lift_vs_naive_levenshtein']:.4f} F1 vs Levenshtein",
+                f"{m3_audit['hawkes_bot_scoring']['hawkes_burst_flagged_users']} tail burst accounts isolated",
+                f"{m3_audit['benford_and_temporal_motifs']['real_merrec_bipartite_temporal_motifs']['bipartite_4cycle_motifs']} real 1h 4-cycles found",
+            ],
+        }
+    )
+
+    m5_triage_path = cfg.audits_dir / "p3_m5_bi_triage_audit.json"
+    if m5_triage_path.is_file():
+        m5_gates = json.loads(m5_triage_path.read_text(encoding="utf-8"))["incident_triage"][
+            "gates"
+        ]
+    else:
+        from omnichannel.marketplace.bi_qa.tmdl_and_triage import run_pillar3_incident_triage
+
+        m5_gates = run_pillar3_incident_triage(cfg)["gates"]
+
+    fact_incident_triage_gates = pl.DataFrame(
+        {
+            "gate_ordinal": list(range(1, len(m5_gates) + 1)),
+            "gate_id": [g["gate_id"] for g in m5_gates],
+            "module_name": [g["module"] for g in m5_gates],
+            "status_label": ["PASS" if g["passed"] else "FAIL" for g in m5_gates],
+            "passed_flag": [1 if g["passed"] else 0 for g in m5_gates],
+            "status_hex": ["#15803D" if g["passed"] else "#B91C1C" for g in m5_gates],
+            "evidence": [g["evidence"] for g in m5_gates],
+        }
+    )
+
     tables: dict[str, pl.DataFrame] = {
         "dim_month": dim_month,
         "dim_stratum": dim_stratum,
@@ -144,6 +248,8 @@ def export_marketplace_semantic_tables(
         "fact_benford_forensics": fact_benford,
         "fact_attribution_channels": fact_attr_channels,
         "fact_roas_sensitivity": fact_roas_sens,
+        "fact_forensics_benchmarks": fact_forensics_benchmarks,
+        "fact_incident_triage_gates": fact_incident_triage_gates,
     }
 
     table_stats: list[dict[str, Any]] = []
@@ -203,5 +309,7 @@ def resolve_semantic_table_paths(settings: MarketplaceSettings) -> dict[str, Pat
         "fact_benford_forensics",
         "fact_attribution_channels",
         "fact_roas_sensitivity",
+        "fact_forensics_benchmarks",
+        "fact_incident_triage_gates",
     ]
     return {n: sem_dir / f"{n}.parquet" for n in names}

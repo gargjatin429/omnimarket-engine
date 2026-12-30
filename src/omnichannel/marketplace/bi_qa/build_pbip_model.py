@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,7 @@ from typing import Any
 import polars as pl
 from rich.console import Console
 
+from omnichannel.marketplace.bi_qa.build_pbir_visuals import write_marketplace_pbir_visuals
 from omnichannel.marketplace.config import MarketplaceSettings
 
 POLARS_TO_TMDL_TYPE = {
@@ -152,6 +154,20 @@ def _build_measures_tmdl() -> str:
             None,
         ),
         (
+            "Naive Latest Market Benchmark ($)",
+            "DIVIDE(SUM(fact_buy_comp_bitemporal[naive_latest_price_cents]), 100)",
+            "$#,0.00",
+            "[Empirical Fact] Naive latest-price join benchmark across 31,490 real merrec buy_comp orders (look-ahead baseline).",
+            None,
+        ),
+        (
+            "Negative Payout Orders",
+            'CALCULATE(DISTINCTCOUNT(fact_settlement_ledger[order_id]), fact_settlement_ledger[account_code] = "seller_receivable", fact_settlement_ledger[journal_type] = "SALE")',
+            "#,0",
+            "[Calibrated Simulation] Count of $1-$5 Seller-paid-shipping orders booked honestly to seller_receivable.",
+            None,
+        ),
+        (
             "Ledger Total Debits ($)",
             'DIVIDE(CALCULATE(SUM(fact_settlement_ledger[amount_cents]), fact_settlement_ledger[entry_side] = "DEBIT"), 100)',
             "$#,0.00",
@@ -222,6 +238,48 @@ def _build_measures_tmdl() -> str:
             None,
         ),
         (
+            "Naive P95 Volume Flagged Users",
+            "CALCULATE(COUNTROWS(fact_hawkes_user_scores), fact_hawkes_user_scores[is_naive_p95_volume_flagged] = TRUE())",
+            "#,0",
+            "[Empirical Fact] Users flagged by naive top-5% total volume threshold (conflates steady power shoppers with burst bots).",
+            None,
+        ),
+        (
+            "LSH Near-Dup Match Rate",
+            'CALCULATE(MAX(fact_forensics_benchmarks[sota_value]), fact_forensics_benchmarks[benchmark_key] = "lsh_near_dup_match_rate")',
+            "0.0%",
+            "[Empirical Fact] Share of 225,106 high-intent merrec listings matched by 64-perm MinHash LSH (vs. 14.5% exact).",
+            None,
+        ),
+        (
+            "Splink Catalog Compression",
+            'CALCULATE(MAX(fact_forensics_benchmarks[sota_value]), fact_forensics_benchmarks[benchmark_key] = "splink_catalog_compression")',
+            "0.0%",
+            "[Empirical Fact] Canonical catalog compression achieved by Splink 5.0 EM linkage across 31,392 buy_comp items.",
+            None,
+        ),
+        (
+            "Forensics Naive Score",
+            "AVERAGE(fact_forensics_benchmarks[naive_value])",
+            "0.0%",
+            "[Empirical Fact] Naive baseline score across MinHash LSH, Splink, Hawkes, and Temporal Motif benchmarks.",
+            None,
+        ),
+        (
+            "Forensics SOTA Score",
+            "AVERAGE(fact_forensics_benchmarks[sota_value])",
+            "0.0%",
+            "[Empirical Fact] SOTA upgrade score across MinHash LSH, Splink EM, Ogata Hawkes MLE, and Temporal Motifs.",
+            None,
+        ),
+        (
+            "Criteo OOT Empirical Conversions",
+            "SUM(fact_attribution_channels[oot_empirical_last_convs])",
+            "#,0",
+            "[Empirical Fact] Empirical out-of-time conversions observed in Criteo holdout split.",
+            None,
+        ),
+        (
             "Criteo Last-Click Share",
             "SUM(fact_attribution_channels[last_click_share])",
             "0.00%",
@@ -229,10 +287,38 @@ def _build_measures_tmdl() -> str:
             None,
         ),
         (
+            "Criteo DTMC Share",
+            "SUM(fact_attribution_channels[dtmc_share])",
+            "0.00%",
+            "[Causal Estimate] Discrete-Time Absorbing Markov removal-effect conversion share across Criteo channels.",
+            None,
+        ),
+        (
+            "Criteo CTMC 24h Share",
+            "SUM(fact_attribution_channels[ctmc_24h_share])",
+            "0.00%",
+            "[Causal Estimate] Continuous-Time Absorbing Markov (expm Q*24h) conversion share across Criteo channels.",
+            None,
+        ),
+        (
             "Criteo CTMC 72h Share",
             "SUM(fact_attribution_channels[ctmc_72h_share])",
             "0.00%",
             "[Causal Estimate] Continuous-Time Absorbing Markov (expm Q*72h) removal-effect conversion share.",
+            None,
+        ),
+        (
+            "Criteo CTMC 168h Share",
+            "SUM(fact_attribution_channels[ctmc_168h_share])",
+            "0.00%",
+            "[Causal Estimate] Continuous-Time Absorbing Markov (expm Q*168h) conversion share across Criteo channels.",
+            None,
+        ),
+        (
+            "Criteo Shapley Share",
+            "SUM(fact_attribution_channels[shapley_share])",
+            "0.00%",
+            "[Causal Estimate] Exact 2^10 Shapley value conversion share across Criteo cat9 channels.",
             None,
         ),
         (
@@ -254,6 +340,41 @@ def _build_measures_tmdl() -> str:
             "DIVIDE(SUM(fact_attribution_channels[oot_empirical_last_convs]) * [Selected Criteo AOV ($)], 100000)",
             "0.00x",
             "[Calibrated Simulation] Calibrated OOT ROAS under user-selected AOV slider on normalized $100K test budget.",
+            None,
+        ),
+        (
+            "Simulated Channel OOT ROAS",
+            "VAR tot_convs = CALCULATE(SUM(fact_attribution_channels[oot_empirical_last_convs]), ALL(dim_channel)) VAR tot_cost = CALCULATE(SUM(fact_attribution_channels[oot_scaled_cost]), ALL(dim_channel)) VAR ch_cost_usd = DIVIDE(SUM(fact_attribution_channels[oot_scaled_cost]), tot_cost) * 100000 RETURN DIVIDE([Blended CTMC-Owen Share] * tot_convs * [Selected Criteo AOV ($)], ch_cost_usd)",
+            "0.00x",
+            "[Calibrated Simulation] Channel-level calibrated OOT ROAS under interactive AOV and CTMC-Owen blend sliders.",
+            None,
+        ),
+        (
+            "SLA Gates Passed",
+            "SUM(fact_incident_triage_gates[passed_flag])",
+            "#,0",
+            "[Empirical Fact] Count of Pillar 3 automated governance SLA gates passing across P3-M0 through P3-M5.",
+            None,
+        ),
+        (
+            "SLA Gates Total",
+            "COUNTROWS(fact_incident_triage_gates)",
+            "#,0",
+            "[Empirical Fact] Total automated governance SLA gates evaluated across P3-M0 through P3-M5.",
+            None,
+        ),
+        (
+            "SLA Pass Rate",
+            "DIVIDE([SLA Gates Passed], [SLA Gates Total])",
+            "0.0%",
+            "[Empirical Fact] Share of Pillar 3 automated SLA governance gates passing.",
+            None,
+        ),
+        (
+            "SLA Status Color Hex",
+            'IF(MIN(fact_incident_triage_gates[passed_flag]) = 1, "#15803D", "#B91C1C")',
+            "@",
+            "[Empirical Fact] Conditional status hex color (#15803D Pass, #B91C1C Fail) for Pillar 3 SLA KPI cards.",
             None,
         ),
         # 3 ISBLANK-guarded inline <svg> micro-visuals
@@ -421,12 +542,12 @@ def build_marketplace_pbip_project(
         encoding="utf-8",
     )
     (sm_def / "database.tmdl").write_text(
-        "database\n\tcompatibilityLevel: 1567\n",
+        "database\n\tcompatibilityLevel: 1606\n",
         encoding="utf-8",
     )
     resolved_data_root = write_marketplace_expressions_tmdl(cfg, portable=portable_dataroot)
 
-    table_order = [
+    data_tables = [
         "dim_month",
         "dim_stratum",
         "dim_channel",
@@ -437,21 +558,36 @@ def build_marketplace_pbip_project(
         "fact_benford_forensics",
         "fact_attribution_channels",
         "fact_roas_sensitivity",
+        "fact_forensics_benchmarks",
+        "fact_incident_triage_gates",
+    ]
+    table_order = [
+        *data_tables,
         "Param_TakeRatePct",
         "Param_CriteoAovUSD",
         "Param_CtmcOwenBlend",
         "_Measures",
     ]
+    query_order_json = json.dumps(["DataRoot", *data_tables], separators=(",", ":"))
     model_lines = [
         "model Model",
         "\tculture: en-US",
         "\tdefaultPowerBIDataSourceVersion: powerBI_V3",
-        "\tannotation __PBI_TimeIntelligenceEnabled = 0",
-        '\tannotation PBI_QueryOrder = ["DataRoot"]',
+        "\tsourceQueryCulture: en-US",
+        "\tdataAccessOptions",
+        "\t\tlegacyRedirects",
+        "\t\treturnErrorValuesAsNull",
+        "",
+        "annotation __PBI_TimeIntelligenceEnabled = 0",
+        "",
+        f"annotation PBI_QueryOrder = {query_order_json}",
+        "",
+        'annotation PBI_ProTooling = ["DevMode"]',
         "",
     ]
     for t in table_order:
         model_lines.append(f"ref table {t}")
+    model_lines.append("")
     model_lines.append("ref role StratumManagerRLS")
     model_lines.append("")
     (sm_def / "model.tmdl").write_text("\n".join(model_lines), encoding="utf-8")
@@ -525,9 +661,9 @@ def build_marketplace_pbip_project(
         encoding="utf-8",
     )
 
-    # 5. Write all 10 dim/fact TMDL files from actual exported Parquet schemas
+    # 5. Write all 12 dim/fact TMDL files from actual exported Parquet schemas
     sem_dir = cfg.gold_dir / "semantic"
-    for name in table_order[:10]:
+    for name in data_tables:
         df = pl.read_parquet(sem_dir / f"{name}.parquet")
         tmdl_text = _format_table_tmdl(
             name,
@@ -582,7 +718,14 @@ def build_marketplace_pbip_project(
     )
     (tables_dir / "_Measures.tmdl").write_text(_build_measures_tmdl(), encoding="utf-8")
 
-    # 7. Complete empty 4-page PBIR v2.0.0 report shell ready for Power BI Desktop 2.161+
+    # 7. Register shared Light Executive theme & build populated 4-page PBIR v2.0.0 report
+    shared_theme_src = cfg.repo_root / "bi" / "shared" / "omnimarket_light_executive.json"
+    reg_res_dir = rpt_dir.parent / "StaticResources" / "RegisteredResources"
+    reg_res_dir.mkdir(parents=True, exist_ok=True)
+    theme_filename = "omnimarket_light_executive.json"
+    if shared_theme_src.is_file():
+        shutil.copy2(shared_theme_src, reg_res_dir / theme_filename)
+
     (rpt_dir.parent / ".platform").write_text(
         json.dumps(
             {
@@ -635,7 +778,16 @@ def build_marketplace_pbip_project(
                             "page": "2.4.0",
                         },
                         "type": "SharedResources",
-                    }
+                    },
+                    "customTheme": {
+                        "name": theme_filename,
+                        "reportVersionAtImport": {
+                            "visual": "2.16.0",
+                            "report": "3.5.0",
+                            "page": "2.4.0",
+                        },
+                        "type": "RegisteredResources",
+                    },
                 },
                 "resourcePackages": [
                     {
@@ -648,7 +800,18 @@ def build_marketplace_pbip_project(
                                 "type": "BaseTheme",
                             }
                         ],
-                    }
+                    },
+                    {
+                        "name": "RegisteredResources",
+                        "type": "RegisteredResources",
+                        "items": [
+                            {
+                                "name": theme_filename,
+                                "path": theme_filename,
+                                "type": "CustomTheme",
+                            }
+                        ],
+                    },
                 ],
                 "settings": {
                     "useStylableVisualContainerHeader": True,
@@ -698,6 +861,7 @@ def build_marketplace_pbip_project(
             + "\n",
             encoding="utf-8",
         )
+    visual_summary = write_marketplace_pbir_visuals(pages_dir)
 
     # 8. Ready-to-run DAX Studio benchmark & trial-balance verification script
     (dax_dir / "marketplace_benchmark_queries.dax").write_text(
@@ -768,6 +932,7 @@ def build_marketplace_pbip_project(
         "portable_dataroot": portable_dataroot,
         "tmdl_file_count": len(tmdl_files),
         "pbir_page_count": len(pages),
+        "pbir_visuals": visual_summary,
         "tabular_editor_bpa": bpa_result,
     }
 
