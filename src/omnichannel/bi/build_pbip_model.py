@@ -481,6 +481,55 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
             "formatString": "+0.00%;-0.00%;0.00%",
             "expression": 'VAR _logLift = CALCULATE(AVERAGE(fct_ascm_rainstorm_series[gap_log_points]), REMOVEFILTERS(fct_ascm_rainstorm_series[period], fct_ascm_rainstorm_series[Period Display]), fct_ascm_rainstorm_series[period] = "storm") RETURN EXP(_logLift) - 1',
         },
+        {
+            "name": "MAPIE Coverage Status Hex",
+            "displayFolder": "02_Causal_Estimates",
+            "description": "[Causal Estimate] Conditional status hex color (#15803D Pass 88-92%, #B45309 Warning) for MAPIE 90% PI coverage card.",
+            "formatString": "@",
+            "expression": 'IF([MAPIE 90% PI Empirical Coverage] >= 0.88 && [MAPIE 90% PI Empirical Coverage] <= 0.92, "#15803D", "#B45309")',
+        },
+        {
+            "name": "DoubleML Placebo Status Hex",
+            "displayFolder": "02_Causal_Estimates",
+            "description": "[Causal Estimate] Conditional status hex color (#15803D Pass p > 0.05, #B91C1C Fail) for DoubleML placebo refutation card.",
+            "formatString": "@",
+            "expression": 'IF([DoubleML Placebo p-Value] > 0.05, "#15803D", "#B91C1C")',
+        },
+        {
+            "name": "Causal Elasticity Theta",
+            "displayFolder": "02_Causal_Estimates",
+            "description": "[Causal Estimate] Semi-elasticity point estimate theta across DoubleML PLR and Naive OLS specifications.",
+            "formatString": "0.0000",
+            "expression": "AVERAGE(fct_causal_elasticity_summary[theta])",
+        },
+        {
+            "name": "Implied 10% Discount Lift %",
+            "displayFolder": "02_Causal_Estimates",
+            "description": "[Causal Estimate] Implied unit demand lift from a 10% price discount across DoubleML PLR and Naive OLS specifications.",
+            "formatString": "+0.00%;-0.00%;0.00%",
+            "expression": "DIVIDE(AVERAGE(fct_causal_elasticity_summary[implied_10pct_discount_lift_pct]), 100)",
+        },
+        {
+            "name": "Causal p-Value",
+            "displayFolder": "02_Causal_Estimates",
+            "description": "[Causal Estimate] Statistical p-value across DoubleML PLR, Naive OLS, and placebo specifications.",
+            "formatString": "0.0000",
+            "expression": "AVERAGE(fct_causal_elasticity_summary[p_value])",
+        },
+        {
+            "name": "ASCM Treated Actual",
+            "displayFolder": "02_Causal_Estimates",
+            "description": "[Causal Estimate] Observed daily log-demand series for treated Southern rainstorm cities.",
+            "formatString": "#,##0.000",
+            "expression": "AVERAGE(fct_ascm_rainstorm_series[treated_actual])",
+        },
+        {
+            "name": "ASCM Synthetic Counterfactual",
+            "displayFolder": "02_Causal_Estimates",
+            "description": "[Causal Estimate] Ridge ASCM + CUPAC synthetic counterfactual daily log-demand series from clean 13-city donor pool.",
+            "formatString": "#,##0.000",
+            "expression": "AVERAGE(fct_ascm_rainstorm_series[ascm_counterfactual])",
+        },
         # --- 03_Calibrated_Simulation_WhatIf ---
         {
             "name": "WhatIf Unit Price ($)",
@@ -592,6 +641,20 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
             "formatString": '0.0"x"',
             "expression": "CALCULATE(MAX(fct_qmc_convergence_ladder[variance_reduction_factor]), fct_qmc_convergence_ladder[n_trials] = 8192)",
         },
+        {
+            "name": "Sobol QMC Standard Error",
+            "displayFolder": "03_Calibrated_Simulation_WhatIf",
+            "description": "[Calibrated Simulation] 24-replicate Scrambled Sobol QMC estimator standard error by trial count N.",
+            "formatString": "$#,##0.00",
+            "expression": "AVERAGE(fct_qmc_convergence_ladder[sobol_estimator_se])",
+        },
+        {
+            "name": "PRNG MC Standard Error",
+            "displayFolder": "03_Calibrated_Simulation_WhatIf",
+            "description": "[Calibrated Simulation] 24-replicate Naive PRNG Monte Carlo estimator standard error by trial count N.",
+            "formatString": "$#,##0.00",
+            "expression": "AVERAGE(fct_qmc_convergence_ladder[prng_estimator_se])",
+        },
         # --- 04_Inline_SVG_MicroVisuals ---
         {
             "name": "SVG Stockout Risk Bullet",
@@ -669,7 +732,16 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
             "name": "dim_fiscal_calendar",
             "dataCategory": "Time",
             "description": "[Empirical Fact] Conformed Custom 4-4-5 Fiscal Calendar (FY start 2024-02-04, 97 contiguous days).",
-            "columns": _make_columns(dim_fiscal_cols, key_col="dt"),
+            "columns": [
+                *_make_columns(dim_fiscal_cols, key_col="dt"),
+                {
+                    "type": "calculated",
+                    "name": "Split Display",
+                    "dataType": "string",
+                    "expression": 'SWITCH(dim_fiscal_calendar[split_label], "train", "Training Window", "eval", "7-Day Eval Window", dim_fiscal_calendar[split_label])',
+                    "summarizeBy": "none",
+                },
+            ],
             "partitions": _parquet_m_partition("dim_fiscal_calendar", dim_fiscal_cols),
         },
         {
@@ -687,7 +759,17 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
         {
             "name": "dim_product",
             "description": "[Empirical Fact] 865 fresh grocery SKUs with 4-level merchandising hierarchy.",
-            "columns": _make_columns(dim_product_cols, key_col="product_id"),
+            "columns": [
+                *_make_columns(dim_product_cols, key_col="product_id"),
+                {
+                    "type": "calculated",
+                    "name": "Category Display",
+                    "dataType": "string",
+                    "expression": '"Category " & FORMAT(dim_product[first_category_id], "00")',
+                    "sortByColumn": "first_category_id",
+                    "summarizeBy": "none",
+                },
+            ],
             "hierarchies": [
                 {
                     "name": "Product Hierarchy",
@@ -746,13 +828,45 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
         {
             "name": "fct_causal_elasticity_summary",
             "description": "[Causal Estimate] Module 4 DoubleML PLR & Naive OLS discount elasticity benchmarks across strata + placebo.",
-            "columns": _make_columns(fct_causal_cols),
+            "columns": [
+                *_make_columns(fct_causal_cols),
+                {
+                    "type": "calculated",
+                    "name": "Specification Display",
+                    "dataType": "string",
+                    "expression": 'SWITCH(fct_causal_elasticity_summary[label], "Real_Pooled_DoubleML_Recovered", "DoubleML Pooled (MNAR Recovered)", "Real_Pooled_DoubleML_Raw", "DoubleML Pooled (Raw Censored)", "Real_Planned_Activity1_Recovered", "DoubleML Planned Promo (MNAR)", "Real_Planned_Activity1_Raw", "DoubleML Planned Promo (Raw)", "Real_Unplanned_Activity0_Recovered", "DoubleML Unplanned Disc (MNAR)", "Real_Unplanned_Activity0_Raw", "DoubleML Unplanned Disc (Raw)", "Real_Placebo_Permuted_Discount", "Placebo Permuted Discount (Null)", "Simulator_DoubleML_Latent", "Simulator DoubleML (Ground Truth)", "Simulator_Naive_OLS", "Simulator Naive OLS (Biased)", SUBSTITUTE(fct_causal_elasticity_summary[label], "_", " "))',
+                    "summarizeBy": "none",
+                },
+                {
+                    "type": "calculated",
+                    "name": "Method Display",
+                    "dataType": "string",
+                    "expression": 'SWITCH(fct_causal_elasticity_summary[method], "DoubleML_PLR_LightGBM_5fold", "DoubleML PLR (5-Fold LightGBM)", "Naive_OLS_Unadjusted", "Naive OLS (Unadjusted)", SUBSTITUTE(fct_causal_elasticity_summary[method], "_", " "))',
+                    "summarizeBy": "none",
+                },
+                {
+                    "type": "calculated",
+                    "name": "Target Display",
+                    "dataType": "string",
+                    "expression": 'SWITCH(fct_causal_elasticity_summary[target_name], "log1p_mnar_recovered", "MNAR Latent Demand", "log1p_raw_sale", "Raw Censored POS", "permuted_treatment_null", "Permuted Null Placebo", "y_log_latent", "Simulated Latent Demand", SUBSTITUTE(fct_causal_elasticity_summary[target_name], "_", " "))',
+                    "summarizeBy": "none",
+                },
+            ],
             "partitions": _parquet_m_partition("fct_causal_elasticity_summary", fct_causal_cols),
         },
         {
             "name": "fct_ascm_rainstorm_series",
             "description": "[Causal Estimate] Module 4 April 18-23 Southern rainstorm actual vs. Ridge ASCM + CUPAC counterfactual series.",
-            "columns": _make_columns(fct_ascm_cols, hidden_cols={"dt"}),
+            "columns": [
+                *_make_columns(fct_ascm_cols, hidden_cols={"dt"}),
+                {
+                    "type": "calculated",
+                    "name": "Period Display",
+                    "dataType": "string",
+                    "expression": 'SWITCH(fct_ascm_rainstorm_series[period], "pre", "Pre-Storm Baseline", "storm", "Rainstorm Window (Apr 18-23)", fct_ascm_rainstorm_series[period])',
+                    "summarizeBy": "none",
+                },
+            ],
             "partitions": _parquet_m_partition("fct_ascm_rainstorm_series", fct_ascm_cols),
         },
         {
@@ -1036,6 +1150,7 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
         "model": {
             "culture": "en-US",
             "discourageImplicitMeasures": True,
+            "sourceQueryCulture": "en-US",
             "dataAccessOptions": {
                 "legacyRedirects": True,
                 "returnErrorValuesAsNull": True,
@@ -1047,6 +1162,7 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
                     "kind": "m",
                     "description": "Parameterized directory containing lean DuckDB-exported Gold Parquet tables (data/bi/gold_parquet).",
                     "expression": f'"{gold_data_root_default}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
+                    "annotations": [{"name": "PBI_ResultType", "value": "Text"}],
                 }
             ],
             "tables": tables,

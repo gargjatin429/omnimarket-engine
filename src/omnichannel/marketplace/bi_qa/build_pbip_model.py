@@ -55,6 +55,7 @@ def _format_table_tmdl(
     *,
     hidden_cols: set[str],
     is_dim: bool = False,
+    calculated_cols: list[dict[str, str]] | None = None,
 ) -> str:
     lines = [f"table {table_name}"]
     for col in df.columns:
@@ -73,6 +74,14 @@ def _format_table_tmdl(
         else:
             lines.append("\t\tsummarizeBy: sum")
         lines.append(f"\t\tsourceColumn: {col}")
+        lines.append("")
+
+    for calc in calculated_cols or []:
+        lines.append(f"\tcolumn '{calc['name']}' = {calc['expression']}")
+        lines.append(f"\t\tdataType: {calc.get('dataType', 'string')}")
+        if "sortByColumn" in calc:
+            lines.append(f"\t\tsortByColumn: {calc['sortByColumn']}")
+        lines.append(f"\t\tsummarizeBy: {calc.get('summarizeBy', 'none')}")
         lines.append("")
 
     lines.extend(
@@ -676,6 +685,54 @@ def build_marketplace_pbip_project(
     )
 
     # 5. Write all 12 dim/fact TMDL files from actual exported Parquet schemas
+    calculated_display_cols: dict[str, list[dict[str, str]]] = {
+        "dim_channel": [
+            {
+                "name": "Channel Display",
+                "expression": 'IF(dim_channel[channel_key] = "CH_10_OTHER", "Other Channels (Long Tail)", "Channel " & FORMAT(dim_channel[channel_rank], "00") & " (cat9 " & MID(dim_channel[channel_key], 12, 20) & ")")',
+                "dataType": "string",
+                "sortByColumn": "channel_rank",
+                "summarizeBy": "none",
+            },
+            {
+                "name": "Union Display",
+                "expression": 'SUBSTITUTE(dim_channel[owen_union], "_", " ")',
+                "dataType": "string",
+                "summarizeBy": "none",
+            },
+        ],
+        "fact_benford_forensics": [
+            {
+                "name": "Series Display",
+                "expression": 'SWITCH(fact_benford_forensics[series_name], "merrec_buy_comp_price_usd", "Mercari Order Prices (USD)", "merrec_product_price_deltas_usd", "Mercari Price Deltas (USD)", "criteo_scaled_cost_16m", "Criteo Ad Cost (16.5M)", "criteo_scaled_cpo_16m", "Criteo Cost Per Order (16.5M)", SUBSTITUTE(fact_benford_forensics[series_name], "_", " "))',
+                "dataType": "string",
+                "summarizeBy": "none",
+            },
+            {
+                "name": "Conformity Display",
+                "expression": 'SWITCH(fact_benford_forensics[first_two_digits_conformity], "non_conforming", "Non-Conforming", "close_conformity", "Close Conformity", "acceptable_conformity", "Acceptable Conformity", SUBSTITUTE(fact_benford_forensics[first_two_digits_conformity], "_", " "))',
+                "dataType": "string",
+                "summarizeBy": "none",
+            },
+        ],
+        "fact_incident_triage_gates": [
+            {
+                "name": "Gate Display",
+                "expression": 'SWITCH(fact_incident_triage_gates[gate_id], "P3_G01_STRATIFIED_COHORT_ZERO_NULL_PRICE", "G01: Stratified 6-Month Cohort & Zero Null Prices", "P3_G02_BRONZE_ZERO_DRIFT_AND_MERKLE", "G02: 52.31M Bronze Zero Drift & Merkle Proofs", "P3_G03_PARQUET_PRUNING_GT_90PCT", "G03: Parquet Row-Group Pruning (>90%)", "P3_G04_ASC606_DOUBLE_ENTRY_ZERO_IMBALANCE", "G04: ASC 606 Double-Entry Zero Imbalance", "P3_G05_BITEMPORAL_ZERO_LEAKAGE_AND_SQLFLUFF", "G05: Bitemporal Zero Leakage & SQLFluff Clean", "P3_G06_LSH_AND_SPLINK_EM_SUPERIORITY", "G06: MinHash LSH & Splink EM Superiority", "P3_G07_HAWKES_SYNTH_AUC_AND_TAIL_ISOLATION", "G07: Ogata Hawkes AUC & Tail Burst Isolation", "P3_G08_CTMC_AND_SHAPLEY_OWEN_CONSERVATION", "G08: CTMC Generator & 2^10 Shapley-Owen Conservation", "P3_G09_VERTIPAQ_UNDER_350MB_AND_EXPORT_ZERO_DRIFT", "G09: VertiPaq Under 350 MB & Export Zero Drift", "P3_G10_TMDL_EPISTEMIC_HYGIENE_AND_BPA_ZERO", "G10: TMDL Epistemic Hygiene & 0 BPA Violations", SUBSTITUTE(fact_incident_triage_gates[gate_id], "_", " "))',
+                "dataType": "string",
+                "sortByColumn": "gate_ordinal",
+                "summarizeBy": "none",
+            }
+        ],
+        "fact_settlement_ledger": [
+            {
+                "name": "Account Display",
+                "expression": 'SWITCH(fact_settlement_ledger[account_code], "cash_clearing", "Cash Clearing", "platform_commission_revenue", "Platform Commission Revenue", "seller_payable", "Seller Payable", "seller_receivable", "Seller Receivable (Neg. Payout)", "payment_processor_payable", "Payment Processor Payable", "shipping_carrier_payable", "Shipping Carrier Payable", "refund_processing_fee_expense", "Refund Processing Fee Expense", SUBSTITUTE(fact_settlement_ledger[account_code], "_", " "))',
+                "dataType": "string",
+                "summarizeBy": "none",
+            }
+        ],
+    }
     sem_dir = cfg.gold_dir / "semantic"
     for name in data_tables:
         df = pl.read_parquet(sem_dir / f"{name}.parquet")
@@ -684,6 +741,7 @@ def build_marketplace_pbip_project(
             df,
             hidden_cols=hidden_fks.get(name, set()),
             is_dim=name.startswith("dim_"),
+            calculated_cols=calculated_display_cols.get(name),
         )
         (tables_dir / f"{name}.tmdl").write_text(tmdl_text, encoding="utf-8")
 

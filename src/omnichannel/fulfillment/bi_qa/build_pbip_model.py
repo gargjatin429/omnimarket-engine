@@ -107,6 +107,7 @@ def _build_parquet_table_bim(
     parquet_path: Path,
     *,
     hidden_cols: frozenset[str] = frozenset(),
+    calculated_cols: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     schema = pl.read_parquet_schema(parquet_path)
     columns: list[dict[str, Any]] = []
@@ -122,6 +123,8 @@ def _build_parquet_table_bim(
         if col_name.endswith("_id") or col_name in ("accept_hour", "region_id"):
             col_def["summarizeBy"] = "none"
         columns.append(col_def)
+    if calculated_cols:
+        columns.extend(calculated_cols)
 
     m_expr = [
         "let",
@@ -479,10 +482,48 @@ def build_fulfillment_bim(
         "fact_incident_triage_gates": frozenset(),
     }
 
+    calculated_display_cols: dict[str, list[dict[str, Any]]] = {
+        "fact_conformal_eta_strata": [
+            {
+                "type": "calculated",
+                "name": "Scenario Display",
+                "dataType": "string",
+                "expression": 'SWITCH(fact_conformal_eta_strata[scenario], "pickup", "Pickup", "delivery", "Delivery", fact_conformal_eta_strata[scenario])',
+                "summarizeBy": "none",
+            }
+        ],
+        "fact_h3_hourly_ops": [
+            {
+                "type": "calculated",
+                "name": "Scenario Display",
+                "dataType": "string",
+                "expression": 'SWITCH(fact_h3_hourly_ops[scenario], "pickup", "Pickup", "delivery", "Delivery", fact_h3_hourly_ops[scenario])',
+                "summarizeBy": "none",
+            }
+        ],
+        "fact_incident_triage_gates": [
+            {
+                "type": "calculated",
+                "name": "Gate Display",
+                "dataType": "string",
+                "expression": 'SWITCH(fact_incident_triage_gates[gate_id], "P2_G01_SHA256_AND_RAW_SCALE", "G01: SHA-256 Manifest & 10.65M Raw Scale", "P2_G02_BRONZE_CONSERVATION_AND_PRIVACY", "G02: Bronze Conservation & Zero Plaintext GPS", "P2_G03_ONDISK_MERKLE_AND_5CITY_ROADS", "G03: On-Disk Merkle & 5-City OSM Roads", "P2_G04_SQLMESH_CONSERVATION_AUDITS", "G04: SQLMesh Warehouse Conservation Audits", "P2_G05_INDEPENDENT_TRAJECTORY_KINEMATICS", "G05: 51.12M-Ping Trajectory Kinematics", "P2_G06_MONDRIAN_CQR_AND_ABLATION_LIFT", "G06: Mondrian CQR & Spatial Ablation Lift", "P2_G07_RVINE_OOT_LOGLIK_LIFT", "G07: 4D R-Vine OOT Log-Likelihood Lift", "P2_G08_HIGHS_MILP_OPTIMALITY_AND_SAVINGS", "G08: HiGHS MILP Optimality & PSA Savings", "P2_G09_EMPIRICAL_BAYES_OOT_MSE_LIFT", "G09: Empirical Bayes OOT MSE Lift", "P2_G10_VERTIPAQ_TMDL_AND_BPA_ZERO_VIOLATIONS", "G10: VertiPaq Budget, TMDL & 0 BPA Violations", SUBSTITUTE(fact_incident_triage_gates[gate_id], "_", " "))',
+                "sortByColumn": "gate_ordinal",
+                "summarizeBy": "none",
+            }
+        ],
+    }
+
     for tbl_name, fks in hidden_fks.items():
         pq = semantic_export_dir / f"{tbl_name}.parquet"
         if pq.is_file():
-            tables.append(_build_parquet_table_bim(tbl_name, pq, hidden_cols=fks))
+            tables.append(
+                _build_parquet_table_bim(
+                    tbl_name,
+                    pq,
+                    hidden_cols=fks,
+                    calculated_cols=calculated_display_cols.get(tbl_name),
+                )
+            )
 
     # Disconnected What-If Parameter Tables (aligned cleanly to $8/$12 & $5/$10/$20 grid!)
     tables.append(
@@ -586,6 +627,7 @@ def build_fulfillment_bim(
             "culture": "en-US",
             "defaultPowerBIDataSourceVersion": "powerBI_V3",
             "discourageImplicitMeasures": True,
+            "sourceQueryCulture": "en-US",
             "dataAccessOptions": {
                 "legacyRedirects": True,
                 "returnErrorValuesAsNull": True,
