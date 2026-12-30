@@ -1,0 +1,20 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table dim_month
+ref table dim_stratum
+ref table dim_channel
+ref table fact_buy_comp_bitemporal
+ref table fact_settlement_ledger
+ref table fact_marketplace_rollups
+ref table fact_hawkes_user_scores
+ref table fact_benford_forensics
+ref table fact_attribution_channels
+ref table fact_roas_sensitivity
+ref table Param_TakeRatePct
+ref table Param_CriteoAovUSD
+ref table Param_CtmcOwenBlend
+ref table _Measures
+ref role StratumManagerRLS

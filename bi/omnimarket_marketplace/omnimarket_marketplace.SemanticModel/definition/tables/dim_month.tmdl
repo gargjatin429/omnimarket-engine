@@ -1,0 +1,23 @@
+table dim_month
+	column month_key
+		dataType: string
+		summarizeBy: none
+		sourceColumn: month_key
+
+	column month_label
+		dataType: string
+		summarizeBy: none
+		sourceColumn: month_label
+
+	column month_ordinal
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: month_ordinal
+
+	partition dim_month = m
+		mode: import
+		source =
+			let
+				Source = Parquet.Document(File.Contents(DataRoot & "/dim_month.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

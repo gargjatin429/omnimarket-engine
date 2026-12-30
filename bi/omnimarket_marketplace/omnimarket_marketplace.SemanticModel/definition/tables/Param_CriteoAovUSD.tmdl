@@ -1,0 +1,13 @@
+table Param_CriteoAovUSD
+	/// [Calibrated Simulation] What-If Criteo conversion AOV slider ($10 to $200).
+	measure 'Selected Criteo AOV ($)' = SELECTEDVALUE('Param_CriteoAovUSD'[CriteoAovUSD], 50.0)
+		formatString: $#,0
+
+	column CriteoAovUSD
+		dataType: double
+		summarizeBy: none
+		sourceColumn: [Value]
+
+	partition Param_CriteoAovUSD = calculated
+		mode: import
+		source = GENERATESERIES(10.0, 200.0, 5.0)

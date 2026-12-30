@@ -1,0 +1,45 @@
+table fact_marketplace_rollups
+	column month_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: month_key
+
+	column stratum_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: stratum_key
+
+	column c0_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: c0_name
+
+	column grouping_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: grouping_id
+
+	column total_events
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: total_events
+
+	column buy_comp_events
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: buy_comp_events
+
+	column buy_comp_gmv_cents
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: buy_comp_gmv_cents
+
+	partition fact_marketplace_rollups = m
+		mode: import
+		source =
+			let
+				Source = Parquet.Document(File.Contents(DataRoot & "/fact_marketplace_rollups.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

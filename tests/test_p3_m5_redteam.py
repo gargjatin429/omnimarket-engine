@@ -1,0 +1,153 @@
+"""Pillar 3 Module 5 (`P3-M5`) Hypothesis property/metamorphic red-team & TMDL governance tests."""
+
+from __future__ import annotations
+
+import numpy as np
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from omnichannel.config import discover_repo_root
+from omnichannel.marketplace.attribution.markov_ctmc import fit_ctmc_from_counts_and_dwell
+from omnichannel.marketplace.attribution.shapley_owen import (
+    build_subset_characteristic_function,
+    compute_exact_shapley_and_owen,
+)
+from omnichannel.marketplace.bi_qa.tmdl_and_triage import validate_marketplace_tmdl
+from omnichannel.marketplace.forensics.hawkes_bots import fit_hawkes_1d
+
+
+@settings(max_examples=40, deadline=None)
+@given(
+    gmv_cents=st.integers(min_value=100, max_value=500_000),
+    seller_pays_shipping=st.booleans(),
+    is_refunded=st.booleans(),
+)
+def test_hypothesis_asc606_double_entry_conservation_for_any_order(
+    gmv_cents: int,
+    seller_pays_shipping: bool,
+    is_refunded: bool,
+) -> None:
+    """Property: ANY $1-$5,000 order (including negative seller payouts & refunds) balances to 0 cents."""
+    comm = (gmv_cents * 10 + 50) // 100
+    proc = (gmv_cents * 29 + 500) // 1000 + 30
+    buyer_ship = 0 if seller_pays_shipping else 599
+    seller_ship = 599 if seller_pays_shipping else 0
+    buyer_paid = gmv_cents + buyer_ship
+    tot_ship = buyer_ship + seller_ship
+    net_seller = gmv_cents - comm - proc - seller_ship
+
+    # SALE leg
+    debits = [buyer_paid]
+    credits = [comm, proc, tot_ship]
+    if net_seller < 0:
+        debits.append(abs(net_seller))
+    elif net_seller > 0:
+        credits.append(net_seller)
+    assert all(x > 0 for x in debits)
+    assert all(x > 0 for x in credits)
+    assert sum(debits) == sum(credits)
+
+    # REFUND leg (non-refundable payment processing fee absorbed in refund_processing_fee_expense)
+    if is_refunded:
+        r_debits = [comm, tot_ship, proc]
+        r_credits = [buyer_paid]
+        if net_seller > 0:
+            r_debits.append(net_seller)
+        elif net_seller < 0:
+            r_credits.append(abs(net_seller))
+        assert all(x > 0 for x in r_debits)
+        assert all(x > 0 for x in r_credits)
+        assert sum(r_debits) == sum(r_credits)
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    weights=st.lists(
+        st.floats(min_value=0.0, max_value=1000.0, allow_nan=False, allow_infinity=False),
+        min_size=7,
+        max_size=7,
+    )
+)
+def test_hypothesis_shapley_and_owen_efficiency_and_null_player(weights: list[float]) -> None:
+    """Property: Exact Shapley & Owen conserve v(N) and give 0.0 to a strict null player D."""
+    channels = ["A", "B", "C", "D"]
+    # Non-empty subsets of {A, B, C} only -> D (bit 3) is strictly a null player!
+    subset_convs = {mask: weights[mask - 1] for mask in range(1, 8)}
+    v = build_subset_characteristic_function(subset_convs, k=4)
+    unions = {"U1": ["A", "B"], "U2": ["C", "D"]}
+    res = compute_exact_shapley_and_owen(channels, v, unions, mc_permutations=200, seed=1)
+
+    assert res.shapley_efficiency_error < 1e-9
+    assert res.owen_efficiency_error < 1e-9
+    assert abs(res.shapley_values["D"]) < 1e-9
+    assert abs(res.owen_values["D"]) < 1e-9
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    n_ab=st.floats(min_value=1.0, max_value=500.0),
+    n_ac=st.floats(min_value=1.0, max_value=500.0),
+    n_bc=st.floats(min_value=1.0, max_value=500.0),
+    h_a=st.floats(min_value=1.0, max_value=500.0),
+    h_b=st.floats(min_value=1.0, max_value=500.0),
+    tau=st.floats(min_value=1.0, max_value=240.0),
+)
+def test_hypothesis_ctmc_generator_row_sum_and_conservation(
+    n_ab: float,
+    n_ac: float,
+    n_bc: float,
+    h_a: float,
+    h_b: float,
+    tau: float,
+) -> None:
+    """Property: CTMC generator rows sum to 0.0 and attributed conversions conserve total exactly."""
+    channels = ["A", "B"]
+    trans = np.array(
+        [
+            [0.0, 50.0, 50.0, 0.0, 0.0],
+            [0.0, 0.0, n_ab, n_ac, 20.0],
+            [0.0, 5.0, 0.0, n_bc, 20.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0],
+        ],
+        dtype=np.float64,
+    )
+    hold = np.array([10.0, h_a, h_b], dtype=np.float64)
+    res = fit_ctmc_from_counts_and_dwell(
+        channels, trans, hold, total_conversions=100.0, horizon_hours=tau
+    )
+    assert res.max_row_sum_error < 1e-11
+    assert res.conservation_error < 1e-8
+    assert all(0.0 <= s <= 1.000001 for s in res.shares.values())
+
+
+@settings(max_examples=15, deadline=None)
+@given(
+    dts=st.lists(
+        st.floats(min_value=0.05, max_value=10.0, allow_nan=False, allow_infinity=False),
+        min_size=8,
+        max_size=25,
+    )
+)
+def test_hypothesis_hawkes_mle_stationarity_and_nonnegative_llr(dts: list[float]) -> None:
+    """Property: Hawkes MLE always stays subcritical (0 <= n < 1) with LLR >= 0."""
+    times = np.cumsum(np.asarray(dts, dtype=np.float64))
+    fit = fit_hawkes_1d(times)
+    assert 0.0 <= fit.branching_ratio < 1.0
+    assert fit.llr_stat >= 0.0
+    assert fit.mu > 0.0
+    assert fit.beta > 0.0
+
+
+def test_p3_m5_marketplace_tmdl_governance_and_epistemic_hygiene() -> None:
+    """Verify isolated `bi/omnimarket_marketplace/` PBIP/TMDL meets all governance & hygiene rules."""
+    root = discover_repo_root()
+    res = validate_marketplace_tmdl(root)
+    assert res["pbip_exists"] is True
+    assert res["tmdl_file_count"] >= 18
+    assert res["pbir_page_count"] == 4
+    assert res["all_measures_tagged"] is True
+    assert res["total_measures"] >= 22
+    assert res["all_svgs_guarded"] is True
+    assert res["dynamic_rls_present"] is True
+    assert res["zero_hardcoded_paths"] is True

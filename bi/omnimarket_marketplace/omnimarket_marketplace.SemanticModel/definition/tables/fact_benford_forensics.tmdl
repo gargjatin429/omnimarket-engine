@@ -1,0 +1,53 @@
+table fact_benford_forensics
+	column series_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: series_name
+
+	column n_values
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: n_values
+
+	column first_digit_mad
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: first_digit_mad
+
+	column first_two_digits_mad
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: first_two_digits_mad
+
+	column first_two_digits_conformity
+		dataType: string
+		summarizeBy: none
+		sourceColumn: first_two_digits_conformity
+
+	column second_order_mad
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: second_order_mad
+
+	column summation_max_bin_pct
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: summation_max_bin_pct
+
+	column summation_top_bin
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: summation_top_bin
+
+	column summation_expected_bin_pct
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: summation_expected_bin_pct
+
+	partition fact_benford_forensics = m
+		mode: import
+		source =
+			let
+				Source = Parquet.Document(File.Contents(DataRoot & "/fact_benford_forensics.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

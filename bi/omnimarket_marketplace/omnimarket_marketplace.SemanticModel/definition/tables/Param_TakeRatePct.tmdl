@@ -1,0 +1,13 @@
+table Param_TakeRatePct
+	/// [Calibrated Simulation] What-If platform commission take-rate slider (5% to 20%).
+	measure 'Selected Take Rate Pct' = SELECTEDVALUE('Param_TakeRatePct'[TakeRatePct], 0.1)
+		formatString: 0.0%
+
+	column TakeRatePct
+		dataType: double
+		summarizeBy: none
+		sourceColumn: [Value]
+
+	partition Param_TakeRatePct = calculated
+		mode: import
+		source = GENERATESERIES(0.05, 0.2, 0.01)
