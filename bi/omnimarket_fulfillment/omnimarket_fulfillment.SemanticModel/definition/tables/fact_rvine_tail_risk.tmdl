@@ -32,7 +32,8 @@ table fact_rvine_tail_risk
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/fact_rvine_tail_risk.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(SemanticExportRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/fact_rvine_tail_risk.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
 				in
 				    Source
 

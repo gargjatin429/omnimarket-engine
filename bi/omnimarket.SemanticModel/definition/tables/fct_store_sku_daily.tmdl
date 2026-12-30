@@ -74,7 +74,8 @@ table fct_store_sku_daily
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_store_sku_daily.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/fct_store_sku_daily.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
 				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"city_id", Int64.Type}, {"store_id", Int64.Type}, {"product_id", Int64.Type}, {"source_split", type text}, {"sale_units_micro", Int64.Type}, {"mnar_recovered_units_micro", Int64.Type}, {"mnar_lost_units_micro", Int64.Type}, {"naive_prorata_units_micro", Int64.Type}, {"stock_hour6_22_cnt", Int64.Type}, {"is_open_stockout", Int64.Type}, {"stockout_spell_cnt", Int64.Type}, {"discount_bps", Int64.Type}, {"activity_flag", Int64.Type}})
 				in
 				    Typed

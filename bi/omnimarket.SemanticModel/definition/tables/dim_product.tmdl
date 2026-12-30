@@ -62,7 +62,8 @@ table dim_product
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/dim_product.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/dim_product.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
 				    Typed = Table.TransformColumnTypes(Source, {{"product_id", Int64.Type}, {"product_label", type text}, {"management_group_id", Int64.Type}, {"management_group_label", type text}, {"first_category_id", Int64.Type}, {"first_category_label", type text}, {"second_category_id", Int64.Type}, {"third_category_id", Int64.Type}, {"active_store_cnt", Int64.Type}, {"observed_rows", Int64.Type}})
 				in
 				    Typed

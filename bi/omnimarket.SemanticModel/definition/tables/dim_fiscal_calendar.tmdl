@@ -64,7 +64,8 @@ table dim_fiscal_calendar
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/dim_fiscal_calendar.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/dim_fiscal_calendar.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
 				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"dt_month", type text}, {"fiscal_year", Int64.Type}, {"fiscal_quarter", Int64.Type}, {"fiscal_period", Int64.Type}, {"fiscal_week_of_year", Int64.Type}, {"fiscal_week_of_period", Int64.Type}, {"period_week_pattern", type text}, {"iso_day_of_week", Int64.Type}, {"day_name", type text}, {"is_weekend", Int64.Type}, {"holiday_flag", Int64.Type}, {"rainstorm_window_flag", Int64.Type}, {"split_label", type text}})
 				in
 				    Typed

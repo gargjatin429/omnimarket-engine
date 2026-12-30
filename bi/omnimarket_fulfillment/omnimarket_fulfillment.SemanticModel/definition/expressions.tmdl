@@ -1,2 +1,1 @@
-expression SemanticExportRoot = "C:/dev/omnichannel-marketplace-engine/data/gold/lade_semantic" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
-
+expression SemanticExportRoot = "<SET_LOCAL_DATA_ROOT>/data/gold/lade_semantic" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]

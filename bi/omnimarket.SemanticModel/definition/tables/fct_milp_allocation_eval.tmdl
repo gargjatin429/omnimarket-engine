@@ -90,7 +90,8 @@ table fct_milp_allocation_eval
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_milp_allocation_eval.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/fct_milp_allocation_eval.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
 				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"city_id", Int64.Type}, {"store_id", Int64.Type}, {"product_id", Int64.Type}, {"y_reconciled", type number}, {"realized_demand", type number}, {"naive_allocated_qty", type number}, {"naive_dispatched", Int64.Type}, {"naive_sold_units", type number}, {"naive_spoilage_units", type number}, {"naive_unmet_units", type number}, {"naive_baseline_margin_usd", type number}, {"milp_allocated_qty", type number}, {"milp_dispatched", Int64.Type}, {"milp_sold_units", type number}, {"milp_spoilage_units", type number}, {"milp_unmet_units", type number}, {"milp_baseline_margin_usd", type number}})
 				in
 				    Typed

@@ -21,7 +21,8 @@ table fct_qmc_convergence_ladder
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_qmc_convergence_ladder.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/fct_qmc_convergence_ladder.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
 				    Typed = Table.TransformColumnTypes(Source, {{"n_trials", Int64.Type}, {"prng_estimator_se", type number}, {"sobol_estimator_se", type number}, {"variance_reduction_factor", type number}})
 				in
 				    Typed

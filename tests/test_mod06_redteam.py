@@ -359,6 +359,24 @@ def test_p1_pbir_v2_light_executive_theme_and_visual_bindings() -> None:
     assert not (rpt_dir / "report.json").exists()
     assert not list(sm_dir.rglob("diagramLayout.json"))
 
+    # Option B portability guard: zero local drive paths committed in Pillar 1 expressions.tmdl
+    expr_text = (sm_dir / "definition" / "expressions.tmdl").read_text(encoding="utf-8")
+    assert "<SET_LOCAL_DATA_ROOT>/data/bi/gold_parquet" in expr_text
+    assert "C:/" not in expr_text
+    assert "C:\\" not in expr_text
+    parquet_tmdls = [
+        p
+        for p in (sm_dir / "definition" / "tables").glob("*.tmdl")
+        if "File.Contents(" in p.read_text(encoding="utf-8")
+    ]
+    assert len(parquet_tmdls) == 12
+    assert all(
+        'Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\\", "/"), "/")'
+        in p.read_text(encoding="utf-8")
+        and 'File.Contents(RootClean & "/' in p.read_text(encoding="utf-8")
+        for p in parquet_tmdls
+    )
+
     # Unique .platform logicalIds
     sm_plat = json.loads((sm_dir / ".platform").read_text(encoding="utf-8"))
     rpt_plat = json.loads((rpt_dir / ".platform").read_text(encoding="utf-8"))
