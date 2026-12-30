@@ -224,5 +224,5 @@ def write_delta_3x_price_events(df: pl.DataFrame, delta_dir: Path) -> dict[str, 
         "delta_dir": str(delta_dir),
         "delta_version": dt.version(),
         "delta_files": len(dt.file_uris()),
-        "rows_verified": dt.to_pyarrow_table().num_rows,
+        "rows_verified": dt.to_pyarrow_table(engine="datafusion").num_rows,
     }
