@@ -1,91 +1,75 @@
 table fact_hawkes_user_scores
-	lineageTag: c5b5665d-0ce3-45cd-906b-1206ebb54930
-
 	column user_id
 		dataType: int64
-		lineageTag: d46ef46a-b228-4fe8-b723-29f8db44ebcb
 		summarizeBy: none
 		sourceColumn: user_id
 
 	column stratum_key
 		dataType: string
 		isHidden
-		lineageTag: 1ab5aa54-cbc6-41a4-9839-b3753f228d88
 		summarizeBy: none
 		sourceColumn: stratum_key
 
 	column total_events
 		dataType: int64
-		lineageTag: 196dda55-d044-4cdb-941d-3642fca18e72
 		summarizeBy: sum
 		sourceColumn: total_events
 
 	column buy_comp_events
 		dataType: int64
-		lineageTag: 0fa5140c-31e0-4a92-aad8-f2da0a63aa68
 		summarizeBy: sum
 		sourceColumn: buy_comp_events
 
 	column naive_poisson_rate_per_active_min
 		dataType: double
-		lineageTag: 50e6b390-6367-42a8-b057-239f535c7719
 		summarizeBy: sum
 		sourceColumn: naive_poisson_rate_per_active_min
 
 	column sub_2s_event_pct
 		dataType: double
-		lineageTag: f37341a6-dc1b-42f6-ac9b-e4b885314a6b
 		summarizeBy: sum
 		sourceColumn: sub_2s_event_pct
 
 	column hawkes_mu
 		dataType: double
-		lineageTag: 435f544e-5f6c-4a05-abe3-b436c49c7ab9
 		summarizeBy: sum
 		sourceColumn: hawkes_mu
 
 	column hawkes_alpha
 		dataType: double
-		lineageTag: 8991c18d-8938-46ef-baeb-00d2029a001a
 		summarizeBy: sum
 		sourceColumn: hawkes_alpha
 
 	column hawkes_beta
 		dataType: double
-		lineageTag: 4f34eff8-2b34-430f-ba7c-a664a39cf119
 		summarizeBy: sum
 		sourceColumn: hawkes_beta
 
 	column hawkes_branching_ratio
 		dataType: double
-		lineageTag: 09a03c86-b55f-4a98-94ef-a5745d4c2b72
 		summarizeBy: sum
 		sourceColumn: hawkes_branching_ratio
 
 	column hawkes_llr_stat
 		dataType: double
-		lineageTag: f618e0ba-a675-4dd8-b303-f8c376a7022e
 		summarizeBy: sum
 		sourceColumn: hawkes_llr_stat
 
 	column is_hawkes_burst_flagged
 		dataType: boolean
-		lineageTag: 0a7e6434-4872-4a8b-9f44-b9ad1ffb56f8
 		summarizeBy: none
 		sourceColumn: is_hawkes_burst_flagged
 
 	column is_naive_p95_volume_flagged
 		dataType: boolean
-		lineageTag: 6e598062-af5a-4e97-a9ff-2a2f9ec12b17
 		summarizeBy: none
 		sourceColumn: is_naive_p95_volume_flagged
 
 	partition fact_hawkes_user_scores = m
 		mode: import
 		source =
-				let
-					RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
-					Source = Parquet.Document(File.Contents(RootClean & "/fact_hawkes_user_scores.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
-				in
-					Source
-
+			let
+				RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
+				Source = Parquet.Document(File.Contents(RootClean & "/fact_hawkes_user_scores.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

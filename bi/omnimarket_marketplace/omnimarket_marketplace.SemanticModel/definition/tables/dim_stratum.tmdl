@@ -1,36 +1,29 @@
 table dim_stratum
-	lineageTag: 659d222d-eb5c-4265-87e8-18379a856d21
-
 	column stratum_key
 		dataType: string
-		lineageTag: b453db4f-bccb-423e-83e1-cfeff23cbf48
 		summarizeBy: none
 		sourceColumn: stratum_key
 
 	column stratum_label
 		dataType: string
-		lineageTag: 8eb28c23-c73a-46c9-ab39-c4888d651e94
 		summarizeBy: none
 		sourceColumn: stratum_label
 
 	column user_id_min
 		dataType: int64
-		lineageTag: c474e581-9eaf-48b7-a7a7-84bce847d50d
 		summarizeBy: none
 		sourceColumn: user_id_min
 
 	column user_id_max
 		dataType: int64
-		lineageTag: 2e168097-f0b2-479c-88da-8940abdd3575
 		summarizeBy: none
 		sourceColumn: user_id_max
 
 	partition dim_stratum = m
 		mode: import
 		source =
-				let
-					RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
-					Source = Parquet.Document(File.Contents(RootClean & "/dim_stratum.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
-				in
-					Source
-
+			let
+				RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
+				Source = Parquet.Document(File.Contents(RootClean & "/dim_stratum.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

@@ -1,0 +1,49 @@
+table fact_forensics_benchmarks
+	column benchmark_key
+		dataType: string
+		summarizeBy: none
+		sourceColumn: benchmark_key
+
+	column benchmark_label
+		dataType: string
+		summarizeBy: none
+		sourceColumn: benchmark_label
+
+	column epistemic_tag
+		dataType: string
+		summarizeBy: none
+		sourceColumn: epistemic_tag
+
+	column naive_method
+		dataType: string
+		summarizeBy: none
+		sourceColumn: naive_method
+
+	column sota_method
+		dataType: string
+		summarizeBy: none
+		sourceColumn: sota_method
+
+	column naive_value
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: naive_value
+
+	column sota_value
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: sota_value
+
+	column lift_summary
+		dataType: string
+		summarizeBy: none
+		sourceColumn: lift_summary
+
+	partition fact_forensics_benchmarks = m
+		mode: import
+		source =
+			let
+				RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
+				Source = Parquet.Document(File.Contents(RootClean & "/fact_forensics_benchmarks.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

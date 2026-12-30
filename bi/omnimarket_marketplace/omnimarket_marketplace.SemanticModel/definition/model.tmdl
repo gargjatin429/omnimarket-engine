@@ -8,7 +8,7 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["DataRoot","dim_month","dim_stratum","dim_channel","fact_buy_comp_bitemporal","fact_settlement_ledger","fact_marketplace_rollups","fact_hawkes_user_scores","fact_benford_forensics","fact_attribution_channels","fact_roas_sensitivity"]
+annotation PBI_QueryOrder = ["DataRoot","dim_month","dim_stratum","dim_channel","fact_buy_comp_bitemporal","fact_settlement_ledger","fact_marketplace_rollups","fact_hawkes_user_scores","fact_benford_forensics","fact_attribution_channels","fact_roas_sensitivity","fact_forensics_benchmarks","fact_incident_triage_gates"]
 
 annotation PBI_ProTooling = ["DevMode"]
 
@@ -22,10 +22,11 @@ ref table fact_hawkes_user_scores
 ref table fact_benford_forensics
 ref table fact_attribution_channels
 ref table fact_roas_sensitivity
+ref table fact_forensics_benchmarks
+ref table fact_incident_triage_gates
 ref table Param_TakeRatePct
 ref table Param_CriteoAovUSD
 ref table Param_CtmcOwenBlend
 ref table _Measures
 
 ref role StratumManagerRLS
-
