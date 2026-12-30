@@ -23,12 +23,12 @@
                       "Entity": "fact_settlement_ledger"
                     }
                   },
-                  "Property": "account_code"
+                  "Property": "Account Display"
                 }
               },
-              "queryRef": "fact_settlement_ledger.account_code",
-              "nativeQueryRef": "account_code",
-              "displayName": "Account"
+              "queryRef": "fact_settlement_ledger.Account Display",
+              "nativeQueryRef": "Account Display",
+              "displayName": "Ledger Account"
             },
             {
               "field": {

@@ -23,12 +23,12 @@
                       "Entity": "dim_channel"
                     }
                   },
-                  "Property": "channel_key"
+                  "Property": "Channel Display"
                 }
               },
-              "queryRef": "dim_channel.channel_key",
-              "nativeQueryRef": "channel_key",
-              "displayName": "Channel"
+              "queryRef": "dim_channel.Channel Display",
+              "nativeQueryRef": "Channel Display",
+              "displayName": "Ad Channel"
             },
             {
               "field": {
@@ -38,12 +38,12 @@
                       "Entity": "dim_channel"
                     }
                   },
-                  "Property": "owen_union"
+                  "Property": "Union Display"
                 }
               },
-              "queryRef": "dim_channel.owen_union",
-              "nativeQueryRef": "owen_union",
-              "displayName": "Union"
+              "queryRef": "dim_channel.Union Display",
+              "nativeQueryRef": "Union Display",
+              "displayName": "Channel Union"
             },
             {
               "field": {

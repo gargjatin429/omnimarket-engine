@@ -28,7 +28,7 @@
               },
               "queryRef": "dim_city.city_name",
               "nativeQueryRef": "city_name",
-              "displayName": "City"
+              "displayName": "City Name"
             }
           ]
         },
@@ -47,7 +47,7 @@
               },
               "queryRef": "_Measures.Mean Active Dwell (min)",
               "nativeQueryRef": "Mean Active Dwell (min)",
-              "displayName": "Active Dwell (min)"
+              "displayName": "Active Dwell (SOTA)"
             },
             {
               "field": {
@@ -62,7 +62,7 @@
               },
               "queryRef": "_Measures.Mean Naive Raw Elapsed (min)",
               "nativeQueryRef": "Mean Naive Raw Elapsed (min)",
-              "displayName": "Naive Elapsed (min)"
+              "displayName": "Naive Wall-Clock"
             }
           ]
         }
@@ -80,7 +80,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1E3A5F'"
+                      "Value": "'#3730A3'"
                     }
                   }
                 }

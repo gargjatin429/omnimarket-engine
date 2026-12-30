@@ -23,12 +23,12 @@
                       "Entity": "fct_ascm_rainstorm_series"
                     }
                   },
-                  "Property": "period"
+                  "Property": "Period Display"
                 }
               },
-              "queryRef": "fct_ascm_rainstorm_series.period",
-              "nativeQueryRef": "period",
-              "displayName": "Rainstorm Period"
+              "queryRef": "fct_ascm_rainstorm_series.Period Display",
+              "nativeQueryRef": "Period Display",
+              "displayName": "Rainstorm Window"
             }
           ]
         }
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Rainstorm Period'"
+                  "Value": "'Rainstorm Window'"
                 }
               }
             },

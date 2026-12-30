@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.Store-SKU Holdout WAPE (Naive)",
               "nativeQueryRef": "Store-SKU Holdout WAPE (Naive)",
-              "displayName": "Holdout WAPE (Naive) [Causal]"
+              "displayName": "Holdout WAPE (Naive Baseline)"
             }
           ]
         }
@@ -152,7 +152,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#E2E8F0'"
+                      "Value": "'#CBD5E1'"
                     }
                   }
                 }

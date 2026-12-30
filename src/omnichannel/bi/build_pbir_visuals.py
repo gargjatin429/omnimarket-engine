@@ -83,6 +83,7 @@ def _container_objects(
     subtitle: str | None = None,
     show_border: bool = True,
     bg_hex: str = "#FFFFFF",
+    border_hex: str = "#E2E8F0",
 ) -> dict[str, Any]:
     objs: dict[str, Any] = {
         "background": [
@@ -98,7 +99,7 @@ def _container_objects(
             {
                 "properties": {
                     "show": _lit_bool(show_border),
-                    "color": _solid_color("#E2E8F0"),
+                    "color": _solid_color(border_hex),
                     "radius": _lit_num(6),
                 }
             }
@@ -171,6 +172,7 @@ def _make_textbox(
     tab_order: int,
     paragraphs: list[list[dict[str, Any]]],
     bg_hex: str = "#FFFFFF",
+    border_hex: str = "#E2E8F0",
 ) -> dict[str, Any]:
     return _wrap_visual(
         name,
@@ -191,7 +193,7 @@ def _make_textbox(
                     }
                 ]
             },
-            "visualContainerObjects": _container_objects(bg_hex=bg_hex),
+            "visualContainerObjects": _container_objects(bg_hex=bg_hex, border_hex=border_hex),
         },
     )
 
@@ -212,6 +214,8 @@ def _header_textbox(
         height=64,
         z=z,
         tab_order=1000,
+        bg_hex="#EEF2FF",
+        border_hex="#C7D2FE",
         paragraphs=[
             [
                 {
@@ -219,7 +223,7 @@ def _header_textbox(
                     "textStyle": {
                         "fontFamily": "Segoe UI Semibold",
                         "fontSize": "18pt",
-                        "color": "#0F172A",
+                        "color": "#1E1B4B",
                     },
                 }
             ],
@@ -229,7 +233,7 @@ def _header_textbox(
                     "textStyle": {
                         "fontFamily": "Segoe UI",
                         "fontSize": "9pt",
-                        "color": "#475569",
+                        "color": "#4338CA",
                     },
                 }
             ],
@@ -308,6 +312,7 @@ def _make_card(
     measure: str,
     label: str,
     value_color_hex: str = "#0F172A",
+    border_hex: str = "#E2E8F0",
     conditional_color_measure: str | None = None,
 ) -> dict[str, Any]:
     if conditional_color_measure:
@@ -353,7 +358,7 @@ def _make_card(
                     }
                 ],
             },
-            "visualContainerObjects": _container_objects(),
+            "visualContainerObjects": _container_objects(border_hex=border_hex),
             "drillFilterOtherVisuals": True,
         },
     )
@@ -461,7 +466,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
         _header_textbox(
             "p1_header",
             title="Executive Demand & Stockout Physics",
-            subtitle="FreshRetailNet-50K (4.83M rows, 18 cities, 898 stores) | Raw POS vs. MNAR latent demand & EB chronic stockouts",
+            subtitle="FreshRetailNet-50K (4.83M rows, 18 cities, 898 stores) | City & category IDs are anonymized in source data",
             width=760,
         ),
         _make_slicer(
@@ -474,7 +479,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=1100,
             table="dim_city",
             col="city_label",
-            header_label="City",
+            header_label="City (Anonymized)",
             mode="Dropdown",
         ),
         _make_slicer(
@@ -486,8 +491,8 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             z=1200,
             tab_order=1200,
             table="dim_product",
-            col="first_category_label",
-            header_label="Category",
+            col="Category Display",
+            header_label="Product Category",
             mode="Dropdown",
         ),
         _make_card(
@@ -500,7 +505,8 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="Raw POS Sales Units",
             label="Raw POS Sales Units [Empirical]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#2563EB",
+            border_hex="#BFDBFE",
         ),
         _make_card(
             "p1_kpi_mnar_rec",
@@ -513,6 +519,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="MNAR Recovered Demand Units",
             label="MNAR Recovered Demand [Causal]",
             value_color_hex="#0D9488",
+            border_hex="#99F6E4",
         ),
         _make_card(
             "p1_kpi_stockout",
@@ -524,7 +531,8 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2200,
             measure="Open-Hour Stockout Rate %",
             label="Open-Hour Stockout Rate [Empirical]",
-            value_color_hex="#B91C1C",
+            value_color_hex="#E11D48",
+            border_hex="#FECDD3",
         ),
         _make_card(
             "p1_kpi_chronic",
@@ -536,7 +544,8 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2300,
             measure="EB Confirmed Chronic Stores (95%)",
             label="EB Chronic Stores (95%) [Empirical]",
-            value_color_hex="#B45309",
+            value_color_hex="#D97706",
+            border_hex="#FDE68A",
         ),
         _make_chart(
             "p1_chart_demand_city",
@@ -553,8 +562,8 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             cat_col="city_label",
             cat_label="City",
             measures=[
-                ("MNAR Recovered Demand Units", "MNAR Recovered (SOTA)", "#1E3A5F"),
-                ("Raw POS Sales Units", "Raw POS Sales", "#64748B"),
+                ("MNAR Recovered Demand Units", "MNAR Recovered (SOTA)", "#3730A3"),
+                ("Raw POS Sales Units", "Raw POS Baseline", "#64748B"),
             ],
         ),
         _make_table(
@@ -583,7 +592,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
         _header_textbox(
             "p2_header",
             title="Two-Tier Reconciliation & MAPIE Conformal Intervals",
-            subtitle="348.7K 7-day holdout forecasts | MinT + KKT WLS vs. SeasonalNaive | Mondrian MAPIE 90% PI vs. Naive Gaussian",
+            subtitle="348.7K 7-day holdout forecasts | City IDs are anonymized in source data | MinT + KKT WLS vs. SeasonalNaive",
             width=760,
         ),
         _make_slicer(
@@ -596,7 +605,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=1100,
             table="dim_city",
             col="city_label",
-            header_label="City",
+            header_label="City (Anonymized)",
             mode="Dropdown",
         ),
         _make_slicer(
@@ -608,8 +617,8 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             z=1200,
             tab_order=1200,
             table="dim_fiscal_calendar",
-            col="split_label",
-            header_label="Dataset Split",
+            col="Split Display",
+            header_label="Evaluation Split",
             mode="Dropdown",
         ),
         _make_card(
@@ -622,7 +631,8 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="Store-SKU Holdout WAPE (SOTA)",
             label="Holdout WAPE (SOTA) [Causal]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#3730A3",
+            border_hex="#C7D2FE",
         ),
         _make_card(
             "p2_kpi_wape_naive",
@@ -633,8 +643,9 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             z=2100,
             tab_order=2100,
             measure="Store-SKU Holdout WAPE (Naive)",
-            label="Holdout WAPE (Naive) [Causal]",
+            label="Holdout WAPE (Naive Baseline)",
             value_color_hex="#64748B",
+            border_hex="#CBD5E1",
         ),
         _make_card(
             "p2_kpi_mapie_cov",
@@ -646,6 +657,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2200,
             measure="MAPIE 90% PI Empirical Coverage",
             label="MAPIE 90% PI Cov (Target 88-92%)",
+            border_hex="#A7F3D0",
             conditional_color_measure="MAPIE Coverage Status Hex",
         ),
         _make_card(
@@ -659,6 +671,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="MAPIE 90% PI Coverage (Uncensored Eval)",
             label="MAPIE Cov (0-Stockout) [Empirical]",
             value_color_hex="#0D9488",
+            border_hex="#99F6E4",
         ),
         _make_chart(
             "p2_chart_wape_city",
@@ -675,9 +688,9 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             cat_col="city_label",
             cat_label="City",
             measures=[
-                ("Store-SKU Holdout WAPE (SOTA)", "SOTA Reconciled WAPE", "#1E3A5F"),
+                ("Store-SKU Holdout WAPE (SOTA)", "SOTA Reconciled WAPE", "#3730A3"),
                 ("Store-SKU Holdout WAPE (Naive)", "Naive Baseline WAPE", "#64748B"),
-                ("Store-SKU Holdout WAPE vs Raw POS (SOTA)", "SOTA vs Raw POS", "#3B82F6"),
+                ("Store-SKU Holdout WAPE vs Raw POS (SOTA)", "SOTA vs Raw POS", "#0284C7"),
             ],
         ),
         _make_chart(
@@ -697,7 +710,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measures=[
                 ("MAPIE 90% PI Empirical Coverage", "Mondrian MAPIE (MNAR)", "#0D9488"),
                 ("Naive Gaussian 90% PI Coverage", "Naive Gaussian", "#64748B"),
-                ("MAPIE 90% PI Coverage vs Raw POS", "MAPIE vs Raw POS", "#3B82F6"),
+                ("MAPIE 90% PI Coverage vs Raw POS", "MAPIE vs Raw POS", "#2563EB"),
             ],
         ),
     ]
@@ -718,8 +731,8 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             z=1100,
             tab_order=1100,
             table="fct_ascm_rainstorm_series",
-            col="period",
-            header_label="Rainstorm Period",
+            col="Period Display",
+            header_label="Rainstorm Window",
             mode="Dropdown",
         ),
         _make_card(
@@ -732,7 +745,8 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="DoubleML Elasticity (MNAR Pooled)",
             label="DoubleML Theta (MNAR) [Causal]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#7C3AED",
+            border_hex="#DDD6FE",
         ),
         _make_card(
             "p3_kpi_dml_delta",
@@ -745,6 +759,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="DoubleML Raw-vs-Recovered Delta",
             label="Attenuation Bias Recovered [Causal]",
             value_color_hex="#D97706",
+            border_hex="#FDE68A",
         ),
         _make_card(
             "p3_kpi_placebo",
@@ -756,6 +771,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2200,
             measure="DoubleML Placebo p-Value",
             label="Placebo p-Value (Pass > 0.05)",
+            border_hex="#A7F3D0",
             conditional_color_measure="DoubleML Placebo Status Hex",
         ),
         _make_card(
@@ -769,6 +785,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="ASCM Rainstorm Demand Surge %",
             label="Apr 18-23 Storm Surge [Causal]",
             value_color_hex="#0D9488",
+            border_hex="#99F6E4",
         ),
         _make_chart(
             "p3_chart_elasticity",
@@ -782,10 +799,10 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             title="DoubleML PLR vs. Naive OLS Elasticity Benchmarks",
             subtitle="[Causal Estimate] Semi-elasticity theta across pooled, stratum & placebo specifications",
             cat_table="fct_causal_elasticity_summary",
-            cat_col="label",
-            cat_label="Specification",
+            cat_col="Specification Display",
+            cat_label="Causal Specification",
             measures=[
-                ("Causal Elasticity Theta", "Theta (Semi-Elasticity)", "#1E3A5F"),
+                ("Causal Elasticity Theta", "Semi-Elasticity Theta", "#7C3AED"),
             ],
         ),
         _make_chart(
@@ -803,7 +820,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             cat_col="dt",
             cat_label="Date",
             measures=[
-                ("ASCM Treated Actual", "Treated Actual", "#1E3A5F"),
+                ("ASCM Treated Actual", "Treated Actual", "#2563EB"),
                 ("ASCM Synthetic Counterfactual", "ASCM Counterfactual", "#64748B"),
             ],
         ),
@@ -818,11 +835,11 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             title="Causal Identification & Placebo Refutation Table (DoubleML PLR vs. Naive OLS)",
             subtitle="[Causal Estimate] Full stratum estimates, implied 10% discount lift & refutation p-values",
             columns=[
-                ("col", "fct_causal_elasticity_summary", "label", "Specification"),
-                ("col", "fct_causal_elasticity_summary", "method", "Method"),
-                ("col", "fct_causal_elasticity_summary", "target_name", "Target"),
+                ("col", "fct_causal_elasticity_summary", "Specification Display", "Specification"),
+                ("col", "fct_causal_elasticity_summary", "Method Display", "Estimation Method"),
+                ("col", "fct_causal_elasticity_summary", "Target Display", "Outcome Target"),
                 ("meas", "_Measures", "Causal Elasticity Theta", "Theta"),
-                ("meas", "_Measures", "Implied 10% Discount Lift %", "10% Disc Lift"),
+                ("meas", "_Measures", "Implied 10% Discount Lift %", "10% Discount Lift"),
                 ("meas", "_Measures", "Causal p-Value", "p-Value"),
             ],
         ),
@@ -915,7 +932,8 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="Sim Dynamic MILP Margin ($)",
             label="Dynamic MILP Margin [Calibrated Sim]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#3730A3",
+            border_hex="#C7D2FE",
         ),
         _make_card(
             "p4_kpi_uplift_usd",
@@ -927,7 +945,8 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2100,
             measure="Sim Dynamic MILP Margin Uplift ($)",
             label="MILP Margin Uplift vs Naive [Sim]",
-            value_color_hex="#15803D",
+            value_color_hex="#059669",
+            border_hex="#A7F3D0",
         ),
         _make_card(
             "p4_kpi_spoilage",
@@ -940,6 +959,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="Sim MILP Spoilage Units Saved",
             label="Spoilage Units Saved [Calibrated Sim]",
             value_color_hex="#0D9488",
+            border_hex="#99F6E4",
         ),
         _make_card(
             "p4_kpi_qmc_vr",
@@ -952,6 +972,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="Sim Sobol QMC Variance Reduction (8192)",
             label="Sobol QMC Var Red (8192) [Sim]",
             value_color_hex="#D97706",
+            border_hex="#FDE68A",
         ),
         _make_table(
             "p4_table_milp_city",
@@ -987,7 +1008,7 @@ def build_all_p1_page_visuals() -> dict[str, list[dict[str, Any]]]:
             cat_col="n_trials",
             cat_label="Trials (N)",
             measures=[
-                ("Sobol QMC Standard Error", "Sobol QMC SE (SOTA)", "#1E3A5F"),
+                ("Sobol QMC Standard Error", "Sobol QMC SE (SOTA)", "#0D9488"),
                 ("PRNG MC Standard Error", "Naive PRNG SE", "#64748B"),
             ],
         ),

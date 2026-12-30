@@ -28,7 +28,7 @@
               },
               "queryRef": "dim_stratum.stratum_label",
               "nativeQueryRef": "stratum_label",
-              "displayName": "Stratum"
+              "displayName": "Cohort Stratum"
             }
           ]
         },
@@ -80,7 +80,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1E3A5F'"
+                      "Value": "'#E11D48'"
                     }
                   }
                 }

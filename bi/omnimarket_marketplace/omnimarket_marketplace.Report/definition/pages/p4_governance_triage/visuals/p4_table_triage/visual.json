@@ -38,12 +38,12 @@
                       "Entity": "fact_incident_triage_gates"
                     }
                   },
-                  "Property": "gate_id"
+                  "Property": "Gate Display"
                 }
               },
-              "queryRef": "fact_incident_triage_gates.gate_id",
-              "nativeQueryRef": "gate_id",
-              "displayName": "Gate ID"
+              "queryRef": "fact_incident_triage_gates.Gate Display",
+              "nativeQueryRef": "Gate Display",
+              "displayName": "Governance Gate"
             },
             {
               "field": {

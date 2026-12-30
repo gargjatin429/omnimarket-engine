@@ -23,12 +23,12 @@
                       "Entity": "fct_causal_elasticity_summary"
                     }
                   },
-                  "Property": "label"
+                  "Property": "Specification Display"
                 }
               },
-              "queryRef": "fct_causal_elasticity_summary.label",
-              "nativeQueryRef": "label",
-              "displayName": "Specification"
+              "queryRef": "fct_causal_elasticity_summary.Specification Display",
+              "nativeQueryRef": "Specification Display",
+              "displayName": "Causal Specification"
             }
           ]
         },
@@ -47,7 +47,7 @@
               },
               "queryRef": "_Measures.Causal Elasticity Theta",
               "nativeQueryRef": "Causal Elasticity Theta",
-              "displayName": "Theta (Semi-Elasticity)"
+              "displayName": "Semi-Elasticity Theta"
             }
           ]
         }
@@ -65,7 +65,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1E3A5F'"
+                      "Value": "'#7C3AED'"
                     }
                   }
                 }

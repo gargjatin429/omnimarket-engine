@@ -47,7 +47,7 @@
               },
               "queryRef": "_Measures.Forensics SOTA Score",
               "nativeQueryRef": "Forensics SOTA Score",
-              "displayName": "SOTA"
+              "displayName": "SOTA Upgrade"
             },
             {
               "field": {
@@ -80,7 +80,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1E3A5F'"
+                      "Value": "'#3730A3'"
                     }
                   }
                 }

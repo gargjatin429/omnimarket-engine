@@ -23,12 +23,12 @@
                       "Entity": "dim_channel"
                     }
                   },
-                  "Property": "channel_key"
+                  "Property": "Channel Display"
                 }
               },
-              "queryRef": "dim_channel.channel_key",
-              "nativeQueryRef": "channel_key",
-              "displayName": "Channel"
+              "queryRef": "dim_channel.Channel Display",
+              "nativeQueryRef": "Channel Display",
+              "displayName": "Ad Channel (Anonymized)"
             }
           ]
         },
@@ -62,7 +62,7 @@
               },
               "queryRef": "_Measures.Criteo Owen Coalitional Share",
               "nativeQueryRef": "Criteo Owen Coalitional Share",
-              "displayName": "Owen"
+              "displayName": "Owen Coalitional"
             },
             {
               "field": {
@@ -77,7 +77,7 @@
               },
               "queryRef": "_Measures.Criteo Last-Click Share",
               "nativeQueryRef": "Criteo Last-Click Share",
-              "displayName": "Last-Click"
+              "displayName": "Last-Click (Naive)"
             },
             {
               "field": {
@@ -107,7 +107,7 @@
               },
               "queryRef": "_Measures.Criteo Shapley Share",
               "nativeQueryRef": "Criteo Shapley Share",
-              "displayName": "Shapley"
+              "displayName": "Exact Shapley"
             },
             {
               "field": {
@@ -155,7 +155,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1E3A5F'"
+                      "Value": "'#3730A3'"
                     }
                   }
                 }
@@ -227,7 +227,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#3B82F6'"
+                      "Value": "'#2563EB'"
                     }
                   }
                 }
@@ -245,7 +245,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#8B5CF6'"
+                      "Value": "'#7C3AED'"
                     }
                   }
                 }

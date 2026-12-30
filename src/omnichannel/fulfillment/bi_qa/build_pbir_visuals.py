@@ -83,6 +83,7 @@ def _container_objects(
     subtitle: str | None = None,
     show_border: bool = True,
     bg_hex: str = "#FFFFFF",
+    border_hex: str = "#E2E8F0",
 ) -> dict[str, Any]:
     objs: dict[str, Any] = {
         "background": [
@@ -98,7 +99,7 @@ def _container_objects(
             {
                 "properties": {
                     "show": _lit_bool(show_border),
-                    "color": _solid_color("#E2E8F0"),
+                    "color": _solid_color(border_hex),
                     "radius": _lit_num(6),
                 }
             }
@@ -171,6 +172,7 @@ def _make_textbox(
     tab_order: int,
     paragraphs: list[list[dict[str, Any]]],
     bg_hex: str = "#FFFFFF",
+    border_hex: str = "#E2E8F0",
 ) -> dict[str, Any]:
     return _wrap_visual(
         name,
@@ -191,7 +193,7 @@ def _make_textbox(
                     }
                 ]
             },
-            "visualContainerObjects": _container_objects(bg_hex=bg_hex),
+            "visualContainerObjects": _container_objects(bg_hex=bg_hex, border_hex=border_hex),
         },
     )
 
@@ -212,6 +214,8 @@ def _header_textbox(
         height=64,
         z=z,
         tab_order=1000,
+        bg_hex="#EEF2FF",
+        border_hex="#C7D2FE",
         paragraphs=[
             [
                 {
@@ -219,7 +223,7 @@ def _header_textbox(
                     "textStyle": {
                         "fontFamily": "Segoe UI Semibold",
                         "fontSize": "18pt",
-                        "color": "#0F172A",
+                        "color": "#1E1B4B",
                     },
                 }
             ],
@@ -229,7 +233,7 @@ def _header_textbox(
                     "textStyle": {
                         "fontFamily": "Segoe UI",
                         "fontSize": "9pt",
-                        "color": "#475569",
+                        "color": "#4338CA",
                     },
                 }
             ],
@@ -308,6 +312,7 @@ def _make_card(
     measure: str,
     label: str,
     value_color_hex: str = "#0F172A",
+    border_hex: str = "#E2E8F0",
     conditional_color_measure: str | None = None,
 ) -> dict[str, Any]:
     if conditional_color_measure:
@@ -353,7 +358,7 @@ def _make_card(
                     }
                 ],
             },
-            "visualContainerObjects": _container_objects(),
+            "visualContainerObjects": _container_objects(border_hex=border_hex),
             "drillFilterOtherVisuals": True,
         },
     )
@@ -486,8 +491,8 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             z=1200,
             tab_order=1200,
             table="fact_h3_hourly_ops",
-            col="scenario",
-            header_label="Scenario",
+            col="Scenario Display",
+            header_label="Fulfillment Leg",
             mode="Dropdown",
         ),
         _make_card(
@@ -500,7 +505,8 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="Total Fulfillment Orders",
             label="Total Clean Orders [Empirical]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#2563EB",
+            border_hex="#BFDBFE",
         ),
         _make_card(
             "p1_kpi_active_dwell",
@@ -513,6 +519,7 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="Mean Active Dwell (min)",
             label="Active Dwell 08-20h (min) [Empirical]",
             value_color_hex="#0D9488",
+            border_hex="#99F6E4",
         ),
         _make_card(
             "p1_kpi_naive_ratio",
@@ -525,6 +532,7 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="Naive vs Active Dwell Ratio",
             label="Naive / Active Dwell Ratio [Empirical]",
             value_color_hex="#D97706",
+            border_hex="#FDE68A",
         ),
         _make_card(
             "p1_kpi_late_breach",
@@ -536,7 +544,8 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2300,
             measure="Pickup Late SLA Breach %",
             label="Pickup Late SLA Breach % [Empirical]",
-            value_color_hex="#B91C1C",
+            value_color_hex="#E11D48",
+            border_hex="#FECDD3",
         ),
         _make_chart(
             "p1_chart_dwell_city",
@@ -551,10 +560,10 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             subtitle="[Empirical Fact] Overnight sleep inflation removed via 08:00-20:00 operating clock",
             cat_table="dim_city",
             cat_col="city_name",
-            cat_label="City",
+            cat_label="City Name",
             measures=[
-                ("Mean Active Dwell (min)", "Active Dwell (min)", "#1E3A5F"),
-                ("Mean Naive Raw Elapsed (min)", "Naive Elapsed (min)", "#64748B"),
+                ("Mean Active Dwell (min)", "Active Dwell (SOTA)", "#3730A3"),
+                ("Mean Naive Raw Elapsed (min)", "Naive Wall-Clock", "#64748B"),
             ],
         ),
         _make_table(
@@ -608,8 +617,8 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             z=1200,
             tab_order=1200,
             table="fact_conformal_eta_strata",
-            col="scenario",
-            header_label="Scenario",
+            col="Scenario Display",
+            header_label="Fulfillment Leg",
             mode="Dropdown",
         ),
         _make_card(
@@ -622,7 +631,8 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="Mondrian CQR Coverage %",
             label="Mondrian CQR 90% Cov [Empirical]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#3730A3",
+            border_hex="#C7D2FE",
         ),
         _make_card(
             "p2_kpi_cqr_winkler",
@@ -635,6 +645,7 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="Mondrian CQR Winkler Score",
             label="Mondrian Winkler Score [Empirical]",
             value_color_hex="#0D9488",
+            border_hex="#99F6E4",
         ),
         _make_card(
             "p2_kpi_rvine_ll",
@@ -646,7 +657,8 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2200,
             measure="R-Vine OOT Log-Likelihood",
             label="4D R-Vine OOT LogLik [Empirical]",
-            value_color_hex="#3B82F6",
+            value_color_hex="#7C3AED",
+            border_hex="#DDD6FE",
         ),
         _make_card(
             "p2_kpi_eb_breach",
@@ -658,7 +670,8 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2300,
             measure="EB Mean Courier Breach %",
             label="EB Courier Breach % [Empirical]",
-            value_color_hex="#B45309",
+            value_color_hex="#D97706",
+            border_hex="#FDE68A",
         ),
         _make_chart(
             "p2_chart_conformal_compare",
@@ -673,10 +686,10 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             subtitle="[Empirical Fact] Lower Winkler Score & tighter width at 90% nominal coverage",
             cat_table="fact_conformal_eta_strata",
             cat_col="method_label",
-            cat_label="Method",
+            cat_label="Conformal Method",
             measures=[
-                ("Conformal Mean Width (min)", "Mean Width (min)", "#1E3A5F"),
-                ("Conformal Winkler Score (min)", "Winkler Score (min)", "#64748B"),
+                ("Conformal Mean Width (min)", "Mean Width (min)", "#3730A3"),
+                ("Conformal Winkler Score (min)", "Winkler Score (min)", "#0284C7"),
             ],
         ),
         _make_chart(
@@ -694,7 +707,7 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             cat_col="tier",
             cat_label="Feature Tier",
             measures=[
-                ("ETA Ablation MAE (min)", "MAE (min)", "#1E3A5F"),
+                ("ETA Ablation MAE (min)", "MAE (min)", "#2563EB"),
                 ("ETA Ablation Median AE (min)", "Median AE (min)", "#0D9488"),
             ],
         ),
@@ -794,7 +807,8 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="Base Case SOTA Total Cost ($)",
             label="Base SOTA Cost ($8/$10) [Sim]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#3730A3",
+            border_hex="#C7D2FE",
         ),
         _make_card(
             "p3_kpi_whatif_cost",
@@ -807,6 +821,7 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="What-If SOTA Total Cost ($)",
             label="What-If Re-Priced Cost [Sim]",
             value_color_hex="#D97706",
+            border_hex="#FDE68A",
         ),
         _make_card(
             "p3_kpi_savings_psa",
@@ -818,7 +833,8 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2200,
             measure="Base Case Savings vs PSA Erlang-C ($)",
             label="Savings vs PSA Erlang-C [Sim]",
-            value_color_hex="#15803D",
+            value_color_hex="#059669",
+            border_hex="#A7F3D0",
         ),
         _make_card(
             "p3_kpi_sota_sla",
@@ -831,6 +847,7 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="Base Case SOTA SLA %",
             label="SOTA OOT SLA Attainment [Sim]",
             value_color_hex="#0D9488",
+            border_hex="#99F6E4",
         ),
         _make_chart(
             "p3_chart_staffing_city",
@@ -845,9 +862,9 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             subtitle="[Calibrated Simulation] Base case ($8/hr, $10/breach) total wage + SLA penalty cost by city",
             cat_table="dim_city",
             cat_col="city_name",
-            cat_label="City",
+            cat_label="City Name",
             measures=[
-                ("Base Case SOTA Total Cost ($)", "SOTA Erlang-X MILP ($)", "#1E3A5F"),
+                ("Base Case SOTA Total Cost ($)", "SOTA Erlang-X MILP ($)", "#3730A3"),
                 ("Base Case PSA Erlang-C Cost ($)", "PSA Erlang-C ($)", "#64748B"),
                 ("Base Case Flat Erlang-C Cost ($)", "Flat Erlang-C ($)", "#94A3B8"),
             ],
@@ -903,6 +920,7 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="P2 SLA Gates Passed",
             label="Pillar 2 SLA Gates Passed [Empirical]",
+            border_hex="#A7F3D0",
             conditional_color_measure="P2 SLA Status Color Hex",
         ),
         _make_card(
@@ -915,6 +933,7 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2100,
             measure="P2 SLA Pass Rate",
             label="Pillar 2 SLA Pass Rate [Empirical]",
+            border_hex="#A7F3D0",
             conditional_color_measure="P2 SLA Status Color Hex",
         ),
         _make_card(
@@ -927,7 +946,8 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2200,
             measure="Trajectory Stationary Dwell %",
             label="51.12M-Ping Stationary Dwell [Empirical]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#3730A3",
+            border_hex="#C7D2FE",
         ),
         _make_table(
             "p4_table_triage",
@@ -941,7 +961,7 @@ def build_all_fulfillment_page_visuals() -> dict[str, list[dict[str, Any]]]:
             subtitle="[Empirical Fact] Verbatim audit outcomes from 10.65M LaDe runs, HiGHS MILP & Tabular Editor 2.29.0 BPA",
             columns=[
                 ("col", "fact_incident_triage_gates", "module_name", "Module"),
-                ("col", "fact_incident_triage_gates", "gate_id", "Gate ID"),
+                ("col", "fact_incident_triage_gates", "Gate Display", "Governance Gate"),
                 ("col", "fact_incident_triage_gates", "status_label", "Status"),
                 ("col", "fact_incident_triage_gates", "diagnosis", "Verified Audit Evidence"),
             ],

@@ -14,6 +14,15 @@ table dim_channel
 		summarizeBy: none
 		sourceColumn: owen_union
 
+	column 'Channel Display' = IF(dim_channel[channel_key] = "CH_10_OTHER", "Other Channels (Long Tail)", "Channel " & FORMAT(dim_channel[channel_rank], "00") & " (cat9 " & MID(dim_channel[channel_key], 12, 20) & ")")
+		dataType: string
+		sortByColumn: channel_rank
+		summarizeBy: none
+
+	column 'Union Display' = SUBSTITUTE(dim_channel[owen_union], "_", " ")
+		dataType: string
+		summarizeBy: none
+
 	partition dim_channel = m
 		mode: import
 		source =

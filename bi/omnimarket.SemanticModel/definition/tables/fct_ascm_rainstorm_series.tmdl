@@ -25,6 +25,10 @@ table fct_ascm_rainstorm_series
 		dataType: double
 		sourceColumn: gap_log_points
 
+	column 'Period Display' = SWITCH(fct_ascm_rainstorm_series[period], "pre", "Pre-Storm Baseline", "storm", "Rainstorm Window (Apr 18-23)", fct_ascm_rainstorm_series[period])
+		dataType: string
+		summarizeBy: none
+
 	partition fct_ascm_rainstorm_series-partition = m
 		mode: import
 		source =

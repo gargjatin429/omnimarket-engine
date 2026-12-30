@@ -23,12 +23,12 @@
                       "Entity": "dim_product"
                     }
                   },
-                  "Property": "first_category_label"
+                  "Property": "Category Display"
                 }
               },
-              "queryRef": "dim_product.first_category_label",
-              "nativeQueryRef": "first_category_label",
-              "displayName": "Category"
+              "queryRef": "dim_product.Category Display",
+              "nativeQueryRef": "Category Display",
+              "displayName": "Product Category"
             }
           ]
         }
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Category'"
+                  "Value": "'Product Category'"
                 }
               }
             },

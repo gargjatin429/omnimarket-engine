@@ -4,6 +4,10 @@ table fact_h3_hourly_ops
 		dataType: string
 		sourceColumn: scenario
 
+	column 'Scenario Display' = SWITCH(fact_h3_hourly_ops[scenario], "pickup", "Pickup", "delivery", "Delivery", fact_h3_hourly_ops[scenario])
+		dataType: string
+		summarizeBy: none
+
 	column city_code
 		dataType: string
 		isHidden

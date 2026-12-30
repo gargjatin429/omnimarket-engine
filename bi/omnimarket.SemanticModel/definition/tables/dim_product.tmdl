@@ -47,6 +47,11 @@ table dim_product
 		dataType: int64
 		sourceColumn: observed_rows
 
+	column 'Category Display' = "Category " & FORMAT(dim_product[first_category_id], "00")
+		dataType: string
+		sortByColumn: first_category_id
+		summarizeBy: none
+
 	hierarchy 'Product Hierarchy'
 
 		level 'Management Group'

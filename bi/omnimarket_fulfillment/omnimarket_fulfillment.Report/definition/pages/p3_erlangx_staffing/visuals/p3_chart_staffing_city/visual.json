@@ -28,7 +28,7 @@
               },
               "queryRef": "dim_city.city_name",
               "nativeQueryRef": "city_name",
-              "displayName": "City"
+              "displayName": "City Name"
             }
           ]
         },
@@ -95,7 +95,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1E3A5F'"
+                      "Value": "'#3730A3'"
                     }
                   }
                 }

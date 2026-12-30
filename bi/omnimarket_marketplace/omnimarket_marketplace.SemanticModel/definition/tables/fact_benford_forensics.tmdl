@@ -44,6 +44,14 @@ table fact_benford_forensics
 		summarizeBy: sum
 		sourceColumn: summation_expected_bin_pct
 
+	column 'Series Display' = SWITCH(fact_benford_forensics[series_name], "merrec_buy_comp_price_usd", "Mercari Order Prices (USD)", "merrec_product_price_deltas_usd", "Mercari Price Deltas (USD)", "criteo_scaled_cost_16m", "Criteo Ad Cost (16.5M)", "criteo_scaled_cpo_16m", "Criteo Cost Per Order (16.5M)", SUBSTITUTE(fact_benford_forensics[series_name], "_", " "))
+		dataType: string
+		summarizeBy: none
+
+	column 'Conformity Display' = SWITCH(fact_benford_forensics[first_two_digits_conformity], "non_conforming", "Non-Conforming", "close_conformity", "Close Conformity", "acceptable_conformity", "Acceptable Conformity", SUBSTITUTE(fact_benford_forensics[first_two_digits_conformity], "_", " "))
+		dataType: string
+		summarizeBy: none
+
 	partition fact_benford_forensics = m
 		mode: import
 		source =

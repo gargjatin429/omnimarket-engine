@@ -28,7 +28,7 @@
               },
               "queryRef": "fact_conformal_eta_strata.method_label",
               "nativeQueryRef": "method_label",
-              "displayName": "Method"
+              "displayName": "Conformal Method"
             }
           ]
         },
@@ -80,7 +80,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1E3A5F'"
+                      "Value": "'#3730A3'"
                     }
                   }
                 }
@@ -98,7 +98,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#64748B'"
+                      "Value": "'#0284C7'"
                     }
                   }
                 }

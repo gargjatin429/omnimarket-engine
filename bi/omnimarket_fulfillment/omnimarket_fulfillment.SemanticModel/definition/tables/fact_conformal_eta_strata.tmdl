@@ -12,6 +12,10 @@ table fact_conformal_eta_strata
 		dataType: string
 		sourceColumn: scenario
 
+	column 'Scenario Display' = SWITCH(fact_conformal_eta_strata[scenario], "pickup", "Pickup", "delivery", "Delivery", fact_conformal_eta_strata[scenario])
+		dataType: string
+		summarizeBy: none
+
 	column city_code
 		dataType: string
 		isHidden
