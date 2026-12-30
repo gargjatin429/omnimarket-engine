@@ -18,6 +18,7 @@ Built with every Pillar 1 BI audit lesson baked in:
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -27,7 +28,54 @@ from typing import Any
 
 import polars as pl
 
+from omnichannel.config import Settings
 from omnichannel.fulfillment.bi_qa.build_pbir_visuals import write_fulfillment_pbir_visuals
+
+PORTABLE_SEMANTIC_EXPORT_ROOT = "<SET_LOCAL_DATA_ROOT>/data/gold/lade_semantic"
+
+
+def resolve_p2_semantic_root(semantic_export_dir: Path, *, portable: bool = False) -> str:
+    """Return POSIX absolute path for local Power BI Refresh, or an OS-agnostic placeholder."""
+    if portable:
+        return PORTABLE_SEMANTIC_EXPORT_ROOT
+    return semantic_export_dir.resolve().as_posix()
+
+
+def write_p2_expressions_tmdl(
+    repo_root: Path | None = None,
+    *,
+    data_root: str | None = None,
+    portable: bool = False,
+) -> str:
+    """Write `expressions.tmdl` for `bi/omnimarket_fulfillment/` with validated `SemanticExportRoot`."""
+    root = repo_root or Settings.from_env().repo_root
+    sm_def = (
+        root
+        / "bi"
+        / "omnimarket_fulfillment"
+        / "omnimarket_fulfillment.SemanticModel"
+        / "definition"
+    )
+    default_dir = root / "data" / "gold" / "lade_semantic"
+    resolved = data_root or resolve_p2_semantic_root(default_dir, portable=portable)
+    normalized = resolved.strip().replace("\\", "/").rstrip("/")
+    if not portable and not (
+        normalized.startswith("/")
+        or (len(normalized) >= 3 and normalized[0].isalpha() and normalized[1:3] == ":/")
+    ):
+        raise ValueError(
+            f"Power BI File.Contents() requires an absolute SemanticExportRoot path, got {normalized!r}"
+        )
+
+    expr_text = "\n".join(
+        [
+            f'expression SemanticExportRoot = "{normalized}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
+            "",
+        ]
+    )
+    sm_def.mkdir(parents=True, exist_ok=True)
+    (sm_def / "expressions.tmdl").write_text(expr_text, encoding="utf-8")
+    return normalized
 
 
 def find_tabular_editor_exe() -> Path | None:
@@ -76,7 +124,8 @@ def _build_parquet_table_bim(
 
     m_expr = [
         "let",
-        f'    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/{table_name}.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])',
+        '    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(SemanticExportRoot), "\\", "/"), "/"),',
+        f'    Source = Parquet.Document(File.Contents(RootClean & "/{table_name}.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])',
         "in",
         "    Source",
     ]
@@ -405,7 +454,11 @@ def _build_measures() -> list[dict[str, Any]]:
     ]
 
 
-def build_fulfillment_bim(semantic_export_dir: Path) -> dict[str, Any]:
+def build_fulfillment_bim(
+    semantic_export_dir: Path,
+    *,
+    portable_dataroot: bool = True,
+) -> dict[str, Any]:
     """Build complete Tabular Model BIM JSON for `omnimarket_fulfillment`."""
     tables: list[dict[str, Any]] = []
 
@@ -520,7 +573,7 @@ def build_fulfillment_bim(semantic_export_dir: Path) -> dict[str, Any]:
         )
     ]
 
-    export_posix = semantic_export_dir.resolve().as_posix()
+    export_posix = resolve_p2_semantic_root(semantic_export_dir, portable=portable_dataroot)
     return {
         "name": "omnimarket_fulfillment",
         "compatibilityLevel": 1601,
@@ -792,11 +845,13 @@ def compile_pbip_with_tabular_editor(
     semantic_export_dir: Path,
     project_dir: Path,
     bpa_rules_path: Path,
+    *,
+    portable_dataroot: bool = True,
 ) -> dict[str, Any]:
     """Compile BIM -> TMDL via Tabular Editor 2 CLI and run Best Practice Analyzer."""
     _write_pbip_and_pbir_shell(project_dir)
 
-    bim_dict = build_fulfillment_bim(semantic_export_dir)
+    bim_dict = build_fulfillment_bim(semantic_export_dir, portable_dataroot=portable_dataroot)
     tmp_bim = semantic_export_dir / "_omnimarket_fulfillment_tmp.bim"
     tmp_bim.write_text(json.dumps(bim_dict, indent=2) + "\n", encoding="utf-8")
 
@@ -839,3 +894,40 @@ def compile_pbip_with_tabular_editor(
         "bpa_violations": bpa_lines,
         "bpa_returncode": res_bpa.returncode,
     }
+
+
+def _main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Build or configure local SemanticExportRoot for bi/omnimarket_fulfillment/."
+    )
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--set-local-dataroot",
+        action="store_true",
+        help="Write this machine's resolved POSIX semantic path into expressions.tmdl.",
+    )
+    group.add_argument(
+        "--portable-dataroot",
+        action="store_true",
+        help="Write OS-agnostic placeholder token into expressions.tmdl (zero local paths).",
+    )
+    parser.add_argument(
+        "--data-root",
+        type=str,
+        default=None,
+        help="Explicit absolute SemanticExportRoot path to write when using --set-local-dataroot.",
+    )
+    args = parser.parse_args()
+    root = Settings.from_env().repo_root
+    if args.set_local_dataroot:
+        written = write_p2_expressions_tmdl(root, data_root=args.data_root, portable=False)
+        print(f"Updated expressions.tmdl SemanticExportRoot -> {written}")
+    elif args.portable_dataroot:
+        written = write_p2_expressions_tmdl(root, portable=True)
+        print(f"Updated expressions.tmdl SemanticExportRoot -> {written}")
+    else:
+        parser.print_help()
+
+
+if __name__ == "__main__":
+    _main()

@@ -53,7 +53,8 @@ table fact_eb_h3_sla
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/fact_eb_h3_sla.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(SemanticExportRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/fact_eb_h3_sla.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
 				in
 				    Source
 

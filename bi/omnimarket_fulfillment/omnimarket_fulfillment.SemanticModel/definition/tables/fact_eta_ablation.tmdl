@@ -36,7 +36,8 @@ table fact_eta_ablation
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/fact_eta_ablation.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(SemanticExportRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/fact_eta_ablation.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
 				in
 				    Source
 

@@ -86,7 +86,8 @@ table fct_forecasts_store_sku
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_forecasts_store_sku.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/fct_forecasts_store_sku.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
 				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"city_id", Int64.Type}, {"store_id", Int64.Type}, {"product_id", Int64.Type}, {"horizon_step", Int64.Type}, {"y_hat_naive", type number}, {"y_reconciled", type number}, {"naive_pi90_lo", type number}, {"naive_pi90_hi", type number}, {"mapie_pi90_lo", type number}, {"mapie_pi90_hi", type number}, {"actual_mnar_demand", type number}, {"actual_raw_sale", type number}, {"stock_hour6_22_cnt", Int64.Type}, {"mapie_covered_flag", Int64.Type}, {"naive_covered_flag", Int64.Type}, {"mapie_covered_raw_flag", Int64.Type}})
 				in
 				    Typed

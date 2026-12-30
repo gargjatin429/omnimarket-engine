@@ -86,7 +86,8 @@ table fact_h3_hourly_ops
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/fact_h3_hourly_ops.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(SemanticExportRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/fact_h3_hourly_ops.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
 				in
 				    Source
 

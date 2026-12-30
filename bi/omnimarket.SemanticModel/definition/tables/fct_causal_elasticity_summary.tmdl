@@ -49,7 +49,8 @@ table fct_causal_elasticity_summary
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_causal_elasticity_summary.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/fct_causal_elasticity_summary.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
 				    Typed = Table.TransformColumnTypes(Source, {{"label", type text}, {"method", type text}, {"target_name", type text}, {"n_obs", Int64.Type}, {"theta", type number}, {"se", type number}, {"ci_low_95", type number}, {"ci_high_95", type number}, {"t_stat", type number}, {"p_value", type number}, {"implied_10pct_discount_lift_pct", type number}})
 				in
 				    Typed

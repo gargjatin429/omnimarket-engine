@@ -20,7 +20,8 @@ table dim_city
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(SemanticExportRoot & "/dim_city.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(SemanticExportRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/dim_city.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
 				in
 				    Source
 

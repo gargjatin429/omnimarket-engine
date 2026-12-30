@@ -173,10 +173,28 @@ def _assert_valid_pbir_v2_shell(project_dir: Path, name: str) -> None:
 
 def test_p2_m5_pbir_v2_shell_complete() -> None:
     repo_root = Settings.from_env().repo_root
-    _assert_valid_pbir_v2_shell(
-        repo_root / "bi" / "omnimarket_fulfillment", "omnimarket_fulfillment"
+    project_dir = repo_root / "bi" / "omnimarket_fulfillment"
+    _assert_valid_pbir_v2_shell(project_dir, "omnimarket_fulfillment")
+    assert not list(project_dir.rglob("diagramLayout.json"))
+
+    # Option B portability guard: zero local drive paths committed in Pillar 2 expressions.tmdl
+    sm_def = project_dir / "omnimarket_fulfillment.SemanticModel" / "definition"
+    expr_text = (sm_def / "expressions.tmdl").read_text(encoding="utf-8")
+    assert "<SET_LOCAL_DATA_ROOT>/data/gold/lade_semantic" in expr_text
+    assert "C:/" not in expr_text
+    assert "C:\\" not in expr_text
+    parquet_tmdls = [
+        p
+        for p in (sm_def / "tables").glob("*.tmdl")
+        if "File.Contents(" in p.read_text(encoding="utf-8")
+    ]
+    assert len(parquet_tmdls) == 13
+    assert all(
+        'Text.TrimEnd(Text.Replace(Text.Trim(SemanticExportRoot), "\\", "/"), "/")'
+        in p.read_text(encoding="utf-8")
+        and 'File.Contents(RootClean & "/' in p.read_text(encoding="utf-8")
+        for p in parquet_tmdls
     )
-    assert not list((repo_root / "bi" / "omnimarket_fulfillment").rglob("diagramLayout.json"))
 
 
 def test_p2_m5_light_executive_theme_and_visual_bindings() -> None:

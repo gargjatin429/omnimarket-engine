@@ -29,7 +29,8 @@ table fct_ascm_rainstorm_series
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/fct_ascm_rainstorm_series.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/fct_ascm_rainstorm_series.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
 				    Typed = Table.TransformColumnTypes(Source, {{"dt", type date}, {"period", type text}, {"treated_actual", type number}, {"ascm_counterfactual", type number}, {"gap_log_points", type number}})
 				in
 				    Typed

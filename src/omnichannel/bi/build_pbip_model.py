@@ -13,6 +13,7 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -28,6 +29,46 @@ from rich.console import Console
 from omnichannel.bi.build_pbir_visuals import write_p1_pbir_report
 from omnichannel.config import Settings
 
+PORTABLE_GOLD_DATA_ROOT = "<SET_LOCAL_DATA_ROOT>/data/bi/gold_parquet"
+
+
+def resolve_p1_gold_data_root(settings: Settings, *, portable: bool = False) -> str:
+    """Return POSIX absolute path for local Power BI Refresh, or an OS-agnostic placeholder."""
+    if portable:
+        return PORTABLE_GOLD_DATA_ROOT
+    return (settings.data_dir / "bi" / "gold_parquet").resolve().as_posix()
+
+
+def write_p1_expressions_tmdl(
+    settings: Settings | None = None,
+    *,
+    data_root: str | None = None,
+    portable: bool = False,
+) -> str:
+    """Write `expressions.tmdl` for `bi/omnimarket.SemanticModel/` with validated `GoldDataRoot`."""
+    cfg = settings or Settings.from_env()
+    sm_def = cfg.repo_root / "bi" / "omnimarket.SemanticModel" / "definition"
+    resolved = data_root or resolve_p1_gold_data_root(cfg, portable=portable)
+    normalized = resolved.strip().replace("\\", "/").rstrip("/")
+    if not portable and not (
+        normalized.startswith("/")
+        or (len(normalized) >= 3 and normalized[0].isalpha() and normalized[1:3] == ":/")
+    ):
+        raise ValueError(
+            f"Power BI File.Contents() requires an absolute GoldDataRoot path, got {normalized!r}"
+        )
+
+    expr_text = "\n".join(
+        [
+            "/// Parameterized directory containing lean DuckDB-exported Gold Parquet tables (data/bi/gold_parquet).",
+            f'expression GoldDataRoot = "{normalized}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
+            "",
+        ]
+    )
+    sm_def.mkdir(parents=True, exist_ok=True)
+    (sm_def / "expressions.tmdl").write_text(expr_text, encoding="utf-8")
+    return normalized
+
 
 def _parquet_m_partition(table_name: str, columns: list[tuple[str, str]]) -> list[dict[str, Any]]:
     """Build Power Query M partition loading `<GoldDataRoot>/<table_name>.parquet` with explicit types."""
@@ -42,7 +83,8 @@ def _parquet_m_partition(table_name: str, columns: list[tuple[str, str]]) -> lis
     type_pairs = ", ".join(f'{{"{col}", {m_type_map[dtype]}}}' for col, dtype in columns)
     m_expr = [
         "let",
-        f'    Source = Parquet.Document(File.Contents(GoldDataRoot & "/{table_name}.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),',
+        '    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\\", "/"), "/"),',
+        f'    Source = Parquet.Document(File.Contents(RootClean & "/{table_name}.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),',
         f"    Typed = Table.TransformColumnTypes(Source, {{{type_pairs}}})",
         "in",
         "    Typed",
@@ -1078,6 +1120,7 @@ def _write_pbip_and_report_shell(bi_root: Path) -> None:
 def build_pbip_and_run_bpa(
     settings: Settings,
     *,
+    portable_dataroot: bool = True,
     console: Console | None = None,
 ) -> dict[str, Any]:
     """Compile PBIP/TMDL via real Tabular Editor 2 CLI, execute C# scripts & run BPA audit."""
@@ -1094,7 +1137,7 @@ def build_pbip_and_run_bpa(
 
     _write_pbip_and_report_shell(bi_root)
 
-    gold_parquet_dir = (settings.data_dir / "bi" / "gold_parquet").resolve().as_posix()
+    gold_parquet_dir = resolve_p1_gold_data_root(settings, portable=portable_dataroot)
     tmsl = build_tmsl_model_dict(gold_parquet_dir)
 
     te_exe = _find_tabular_editor_exe()
@@ -1189,8 +1232,37 @@ def build_pbip_and_run_bpa(
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Build or configure local GoldDataRoot for bi/omnimarket.SemanticModel/."
+    )
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--set-local-dataroot",
+        action="store_true",
+        help="Write this machine's resolved POSIX Gold Parquet path into expressions.tmdl.",
+    )
+    group.add_argument(
+        "--portable-dataroot",
+        action="store_true",
+        help="Write OS-agnostic placeholder token into expressions.tmdl (zero local paths).",
+    )
+    parser.add_argument(
+        "--data-root",
+        type=str,
+        default=None,
+        help="Explicit absolute GoldDataRoot path to write when using --set-local-dataroot.",
+    )
+    args = parser.parse_args()
     settings = Settings.from_env()
-    build_pbip_and_run_bpa(settings)
+    if args.set_local_dataroot:
+        written = write_p1_expressions_tmdl(settings, data_root=args.data_root, portable=False)
+        print(f"Updated expressions.tmdl GoldDataRoot -> {written}")
+        return 0
+    if args.portable_dataroot:
+        written = write_p1_expressions_tmdl(settings, portable=True)
+        print(f"Updated expressions.tmdl GoldDataRoot -> {written}")
+        return 0
+    build_pbip_and_run_bpa(settings, portable_dataroot=True)
     return 0
 
 

@@ -77,7 +77,8 @@ table dim_store
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents(GoldDataRoot & "/dim_store.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    RootClean = Text.TrimEnd(Text.Replace(Text.Trim(GoldDataRoot), "\", "/"), "/"),
+				    Source = Parquet.Document(File.Contents(RootClean & "/dim_store.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
 				    Typed = Table.TransformColumnTypes(Source, {{"store_id", Int64.Type}, {"city_id", Int64.Type}, {"store_label", type text}, {"active_sku_cnt", Int64.Type}, {"active_day_cnt", Int64.Type}, {"observed_rows", Int64.Type}, {"observed_open_stockout_rate", type number}, {"mean_open_stockout_hours", type number}, {"eb_train_obs_days", Int64.Type}, {"eb_train_stockout_days", Int64.Type}, {"eb_naive_mle_rate", type number}, {"eb_posterior_mean", type number}, {"eb_ci95_low", type number}, {"eb_ci95_high", type number}, {"eb_prob_chronic_gt55", type number}, {"eb_shrinkage_weight", type number}, {"is_chronic_confirmed_95", Int64.Type}})
 				in
 				    Typed
