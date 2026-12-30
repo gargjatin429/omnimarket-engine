@@ -23,11 +23,11 @@
                       "Entity": "fct_causal_elasticity_summary"
                     }
                   },
-                  "Property": "label"
+                  "Property": "Specification Display"
                 }
               },
-              "queryRef": "fct_causal_elasticity_summary.label",
-              "nativeQueryRef": "label",
+              "queryRef": "fct_causal_elasticity_summary.Specification Display",
+              "nativeQueryRef": "Specification Display",
               "displayName": "Specification"
             },
             {
@@ -38,12 +38,12 @@
                       "Entity": "fct_causal_elasticity_summary"
                     }
                   },
-                  "Property": "method"
+                  "Property": "Method Display"
                 }
               },
-              "queryRef": "fct_causal_elasticity_summary.method",
-              "nativeQueryRef": "method",
-              "displayName": "Method"
+              "queryRef": "fct_causal_elasticity_summary.Method Display",
+              "nativeQueryRef": "Method Display",
+              "displayName": "Estimation Method"
             },
             {
               "field": {
@@ -53,12 +53,12 @@
                       "Entity": "fct_causal_elasticity_summary"
                     }
                   },
-                  "Property": "target_name"
+                  "Property": "Target Display"
                 }
               },
-              "queryRef": "fct_causal_elasticity_summary.target_name",
-              "nativeQueryRef": "target_name",
-              "displayName": "Target"
+              "queryRef": "fct_causal_elasticity_summary.Target Display",
+              "nativeQueryRef": "Target Display",
+              "displayName": "Outcome Target"
             },
             {
               "field": {
@@ -88,7 +88,7 @@
               },
               "queryRef": "_Measures.Implied 10% Discount Lift %",
               "nativeQueryRef": "Implied 10% Discount Lift %",
-              "displayName": "10% Disc Lift"
+              "displayName": "10% Discount Lift"
             },
             {
               "field": {

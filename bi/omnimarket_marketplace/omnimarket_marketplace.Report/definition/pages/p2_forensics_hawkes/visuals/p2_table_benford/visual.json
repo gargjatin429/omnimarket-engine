@@ -23,12 +23,12 @@
                       "Entity": "fact_benford_forensics"
                     }
                   },
-                  "Property": "series_name"
+                  "Property": "Series Display"
                 }
               },
-              "queryRef": "fact_benford_forensics.series_name",
-              "nativeQueryRef": "series_name",
-              "displayName": "Series"
+              "queryRef": "fact_benford_forensics.Series Display",
+              "nativeQueryRef": "Series Display",
+              "displayName": "Dataset Series"
             },
             {
               "field": {
@@ -58,7 +58,7 @@
               },
               "queryRef": "fact_benford_forensics.first_digit_mad",
               "nativeQueryRef": "first_digit_mad",
-              "displayName": "1st MAD"
+              "displayName": "1st-Digit MAD"
             },
             {
               "field": {
@@ -73,7 +73,7 @@
               },
               "queryRef": "fact_benford_forensics.second_order_mad",
               "nativeQueryRef": "second_order_mad",
-              "displayName": "2nd MAD"
+              "displayName": "2nd-Order MAD"
             },
             {
               "field": {
@@ -83,11 +83,11 @@
                       "Entity": "fact_benford_forensics"
                     }
                   },
-                  "Property": "first_two_digits_conformity"
+                  "Property": "Conformity Display"
                 }
               },
-              "queryRef": "fact_benford_forensics.first_two_digits_conformity",
-              "nativeQueryRef": "first_two_digits_conformity",
+              "queryRef": "fact_benford_forensics.Conformity Display",
+              "nativeQueryRef": "Conformity Display",
               "displayName": "Conformity"
             }
           ]
@@ -228,7 +228,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'[Empirical Fact] Price clustering & ad-cost digit diagnostics across merrec & Criteo'"
+                  "Value": "'[Empirical Fact] Price clustering & ad-cost digit diagnostics across Mercari & Criteo'"
                 }
               }
             },

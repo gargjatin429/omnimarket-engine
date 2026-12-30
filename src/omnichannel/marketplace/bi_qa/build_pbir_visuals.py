@@ -83,6 +83,7 @@ def _container_objects(
     subtitle: str | None = None,
     show_border: bool = True,
     bg_hex: str = "#FFFFFF",
+    border_hex: str = "#E2E8F0",
 ) -> dict[str, Any]:
     objs: dict[str, Any] = {
         "background": [
@@ -98,7 +99,7 @@ def _container_objects(
             {
                 "properties": {
                     "show": _lit_bool(show_border),
-                    "color": _solid_color("#E2E8F0"),
+                    "color": _solid_color(border_hex),
                     "radius": _lit_num(6),
                 }
             }
@@ -171,6 +172,7 @@ def _make_textbox(
     tab_order: int,
     paragraphs: list[list[dict[str, Any]]],
     bg_hex: str = "#FFFFFF",
+    border_hex: str = "#E2E8F0",
 ) -> dict[str, Any]:
     return _wrap_visual(
         name,
@@ -191,7 +193,7 @@ def _make_textbox(
                     }
                 ]
             },
-            "visualContainerObjects": _container_objects(bg_hex=bg_hex),
+            "visualContainerObjects": _container_objects(bg_hex=bg_hex, border_hex=border_hex),
         },
     )
 
@@ -212,6 +214,8 @@ def _header_textbox(
         height=64,
         z=z,
         tab_order=1000,
+        bg_hex="#EEF2FF",
+        border_hex="#C7D2FE",
         paragraphs=[
             [
                 {
@@ -219,7 +223,7 @@ def _header_textbox(
                     "textStyle": {
                         "fontFamily": "Segoe UI Semibold",
                         "fontSize": "18pt",
-                        "color": "#0F172A",
+                        "color": "#1E1B4B",
                     },
                 }
             ],
@@ -229,7 +233,7 @@ def _header_textbox(
                     "textStyle": {
                         "fontFamily": "Segoe UI",
                         "fontSize": "9pt",
-                        "color": "#475569",
+                        "color": "#4338CA",
                     },
                 }
             ],
@@ -308,6 +312,7 @@ def _make_card(
     measure: str,
     label: str,
     value_color_hex: str = "#0F172A",
+    border_hex: str = "#E2E8F0",
     conditional_color_measure: str | None = None,
 ) -> dict[str, Any]:
     if conditional_color_measure:
@@ -353,7 +358,7 @@ def _make_card(
                     }
                 ],
             },
-            "visualContainerObjects": _container_objects(),
+            "visualContainerObjects": _container_objects(border_hex=border_hex),
             "drillFilterOtherVisuals": True,
         },
     )
@@ -516,7 +521,8 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="Observed Buy GMV ($)",
             label="Observed Buy GMV [Empirical]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#2563EB",
+            border_hex="#BFDBFE",
         ),
         _make_card(
             "p1_kpi_net_rev",
@@ -529,6 +535,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="ASC 606 Net Commission Revenue ($)",
             label="ASC 606 Net Revenue [Sim]",
             value_color_hex="#0D9488",
+            border_hex="#99F6E4",
         ),
         _make_card(
             "p1_kpi_whatif_rev",
@@ -541,6 +548,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="Simulated What-If Net Revenue ($)",
             label="What-If Net Revenue [Sim]",
             value_color_hex="#D97706",
+            border_hex="#FDE68A",
         ),
         _make_card(
             "p1_kpi_receivable",
@@ -552,7 +560,8 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2300,
             measure="Honest Seller Receivable ($)",
             label="Seller Receivable (292 Neg. Orders)",
-            value_color_hex="#B45309",
+            value_color_hex="#E11D48",
+            border_hex="#FECDD3",
         ),
         _make_chart(
             "p1_chart_bitemporal",
@@ -569,7 +578,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             cat_col="month_label",
             cat_label="Month",
             measures=[
-                ("Bitemporal Initial Market Benchmark ($)", "Bitemporal ASOF ($)", "#1E3A5F"),
+                ("Bitemporal Initial Market Benchmark ($)", "Bitemporal ASOF ($)", "#3730A3"),
                 ("Naive Latest Market Benchmark ($)", "Naive Latest ($)", "#64748B"),
                 ("Naive Latest-Price Drift Abs ($)", "Abs Drift ($)", "#D97706"),
             ],
@@ -585,7 +594,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             title="ASC 606 Account-Level Trial Balance & Conservation Check",
             subtitle="[Calibrated Simulation] Exact INT64-cent double-entry ledger (162,480 entries, 0-cent drift)",
             columns=[
-                ("col", "fact_settlement_ledger", "account_code", "Account"),
+                ("col", "fact_settlement_ledger", "Account Display", "Ledger Account"),
                 ("meas", "_Measures", "Ledger Total Debits ($)", "Debits ($)"),
                 ("meas", "_Measures", "Ledger Total Credits ($)", "Credits ($)"),
                 ("meas", "_Measures", "Ledger Imbalance (Cents)", "Drift (c)"),
@@ -625,7 +634,8 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="LSH Near-Dup Match Rate",
             label="LSH Near-Dup Match Rate [Empirical]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#3730A3",
+            border_hex="#C7D2FE",
         ),
         _make_card(
             "p2_kpi_splink",
@@ -638,6 +648,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="Splink Catalog Compression",
             label="Splink Catalog Compression [Empirical]",
             value_color_hex="#0D9488",
+            border_hex="#99F6E4",
         ),
         _make_card(
             "p2_kpi_hawkes_flagged",
@@ -649,7 +660,8 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2200,
             measure="Hawkes Burst Flagged Users",
             label="Hawkes Burst Flagged Users [Empirical]",
-            value_color_hex="#B91C1C",
+            value_color_hex="#E11D48",
+            border_hex="#FECDD3",
         ),
         _make_card(
             "p2_kpi_hawkes_n",
@@ -662,6 +674,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="Hawkes Median Branching Ratio",
             label="Median Branching Ratio n [Empirical]",
             value_color_hex="#D97706",
+            border_hex="#FDE68A",
         ),
         _make_chart(
             "p2_chart_naive_vs_sota",
@@ -678,7 +691,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             cat_col="benchmark_label",
             cat_label="Benchmark",
             measures=[
-                ("Forensics SOTA Score", "SOTA", "#1E3A5F"),
+                ("Forensics SOTA Score", "SOTA Upgrade", "#3730A3"),
                 ("Forensics Naive Score", "Naive Baseline", "#64748B"),
             ],
         ),
@@ -695,9 +708,9 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             subtitle="[Empirical Fact] Steady power shoppers falsely flagged by volume vs. Hawkes joint-tail filter",
             cat_table="dim_stratum",
             cat_col="stratum_label",
-            cat_label="Stratum",
+            cat_label="Cohort Stratum",
             measures=[
-                ("Hawkes Burst Flagged Users", "Hawkes Flagged (SOTA)", "#1E3A5F"),
+                ("Hawkes Burst Flagged Users", "Hawkes Flagged (SOTA)", "#E11D48"),
                 ("Naive P95 Volume Flagged Users", "Naive P95 Volume", "#64748B"),
             ],
         ),
@@ -710,13 +723,13 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             z=4000,
             tab_order=4000,
             title="Nigrini 1st- & 2nd-Order Benford Forensics Suite",
-            subtitle="[Empirical Fact] Price clustering & ad-cost digit diagnostics across merrec & Criteo",
+            subtitle="[Empirical Fact] Price clustering & ad-cost digit diagnostics across Mercari & Criteo",
             columns=[
-                ("col", "fact_benford_forensics", "series_name", "Series"),
+                ("col", "fact_benford_forensics", "Series Display", "Dataset Series"),
                 ("col", "fact_benford_forensics", "n_values", "N"),
-                ("col", "fact_benford_forensics", "first_digit_mad", "1st MAD"),
-                ("col", "fact_benford_forensics", "second_order_mad", "2nd MAD"),
-                ("col", "fact_benford_forensics", "first_two_digits_conformity", "Conformity"),
+                ("col", "fact_benford_forensics", "first_digit_mad", "1st-Digit MAD"),
+                ("col", "fact_benford_forensics", "second_order_mad", "2nd-Order MAD"),
+                ("col", "fact_benford_forensics", "Conformity Display", "Conformity"),
             ],
         ),
         _make_table(
@@ -743,7 +756,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
         _header_textbox(
             "p3_header",
             title="CTMC & Exact Shapley-Owen Attribution",
-            subtitle="16.47M Criteo impressions | expm(Q*tau) & 2^10 Owen | Dollar ROAS is [Calibrated Simulation]",
+            subtitle="16.47M Criteo impressions | Criteo cat9 channel IDs are anonymized hashes | Dollar ROAS is [Calibrated Simulation]",
             width=612,
         ),
         _make_slicer(
@@ -755,8 +768,8 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             z=1100,
             tab_order=1100,
             table="dim_channel",
-            col="owen_union",
-            header_label="Owen Union",
+            col="Union Display",
+            header_label="Channel Union",
             mode="Dropdown",
         ),
         _make_slicer(
@@ -797,7 +810,8 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="Criteo OOT Empirical Conversions",
             label="OOT Empirical Conversions [Empirical]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#2563EB",
+            border_hex="#BFDBFE",
         ),
         _make_card(
             "p3_kpi_ctmc",
@@ -810,6 +824,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="Criteo CTMC 72h Share",
             label="CTMC 72h Share [Causal Estimate]",
             value_color_hex="#0D9488",
+            border_hex="#99F6E4",
         ),
         _make_card(
             "p3_kpi_owen",
@@ -821,7 +836,8 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2200,
             measure="Criteo Owen Coalitional Share",
             label="Owen Coalitional Share [Causal]",
-            value_color_hex="#3B82F6",
+            value_color_hex="#7C3AED",
+            border_hex="#DDD6FE",
         ),
         _make_card(
             "p3_kpi_roas",
@@ -834,6 +850,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             measure="Simulated Blended OOT ROAS",
             label="Calibrated OOT ROAS [Calibrated Sim]",
             value_color_hex="#D97706",
+            border_hex="#FDE68A",
         ),
         _make_chart(
             "p3_chart_attribution",
@@ -847,15 +864,15 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             title="Channel Attribution Share Across 7 Models",
             subtitle="Last-Click vs. DTMC vs. CTMC (24h/72h/168h) vs. Exact Shapley & Owen",
             cat_table="dim_channel",
-            cat_col="channel_key",
-            cat_label="Channel",
+            cat_col="Channel Display",
+            cat_label="Ad Channel (Anonymized)",
             measures=[
-                ("Criteo CTMC 72h Share", "CTMC 72h", "#1E3A5F"),
-                ("Criteo Owen Coalitional Share", "Owen", "#0D9488"),
-                ("Criteo Last-Click Share", "Last-Click", "#64748B"),
+                ("Criteo CTMC 72h Share", "CTMC 72h", "#3730A3"),
+                ("Criteo Owen Coalitional Share", "Owen Coalitional", "#0D9488"),
+                ("Criteo Last-Click Share", "Last-Click (Naive)", "#64748B"),
                 ("Criteo DTMC Share", "DTMC", "#94A3B8"),
-                ("Criteo Shapley Share", "Shapley", "#3B82F6"),
-                ("Criteo CTMC 24h Share", "CTMC 24h", "#8B5CF6"),
+                ("Criteo Shapley Share", "Exact Shapley", "#2563EB"),
+                ("Criteo CTMC 24h Share", "CTMC 24h", "#7C3AED"),
                 ("Criteo CTMC 168h Share", "CTMC 168h", "#D97706"),
             ],
         ),
@@ -870,8 +887,8 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             title="Channel Attribution & Calibrated OOT ROAS [Calibrated Simulation]",
             subtitle="Shares are [Causal Estimate]; Dollar ROAS uses AOV & $100K budget sliders [Calibrated Simulation]",
             columns=[
-                ("col", "dim_channel", "channel_key", "Channel"),
-                ("col", "dim_channel", "owen_union", "Union"),
+                ("col", "dim_channel", "Channel Display", "Ad Channel"),
+                ("col", "dim_channel", "Union Display", "Channel Union"),
                 ("meas", "_Measures", "Criteo Last-Click Share", "Last-Click"),
                 ("meas", "_Measures", "Criteo CTMC 72h Share", "CTMC 72h"),
                 ("meas", "_Measures", "Criteo Owen Coalitional Share", "Owen"),
@@ -911,6 +928,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2000,
             measure="SLA Gates Passed",
             label="SLA Gates Passed [Empirical]",
+            border_hex="#A7F3D0",
             conditional_color_measure="SLA Status Color Hex",
         ),
         _make_card(
@@ -923,7 +941,8 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2100,
             measure="SLA Gates Total",
             label="Total Automated Gates [Empirical]",
-            value_color_hex="#1E3A5F",
+            value_color_hex="#3730A3",
+            border_hex="#C7D2FE",
         ),
         _make_card(
             "p4_kpi_rate",
@@ -935,6 +954,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             tab_order=2200,
             measure="SLA Pass Rate",
             label="SLA Pass Rate [Empirical]",
+            border_hex="#A7F3D0",
             conditional_color_measure="SLA Status Color Hex",
         ),
         _make_table(
@@ -949,7 +969,7 @@ def build_all_page_visuals() -> dict[str, list[dict[str, Any]]]:
             subtitle="[Empirical Fact] Verbatim audit gate outcomes from local CPU runs and Tabular Editor 2.29.0 BPA",
             columns=[
                 ("col", "fact_incident_triage_gates", "module_name", "Module"),
-                ("col", "fact_incident_triage_gates", "gate_id", "Gate ID"),
+                ("col", "fact_incident_triage_gates", "Gate Display", "Governance Gate"),
                 ("col", "fact_incident_triage_gates", "status_label", "Status"),
                 ("col", "fact_incident_triage_gates", "evidence", "Verified Audit Evidence"),
             ],

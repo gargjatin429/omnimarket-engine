@@ -62,7 +62,7 @@
               },
               "queryRef": "_Measures.Raw POS Sales Units",
               "nativeQueryRef": "Raw POS Sales Units",
-              "displayName": "Raw POS Sales"
+              "displayName": "Raw POS Baseline"
             }
           ]
         }
@@ -80,7 +80,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1E3A5F'"
+                      "Value": "'#3730A3'"
                     }
                   }
                 }

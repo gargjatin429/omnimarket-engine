@@ -1,26 +1,26 @@
 {
   "name": "OmniMarket Light Executive",
   "dataColors": [
-    "#1E3A5F",
+    "#3730A3",
     "#0D9488",
-    "#64748B",
+    "#2563EB",
+    "#E11D48",
     "#D97706",
-    "#3B82F6",
-    "#8B5CF6",
-    "#94A3B8",
-    "#15803D",
-    "#B45309",
-    "#B91C1C"
+    "#059669",
+    "#7C3AED",
+    "#0284C7",
+    "#EA580C",
+    "#9333EA"
   ],
   "background": "#FFFFFF",
   "foreground": "#0F172A",
-  "tableAccent": "#1E3A5F",
-  "good": "#15803D",
-  "neutral": "#B45309",
-  "bad": "#B91C1C",
-  "maximum": "#1E3A5F",
+  "tableAccent": "#3730A3",
+  "good": "#059669",
+  "neutral": "#D97706",
+  "bad": "#DC2626",
+  "maximum": "#3730A3",
   "center": "#D97706",
-  "minimum": "#94A3B8",
+  "minimum": "#64748B",
   "null": "#CBD5E1",
   "accent": "#0D9488",
   "foregroundNeutralSecondary": "#475569",
@@ -141,7 +141,7 @@
         "header": [
           {
             "show": true,
-            "fontColor": { "solid": { "color": "#475569" } },
+            "fontColor": { "solid": { "color": "#3730A3" } },
             "fontFamily": "Segoe UI Semibold",
             "textSize": 9
           }
@@ -165,7 +165,7 @@
         "categoryAxis": [
           {
             "show": true,
-            "labelColor": { "solid": { "color": "#475569" } },
+            "labelColor": { "solid": { "color": "#334155" } },
             "fontFamily": "Segoe UI",
             "fontSize": 9,
             "gridlineShow": false
@@ -182,11 +182,19 @@
             "gridlineThickness": 1
           }
         ],
+        "labels": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#334155" } },
+            "fontFamily": "Segoe UI",
+            "fontSize": 8
+          }
+        ],
         "legend": [
           {
             "show": true,
             "position": "Top",
-            "labelColor": { "solid": { "color": "#475569" } },
+            "labelColor": { "solid": { "color": "#334155" } },
             "fontFamily": "Segoe UI",
             "fontSize": 9
           }
@@ -198,7 +206,7 @@
         "categoryAxis": [
           {
             "show": true,
-            "labelColor": { "solid": { "color": "#475569" } },
+            "labelColor": { "solid": { "color": "#334155" } },
             "fontFamily": "Segoe UI",
             "fontSize": 9,
             "gridlineShow": false
@@ -215,11 +223,19 @@
             "gridlineThickness": 1
           }
         ],
+        "labels": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#334155" } },
+            "fontFamily": "Segoe UI",
+            "fontSize": 8
+          }
+        ],
         "legend": [
           {
             "show": true,
             "position": "Top",
-            "labelColor": { "solid": { "color": "#475569" } },
+            "labelColor": { "solid": { "color": "#334155" } },
             "fontFamily": "Segoe UI",
             "fontSize": 9
           }
@@ -230,8 +246,8 @@
       "*": {
         "columnHeaders": [
           {
-            "fontColor": { "solid": { "color": "#0F172A" } },
-            "backColor": { "solid": { "color": "#F8FAFC" } },
+            "fontColor": { "solid": { "color": "#1E1B4B" } },
+            "backColor": { "solid": { "color": "#EEF2FF" } },
             "fontFamily": "Segoe UI Semibold",
             "fontSize": 9
           }
@@ -251,7 +267,7 @@
             "gridHorizontal": true,
             "gridHorizontalColor": { "solid": { "color": "#E2E8F0" } },
             "gridVertical": false,
-            "outlineColor": { "solid": { "color": "#CBD5E1" } },
+            "outlineColor": { "solid": { "color": "#3730A3" } },
             "imageHeight": 24
           }
         ]

@@ -264,7 +264,10 @@ def test_p2_m5_light_executive_theme_and_visual_bindings() -> None:
     tmdl_measures: dict[str, set[str]] = {}
     for tfile in tables_dir.glob("*.tmdl"):
         txt = tfile.read_text(encoding="utf-8")
-        tmdl_cols[tfile.stem] = set(re.findall(r"^\tcolumn\s+([^\s]+)", txt, flags=re.MULTILINE))
+        cols: set[str] = set()
+        for m in re.finditer(r"^\tcolumn\s+(?:'([^']+)'|([^\s=]+))", txt, flags=re.MULTILINE):
+            cols.add(m.group(1) if m.group(1) is not None else m.group(2))
+        tmdl_cols[tfile.stem] = cols
         meas: set[str] = set()
         for m in re.finditer(r"^\tmeasure\s+('([^']+)'|([^\s=]+))\s*=", txt, flags=re.MULTILINE):
             meas.add(m.group(2) if m.group(2) is not None else m.group(3))

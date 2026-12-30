@@ -51,6 +51,10 @@ table fact_settlement_ledger
 		summarizeBy: none
 		sourceColumn: currency
 
+	column 'Account Display' = SWITCH(fact_settlement_ledger[account_code], "cash_clearing", "Cash Clearing", "platform_commission_revenue", "Platform Commission Revenue", "seller_payable", "Seller Payable", "seller_receivable", "Seller Receivable (Neg. Payout)", "payment_processor_payable", "Payment Processor Payable", "shipping_carrier_payable", "Shipping Carrier Payable", "refund_processing_fee_expense", "Refund Processing Fee Expense", SUBSTITUTE(fact_settlement_ledger[account_code], "_", " "))
+		dataType: string
+		summarizeBy: none
+
 	partition fact_settlement_ledger = m
 		mode: import
 		source =

@@ -23,12 +23,12 @@
                       "Entity": "fact_conformal_eta_strata"
                     }
                   },
-                  "Property": "scenario"
+                  "Property": "Scenario Display"
                 }
               },
-              "queryRef": "fact_conformal_eta_strata.scenario",
-              "nativeQueryRef": "scenario",
-              "displayName": "Scenario"
+              "queryRef": "fact_conformal_eta_strata.Scenario Display",
+              "nativeQueryRef": "Scenario Display",
+              "displayName": "Fulfillment Leg"
             }
           ]
         }
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Scenario'"
+                  "Value": "'Fulfillment Leg'"
                 }
               }
             },

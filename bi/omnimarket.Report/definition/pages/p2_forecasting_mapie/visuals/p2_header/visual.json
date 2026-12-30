@@ -23,7 +23,7 @@
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "18pt",
-                      "color": "#0F172A"
+                      "color": "#1E1B4B"
                     }
                   }
                 ]
@@ -31,11 +31,11 @@
               {
                 "textRuns": [
                   {
-                    "value": "348.7K 7-day holdout forecasts | MinT + KKT WLS vs. SeasonalNaive | Mondrian MAPIE 90% PI vs. Naive Gaussian",
+                    "value": "348.7K 7-day holdout forecasts | City IDs are anonymized in source data | MinT + KKT WLS vs. SeasonalNaive",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
-                      "color": "#475569"
+                      "color": "#4338CA"
                     }
                   }
                 ]
@@ -61,7 +61,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#EEF2FF'"
                     }
                   }
                 }
@@ -92,7 +92,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#E2E8F0'"
+                      "Value": "'#C7D2FE'"
                     }
                   }
                 }

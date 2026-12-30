@@ -45,6 +45,18 @@ table fct_causal_elasticity_summary
 		dataType: double
 		sourceColumn: implied_10pct_discount_lift_pct
 
+	column 'Specification Display' = SWITCH(fct_causal_elasticity_summary[label], "Real_Pooled_DoubleML_Recovered", "DoubleML Pooled (MNAR Recovered)", "Real_Pooled_DoubleML_Raw", "DoubleML Pooled (Raw Censored)", "Real_Planned_Activity1_Recovered", "DoubleML Planned Promo (MNAR)", "Real_Planned_Activity1_Raw", "DoubleML Planned Promo (Raw)", "Real_Unplanned_Activity0_Recovered", "DoubleML Unplanned Disc (MNAR)", "Real_Unplanned_Activity0_Raw", "DoubleML Unplanned Disc (Raw)", "Real_Placebo_Permuted_Discount", "Placebo Permuted Discount (Null)", "Simulator_DoubleML_Latent", "Simulator DoubleML (Ground Truth)", "Simulator_Naive_OLS", "Simulator Naive OLS (Biased)", SUBSTITUTE(fct_causal_elasticity_summary[label], "_", " "))
+		dataType: string
+		summarizeBy: none
+
+	column 'Method Display' = SWITCH(fct_causal_elasticity_summary[method], "DoubleML_PLR_LightGBM_5fold", "DoubleML PLR (5-Fold LightGBM)", "Naive_OLS_Unadjusted", "Naive OLS (Unadjusted)", SUBSTITUTE(fct_causal_elasticity_summary[method], "_", " "))
+		dataType: string
+		summarizeBy: none
+
+	column 'Target Display' = SWITCH(fct_causal_elasticity_summary[target_name], "log1p_mnar_recovered", "MNAR Latent Demand", "log1p_raw_sale", "Raw Censored POS", "permuted_treatment_null", "Permuted Null Placebo", "y_log_latent", "Simulated Latent Demand", SUBSTITUTE(fct_causal_elasticity_summary[target_name], "_", " "))
+		dataType: string
+		summarizeBy: none
+
 	partition fct_causal_elasticity_summary-partition = m
 		mode: import
 		source =

@@ -23,12 +23,12 @@
                       "Entity": "dim_channel"
                     }
                   },
-                  "Property": "owen_union"
+                  "Property": "Union Display"
                 }
               },
-              "queryRef": "dim_channel.owen_union",
-              "nativeQueryRef": "owen_union",
-              "displayName": "Owen Union"
+              "queryRef": "dim_channel.Union Display",
+              "nativeQueryRef": "Union Display",
+              "displayName": "Channel Union"
             }
           ]
         }
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Owen Union'"
+                  "Value": "'Channel Union'"
                 }
               }
             },

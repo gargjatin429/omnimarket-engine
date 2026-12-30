@@ -60,6 +60,10 @@ table dim_fiscal_calendar
 		dataType: string
 		sourceColumn: split_label
 
+	column 'Split Display' = SWITCH(dim_fiscal_calendar[split_label], "train", "Training Window", "eval", "7-Day Eval Window", dim_fiscal_calendar[split_label])
+		dataType: string
+		summarizeBy: none
+
 	partition dim_fiscal_calendar-partition = m
 		mode: import
 		source =

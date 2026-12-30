@@ -34,6 +34,11 @@ table fact_incident_triage_gates
 		summarizeBy: none
 		sourceColumn: evidence
 
+	column 'Gate Display' = SWITCH(fact_incident_triage_gates[gate_id], "P3_G01_STRATIFIED_COHORT_ZERO_NULL_PRICE", "G01: Stratified 6-Month Cohort & Zero Null Prices", "P3_G02_BRONZE_ZERO_DRIFT_AND_MERKLE", "G02: 52.31M Bronze Zero Drift & Merkle Proofs", "P3_G03_PARQUET_PRUNING_GT_90PCT", "G03: Parquet Row-Group Pruning (>90%)", "P3_G04_ASC606_DOUBLE_ENTRY_ZERO_IMBALANCE", "G04: ASC 606 Double-Entry Zero Imbalance", "P3_G05_BITEMPORAL_ZERO_LEAKAGE_AND_SQLFLUFF", "G05: Bitemporal Zero Leakage & SQLFluff Clean", "P3_G06_LSH_AND_SPLINK_EM_SUPERIORITY", "G06: MinHash LSH & Splink EM Superiority", "P3_G07_HAWKES_SYNTH_AUC_AND_TAIL_ISOLATION", "G07: Ogata Hawkes AUC & Tail Burst Isolation", "P3_G08_CTMC_AND_SHAPLEY_OWEN_CONSERVATION", "G08: CTMC Generator & 2^10 Shapley-Owen Conservation", "P3_G09_VERTIPAQ_UNDER_350MB_AND_EXPORT_ZERO_DRIFT", "G09: VertiPaq Under 350 MB & Export Zero Drift", "P3_G10_TMDL_EPISTEMIC_HYGIENE_AND_BPA_ZERO", "G10: TMDL Epistemic Hygiene & 0 BPA Violations", SUBSTITUTE(fact_incident_triage_gates[gate_id], "_", " "))
+		dataType: string
+		sortByColumn: gate_ordinal
+		summarizeBy: none
+
 	partition fact_incident_triage_gates = m
 		mode: import
 		source =

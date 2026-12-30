@@ -28,7 +28,7 @@
               },
               "queryRef": "dim_city.city_label",
               "nativeQueryRef": "city_label",
-              "displayName": "City"
+              "displayName": "City (Anonymized)"
             }
           ]
         }
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'City'"
+                  "Value": "'City (Anonymized)'"
                 }
               }
             },

@@ -23,12 +23,12 @@
                       "Entity": "dim_fiscal_calendar"
                     }
                   },
-                  "Property": "split_label"
+                  "Property": "Split Display"
                 }
               },
-              "queryRef": "dim_fiscal_calendar.split_label",
-              "nativeQueryRef": "split_label",
-              "displayName": "Dataset Split"
+              "queryRef": "dim_fiscal_calendar.Split Display",
+              "nativeQueryRef": "Split Display",
+              "displayName": "Evaluation Split"
             }
           ]
         }
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Dataset Split'"
+                  "Value": "'Evaluation Split'"
                 }
               }
             },
