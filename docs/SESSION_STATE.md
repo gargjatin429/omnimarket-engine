@@ -2,26 +2,25 @@
 
 Short, live handoff file updated after every milestone/commit so any fresh chat can resume with zero quality loss if quota runs out.
 
-- **Updated:** 2026-12-29
-- **Active Phase:** **Pillar 2 (`Cainiao-AI/LaDe`) Complete (`P2-M0`–`P2-M5`) — PR #10 Open for Review, Ready for Fresh Chat on Pillar 3**
-- **Current Branch:** `feat/p2-m5-lade-bi-redteam` (stacked cleanly on `main` @ `68f4be7`: `P2-M3` → `P2-M4` → `P2-M5`)
-- **Last Commit:** `P2-M5` PBIP/TMDL Control Tower (`bi/omnimarket_fulfillment/`), Hypothesis red-team tests, 10-gate triage & living docs
-- **Open PR:** **PR #10** (`feat(pillar2): Pillar 2 Part 2 (P2-M3 to P2-M5)`) — awaiting user review & merge before starting Pillar 3
+- **Updated:** 2026-12-30
+- **Active Phase:** **Pillar 3 Part 1 (`P3-M0`–`P3-M2`) Complete — Ready for Ubuntu CI PR & `P3-M3`**
+- **Current Branch:** `feat/p3-m2-marketplace-warehouse` (stacked cleanly on `main` @ `d607b00`: `docs/pillar3-marketplace-plan` → `P3-M0` → `P3-M1` → `P3-M2`)
+- **Last Commit:** `feat(p3-m2): isolated SQLMesh bitemporal ASOF warehouse, Gap-and-Island & ASC 606 double-entry ledger`
+- **Open PR:** None yet — ready to push `feat/p3-m2-marketplace-warehouse` and open Pillar 3 Part 1 PR (`P3-M0`–`P3-M2`) for Ubuntu Linux CI (`77/77` tests incl. `delta_3x`)
 - **Untracked Files (DO NOT COMMIT):** `GEMINI_AUDIT_REPORT.md`
 
 ## Completed
 - Pillar 1 (Modules 0–6 + PR #8): complete & merged on `main` (`18d9113`).
-- Pillar 2 Part 1 (`P2-M0`–`P2-M2`, PR #9): complete & merged on `main` (`68f4be7`, Linux CI `48/48` PASS).
-- **Pillar 2 Part 2 (`P2-M3`–`P2-M5`, PR #10):**
-  - `P2-M3` (`b386455`): Zero-leakage `10.65M` features, Tier 1→2→3 ablation (`+5.29%` MAE lift), 30-stratum Mondrian CQR (`89.76%` cov, `705.2` Winkler, `-23.6%` vs MAPIE), 4D R-Vine (`+756.35` OOT LL vs Gaussian + bulk-vs-tail audit).
-  - `P2-M4` (`3b4b98a`): `5,418/5,418` HiGHS MILP `OPTIMAL` (`0` fallbacks, `301` hubs × 6-point Oct OOT grid; beats PSA `6/6`, `+$1.81M` vs Flat / `+$398K` vs PSA at base `$8/$10`), unrounded EB SLA (`+19.29%` Courier / `+12.55%` H3 OOT MSE lift).
-  - `P2-M5`: Isolated `bi/omnimarket_fulfillment/` PBIP/TMDL + empty 4-page PBIR shell (`86.96 MB` est. VertiPaq `< 350 MB`, `0` INT64 drift, `20` TMDL files, `21/21` tagged DAX measures, `3` `ISBLANK`-guarded `<svg>` visuals, What-If static re-pricing sliders, Dynamic RLS, Tabular Editor `2.29.0` BPA `0` violations), Hypothesis metamorphic tests, `10/10` Pillar 2 SLA gates PASS, living docs updated.
+- Pillar 2 (`P2-M0`–`P2-M5`, PR #9 + PR #10): complete & merged on `main` (`d607b00`).
+- **Pillar 3 Part 1 (`P3-M0`–`P3-M2`):**
+  - `P3-M0` (`916265d`): 6-month stratified `merrec` (`76` shards, `5.92 GB`, `45.34M` raw -> `35.84M` clean) + full `Criteo` (`653 MB`, `16.47M` rows) SHA-256 pinned & audited.
+  - `P3-M1` (`033d6cb`): `52.31M` clean Bronze rows streamed in `1m25s` under `4GB` cap (`2.10 GB` ZSTD, `0` drift), `6.35M` bitemporal `product_id` price events (`+5.00%` 3–14d late restatements), SHA-256 Merkle tree verified, `(product_id, stime)` ZSTD = `98.57%` row-group pruning (`5.89x` faster).
+  - `P3-M2` (`feat/p3-m2-marketplace-warehouse`): Isolated `warehouse_marketplace/` SQLMesh VDE (`dev` → zero-copy `prod`, `10` models, `3` blocking audits, `0` SQLFluff violations, `0` AST leakage); Bitemporal `ASOF JOIN` exposes `91.80%` (`28,907/31,490`) Naive latest-price drift (`$532.7K` abs drift) & `1,500` restated orders; ASC 606 / IFRS 15 Double-Entry Ledger (`162,480` entries, `$1,659,583.78` Debits == Credits, `0` cent imbalance, `292` real `$1–$5` Seller-shipping negative payouts honestly in `seller_receivable` [`$656.03` gross / `$644.80` net], `1,006` 3% refunds with `$1,547.10` non-refundable processing fee expense, `$140,518.04` net commission revenue); `5.31M` Gap-and-Island sessions (`715.7K` stitching multiple raw IDs); `74/74` local pytest PASS.
 
-## Exact Next Steps (Fresh Pillar 3 Chat After PR #10 Merge)
-1. User reviews & merges PR #10 into `main`.
-2. Start a **fresh chat** for **Pillar 3 (`mercari-us/merrec` + `Criteo Attribution`)**: read `AGENTS.md` + `docs/SESSION_STATE.md` + Pillar 3 spec, create `docs/pillar-3-marketplace-plan.md`, and verify dataset access/sizes before coding.
+## Exact Next Steps
+1. User reviews `P3-M2` check-in; push `feat/p3-m2-marketplace-warehouse` & open Pillar 3 Part 1 PR (`P3-M0`–`P3-M2`) for Ubuntu Linux CI verification.
+2. Start **`P3-M3`** (`feat/p3-m3-marketplace-forensics`): MinHash LSH near-duplicate listing detection, Splink Fellegi-Sunter EM linkage, Hawkes self-exciting bot-burst scoring, Nigrini 2nd-Order/Summation Benford, and Temporal Graph Motifs.
 
 ## Known Environment Notes
-- DuckDB capped at `4GB` / `8` threads; `OPENBLAS_NUM_THREADS=4` for heavy numeric jobs.
-- Local pytest: `.venv\Scripts\pytest.exe -k "not delta_3x" -q` (Windows sandbox blocks `deltalake` writes; Linux CI runs all tests).
-- Network commands (`git pull/push`, HF downloads, `gh`) require unsandboxed execution when blocked.
+- DuckDB capped at `4GB` / `8` threads; `OPENBLAS_NUM_THREADS=4`; local pytest: `.venv\Scripts\pytest.exe -k "not delta_3x" -q`.
+- Network commands (`git pull/push`, HF downloads, `gh`) & Windows `.git/*.lock` commits require unsandboxed execution when blocked.

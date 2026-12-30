@@ -1,0 +1,16 @@
+{
+  "dataset": "criteo/criteo-attribution-dataset",
+  "license": "CC BY-NC-SA 4.0",
+  "generated_at_utc": "2026-12-29T19:06:52.918035+00:00",
+  "sampling_design": "100% full upstream dataset (16,468,027 rows, zero subsampling).",
+  "total_files": 1,
+  "total_bytes": 653015824,
+  "files": [
+    {
+      "local_relpath": "criteo_attribution_dataset.tsv.gz",
+      "remote_path": "criteo_attribution_dataset.tsv.gz",
+      "size_bytes": 653015824,
+      "sha256": "94ac7a465564349bc7ba008602211d5990a3c53cc133abc0aadef61ea2391a98"
+    }
+  ]
+}
