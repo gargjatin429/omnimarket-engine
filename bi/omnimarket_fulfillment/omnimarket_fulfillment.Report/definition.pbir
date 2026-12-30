@@ -3,7 +3,6 @@
   "datasetReference": {
     "byPath": {
       "path": "../omnimarket_fulfillment.SemanticModel"
-    },
-    "byConnection": null
+    }
   }
 }

@@ -1,35 +1,44 @@
 table fact_eta_ablation
+	lineageTag: ffd3a0c3-a3da-4e15-a0d6-78bae4f71b1f
 
 	column tier
 		dataType: string
+		lineageTag: ef3672ea-3685-4d6a-a705-b1496acfe6b1
 		sourceColumn: tier
 
 	column feature_count
 		dataType: int64
+		lineageTag: 582149f2-9fd3-434a-b36a-b704efe8d480
 		sourceColumn: feature_count
 
 	column mae_min
 		dataType: double
+		lineageTag: 15e740b4-1c1e-4063-a64b-66f6bf6ed1ac
 		sourceColumn: mae_min
 
 	column rmse_min
 		dataType: double
+		lineageTag: 20d9cce9-239b-494a-8564-078dd9d81671
 		sourceColumn: rmse_min
 
 	column median_ae_min
 		dataType: double
+		lineageTag: 8100dff1-65f0-4712-9029-8baa7f32c96d
 		sourceColumn: median_ae_min
 
 	column p90_ae_min
 		dataType: double
+		lineageTag: d5d25f24-662e-4bd2-bb00-aa58c47e7b27
 		sourceColumn: p90_ae_min
 
 	column r2
 		dataType: double
+		lineageTag: 734f0293-5155-42a0-b8ff-78cfb901faed
 		sourceColumn: r2
 
 	column train_predict_sec
 		dataType: double
+		lineageTag: 5ab29329-7e2f-4ccc-9449-3bbffd90cd49
 		sourceColumn: train_predict_sec
 
 	partition fact_eta_ablation_parquet = m

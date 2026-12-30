@@ -1,56 +1,70 @@
 table dim_h3_zone
+	lineageTag: 1397f328-b561-4377-bf04-846fab3a996a
 
 	column city_code
 		dataType: string
 		isHidden
+		lineageTag: 94c45d3c-c7f2-4554-96b4-61a425f87728
 		sourceColumn: city_code
 
 	column h3_res8
 		dataType: string
+		lineageTag: 71a2d063-3056-4193-bfb5-c0409b7135d2
 		sourceColumn: h3_res8
 
 	column h3_res7
 		dataType: string
+		lineageTag: 00667377-b2a7-49c0-b4e6-08686db07e9a
 		sourceColumn: h3_res7
 
 	column total_orders
 		dataType: int64
+		lineageTag: 1f4231a7-d3f1-4ecc-ae5d-c801f7f999c7
 		sourceColumn: total_orders
 
 	column distinct_couriers
 		dataType: int64
+		lineageTag: cba57902-afc0-478c-a651-7f25ebd3e92f
 		sourceColumn: distinct_couriers
 
 	column distinct_aois
 		dataType: int64
+		lineageTag: 80d89226-d747-48b9-997a-b9446ab9b0c7
 		sourceColumn: distinct_aois
 
 	column road_segment_count
 		dataType: int64
+		lineageTag: 9e7c4394-9b96-4f8c-acce-7f5b10719e5f
 		sourceColumn: road_segment_count
 
 	column major_road_segments
 		dataType: int64
+		lineageTag: 089119ca-5d45-42b8-9bbe-b9da15129133
 		sourceColumn: major_road_segments
 
 	column service_road_segments
 		dataType: int64
+		lineageTag: 41e91e53-6f4f-4489-aca4-2c840c5e4bd9
 		sourceColumn: service_road_segments
 
 	column bridge_tunnel_segments
 		dataType: int64
+		lineageTag: 2d0fed15-5d3b-442a-a565-631cdc5a54d0
 		sourceColumn: bridge_tunnel_segments
 
 	column oneway_segments
 		dataType: int64
+		lineageTag: f7e7fc3f-1b31-4fc6-8f38-f2878f7ba842
 		sourceColumn: oneway_segments
 
 	column major_road_share
 		dataType: double
+		lineageTag: 0582b112-1d27-4dee-9229-85f79a6883ee
 		sourceColumn: major_road_share
 
 	column bridge_tunnel_share
 		dataType: double
+		lineageTag: ba539b3e-1bb6-476c-a8ac-dc4d0766fafb
 		sourceColumn: bridge_tunnel_share
 
 	partition dim_h3_zone_parquet = m

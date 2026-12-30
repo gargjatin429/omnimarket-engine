@@ -1,98 +1,124 @@
 table _Measures
+	lineageTag: a11b95e4-3b27-4482-91a4-935fe333bacc
+
 	/// [Empirical Fact] Observed USD GMV across 31,490 real merrec buy_comp orders (exact INT64 cents / 100).
 	measure 'Observed Buy GMV ($)' = DIVIDE(SUM(fact_buy_comp_bitemporal[observed_gmv_cents]), 100)
 		formatString: $#,0.00
+		lineageTag: 7d6f50e9-1d17-4cf1-ab94-e8c9429c3e29
 
 	/// [Empirical Fact] Count of real merrec buy_comp orders.
 	measure 'Observed Buy Orders' = COUNTROWS(fact_buy_comp_bitemporal)
 		formatString: #,0
+		lineageTag: 815a1d43-fefc-4c41-9ba8-c24e93d72a98
 
 	/// [Empirical Fact] Point-in-time ASOF JOIN product_id market benchmark as initially recorded.
 	measure 'Bitemporal Initial Market Benchmark ($)' = DIVIDE(SUM(fact_buy_comp_bitemporal[bitemporal_initial_mkt_cents]), 100)
 		formatString: $#,0.00
+		lineageTag: 014c9d03-99f4-46e3-9c11-505f7de2f8d1
 
 	/// [Empirical Fact] Total absolute dollar distortion introduced by Naive Latest-Price Join vs. Bitemporal ASOF JOIN.
 	measure 'Naive Latest-Price Drift Abs ($)' = DIVIDE(SUMX(fact_buy_comp_bitemporal, ABS(fact_buy_comp_bitemporal[naive_vs_initial_drift_cents])), 100)
 		formatString: $#,0.00
+		lineageTag: cf727eb2-3c93-4170-87d8-2acc743ee5a9
 
 	/// [Calibrated Simulation] Total double-entry ledger debits across all sales and 3% refund reversals.
 	measure 'Ledger Total Debits ($)' = DIVIDE(CALCULATE(SUM(fact_settlement_ledger[amount_cents]), fact_settlement_ledger[entry_side] = "DEBIT"), 100)
 		formatString: $#,0.00
+		lineageTag: 37cc0613-a728-4d90-9484-c133189cb20a
 
 	/// [Calibrated Simulation] Total double-entry ledger credits across all sales and 3% refund reversals.
 	measure 'Ledger Total Credits ($)' = DIVIDE(CALCULATE(SUM(fact_settlement_ledger[amount_cents]), fact_settlement_ledger[entry_side] = "CREDIT"), 100)
 		formatString: $#,0.00
+		lineageTag: 016e1da5-0201-45cc-b76f-addeae9981de
 
 	/// [Calibrated Simulation] Exact INT64-cent double-entry conservation check (must equal 0).
 	measure 'Ledger Imbalance (Cents)' = CALCULATE(SUM(fact_settlement_ledger[amount_cents]), fact_settlement_ledger[entry_side] = "DEBIT") - CALCULATE(SUM(fact_settlement_ledger[amount_cents]), fact_settlement_ledger[entry_side] = "CREDIT")
 		formatString: #,0
+		lineageTag: 32904c1f-0f6a-4edd-8cbf-41116336dd6a
 
 	/// [Calibrated Simulation] ASC 606 / IFRS 15 agent (net) platform commission revenue net of 3% refund reversals.
 	measure 'ASC 606 Net Commission Revenue ($)' = DIVIDE(CALCULATE(SUM(fact_settlement_ledger[amount_cents]), fact_settlement_ledger[account_code] = "platform_commission_revenue", fact_settlement_ledger[entry_side] = "CREDIT") - CALCULATE(SUM(fact_settlement_ledger[amount_cents]), fact_settlement_ledger[account_code] = "platform_commission_revenue", fact_settlement_ledger[entry_side] = "DEBIT"), 100)
 		formatString: $#,0.00
+		lineageTag: b755e6e1-e5a3-4604-a808-967fe0ce3d28
 
 	/// [Calibrated Simulation] Net seller receivable from $1-$5 Seller-paid-shipping negative payouts (zero clamping).
 	measure 'Honest Seller Receivable ($)' = DIVIDE(CALCULATE(SUM(fact_settlement_ledger[amount_cents]), fact_settlement_ledger[account_code] = "seller_receivable", fact_settlement_ledger[entry_side] = "DEBIT") - CALCULATE(SUM(fact_settlement_ledger[amount_cents]), fact_settlement_ledger[account_code] = "seller_receivable", fact_settlement_ledger[entry_side] = "CREDIT"), 100)
 		formatString: $#,0.00
+		lineageTag: 971dfacd-2d29-4e96-a6b1-aa2d361836fd
 
 	/// [Calibrated Simulation] Non-refundable 2.9% + $0.30 payment processing fee absorbed on 3% refund reversals.
 	measure 'Non-Refundable Refund Fee Loss ($)' = DIVIDE(CALCULATE(SUM(fact_settlement_ledger[amount_cents]), fact_settlement_ledger[account_code] = "refund_processing_fee_expense", fact_settlement_ledger[entry_side] = "DEBIT"), 100)
 		formatString: $#,0.00
+		lineageTag: ce24a6ae-6b18-4dc8-a5ff-dc4eac7c7f78
 
 	/// [Calibrated Simulation] Interactive What-If net commission revenue under user-selected Take Rate slider.
 	measure 'Simulated What-If Net Revenue ($)' = [Observed Buy GMV ($)] * [Selected Take Rate Pct] * 0.97
 		formatString: $#,0.00
+		lineageTag: 92051b7f-2b7b-4558-a133-da9c1ba04700
 
 	/// [Empirical Fact] Ultra-active merrec users (>=2,000 events) fitted via exact O(N) Ogata Hawkes MLE.
 	measure 'Hawkes Users Fitted' = COUNTROWS(fact_hawkes_user_scores)
 		formatString: #,0
+		lineageTag: 9b6ffa4c-a6de-4bab-a895-dab4bfd84c5c
 
 	/// [Empirical Fact] Extreme bursty accounts isolated by joint-tail Hawkes (n>=0.85, beta>=0.02/s, LLR>=1500).
 	measure 'Hawkes Burst Flagged Users' = CALCULATE(COUNTROWS(fact_hawkes_user_scores), fact_hawkes_user_scores[is_hawkes_burst_flagged] = TRUE())
 		formatString: #,0
+		lineageTag: db8d715e-e66b-49de-9a83-4bd5db4f1760
 
 	/// [Empirical Fact] Median self-excitation branching ratio n = alpha/beta across active-session clickstreams.
 	measure 'Hawkes Median Branching Ratio' = MEDIAN(fact_hawkes_user_scores[hawkes_branching_ratio])
 		formatString: 0.000
+		lineageTag: cb461f55-b34e-4480-9307-07552f4de3d6
 
 	/// [Empirical Fact] Naive Last-Click conversion credit share across Criteo cat9 channels.
 	measure 'Criteo Last-Click Share' = SUM(fact_attribution_channels[last_click_share])
 		formatString: 0.00%
+		lineageTag: 1cdf9467-e3cf-4a60-83e9-c7ad266b366c
 
 	/// [Causal Estimate] Continuous-Time Absorbing Markov (expm Q*72h) removal-effect conversion share.
 	measure 'Criteo CTMC 72h Share' = SUM(fact_attribution_channels[ctmc_72h_share])
 		formatString: 0.00%
+		lineageTag: 8db782ea-5841-4f7b-abde-8363b6d86ec8
 
 	/// [Causal Estimate] Exact 2^10 Owen two-level coalitional conversion share across 3 a priori channel unions.
 	measure 'Criteo Owen Coalitional Share' = SUM(fact_attribution_channels[owen_share])
 		formatString: 0.00%
+		lineageTag: fbb56287-cc50-4875-8673-57ccd2f17d5c
 
 	/// [Causal Estimate] Interactive blend of Continuous-Time Markov (72h) and Exact Owen Coalitional shares.
 	measure 'Blended CTMC-Owen Share' = ([Selected CTMC-Owen Blend] * [Criteo CTMC 72h Share]) + ((1 - [Selected CTMC-Owen Blend]) * [Criteo Owen Coalitional Share])
 		formatString: 0.00%
+		lineageTag: 397bc4f1-64e9-4f98-8292-67d0cd25b70a
 
 	/// [Calibrated Simulation] Calibrated OOT ROAS under user-selected AOV slider on normalized $100K test budget.
 	measure 'Simulated Blended OOT ROAS' = DIVIDE(SUM(fact_attribution_channels[oot_empirical_last_convs]) * [Selected Criteo AOV ($)], 100000)
 		formatString: 0.00x
+		lineageTag: 8a983b30-2536-4170-9ff7-dfba7e5b288e
 
 	/// [Calibrated Simulation] Inline SVG conservation badge showing 0-cent double-entry balance status.
 	measure 'SVG Ledger Balance Badge' = VAR imb = [Ledger Imbalance (Cents)] RETURN IF(ISBLANK(imb), BLANK(), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='24'><rect rx='4' width='120' height='24' fill='" & IF(imb = 0, "%2316a34a", "%23dc2626") & "'/><text x='60' y='16' font-size='11' fill='white' text-anchor='middle' font-family='Segoe UI'>" & IF(imb = 0, "BALANCED 0c", "DRIFT") & "</text></svg>")
+		lineageTag: fab15917-f870-4cbb-8c62-74273eb465e6
 		dataCategory: ImageUrl
 
 	/// [Empirical Fact] Inline SVG progress bar visualizing Hawkes self-excitation branching ratio n.
 	measure 'SVG Hawkes Burst Bar' = VAR n_hat = [Hawkes Median Branching Ratio] RETURN IF(ISBLANK(n_hat), BLANK(), VAR w = INT(MIN(100, MAX(0, n_hat * 100))) RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='110' height='18'><rect width='100' height='12' y='3' rx='3' fill='%23e5e7eb'/><rect width='" & w & "' height='12' y='3' rx='3' fill='%23f59e0b'/></svg>")
+		lineageTag: f79114f8-1e72-4f59-a884-1f687c540009
 		dataCategory: ImageUrl
 
 	/// [Causal Estimate] Inline SVG pill showing CTMC 72h vs. Naive Last-Click attribution shift in percentage points.
 	measure 'SVG Attribution Shift Pill' = VAR diff_pp = ([Criteo CTMC 72h Share] - [Criteo Last-Click Share]) * 100 RETURN IF(ISBLANK(diff_pp), BLANK(), "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='110' height='22'><rect rx='4' width='110' height='22' fill='" & IF(diff_pp >= 0, "%230284c7", "%2364748b") & "'/><text x='55' y='15' font-size='11' fill='white' text-anchor='middle' font-family='Segoe UI'>" & FORMAT(diff_pp, "+0.0;-0.0;0.0") & " pp</text></svg>")
+		lineageTag: 03c31467-e723-4588-b269-aa432df7291a
 		dataCategory: ImageUrl
 
 	column _placeholder
 		dataType: int64
 		isHidden
+		lineageTag: f1b3f2fd-bc6e-4ac8-b2ca-6ec5a540aa7f
 		summarizeBy: none
 		sourceColumn: [Value]
 
 	partition _Measures = calculated
 		mode: import
 		source = ROW("Value", 1)
+

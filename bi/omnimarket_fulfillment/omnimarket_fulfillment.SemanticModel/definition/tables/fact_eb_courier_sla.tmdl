@@ -1,53 +1,66 @@
 table fact_eb_courier_sla
+	lineageTag: 0369b892-89a0-4ae3-a811-dd435a24f789
 
 	column courier_key
 		dataType: string
+		lineageTag: b77efaed-8253-4853-88fe-fb0d14a9d608
 		sourceColumn: courier_key
 
 	column city_code
 		dataType: string
 		isHidden
+		lineageTag: 06527c7b-8e17-4437-bdc4-b1b50f6b2835
 		sourceColumn: city_code
 
 	column courier_id
 		dataType: int64
+		lineageTag: 18e0c6f4-3582-4b12-8717-5daca18ec842
 		summarizeBy: none
 		sourceColumn: courier_id
 
 	column n_train
 		dataType: int64
+		lineageTag: aa6b3c1c-455a-40f2-85ff-b323a594bbfb
 		sourceColumn: n_train
 
 	column k_train
 		dataType: int64
+		lineageTag: fb45f23f-9b7b-4fce-93c7-c386820e7da4
 		sourceColumn: k_train
 
 	column n_oct
 		dataType: int64
+		lineageTag: 3d93c95c-bc4b-4204-b331-c59710cd1224
 		sourceColumn: n_oct
 
 	column k_oct
 		dataType: int64
+		lineageTag: a379b8a8-e107-4fe7-98a5-0b829c0e4498
 		sourceColumn: k_oct
 
 	column naive_mle_rate
 		dataType: double
+		lineageTag: 7587bc4b-43b3-45b1-9579-bcb07db32f9f
 		sourceColumn: naive_mle_rate
 
 	column eb_posterior_rate
 		dataType: double
+		lineageTag: ee09c24d-d692-4f32-a94a-59c83895768e
 		sourceColumn: eb_posterior_rate
 
 	column eb_ci90_low
 		dataType: double
+		lineageTag: 3d7dba56-939f-4c31-894c-42b3fce96a85
 		sourceColumn: eb_ci90_low
 
 	column eb_ci90_high
 		dataType: double
+		lineageTag: bcbe4403-3086-4e1b-af54-5363ab0322c0
 		sourceColumn: eb_ci90_high
 
 	column shrinkage_weight
 		dataType: double
+		lineageTag: 0f3fa761-db02-4d59-8131-382dddd85abe
 		sourceColumn: shrinkage_weight
 
 	partition fact_eb_courier_sla_parquet = m

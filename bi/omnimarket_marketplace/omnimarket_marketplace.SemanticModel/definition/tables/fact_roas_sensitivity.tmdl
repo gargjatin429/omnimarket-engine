@@ -1,43 +1,54 @@
 table fact_roas_sensitivity
+	lineageTag: cf3f1f6f-29d7-4abe-8244-a16ccad2924d
+
 	column aov_usd
 		dataType: double
+		lineageTag: f25d2cb6-92c1-41b0-a093-0ff1fc2bad8a
 		summarizeBy: sum
 		sourceColumn: aov_usd
 
 	column calibrated_oot_budget_usd
 		dataType: double
+		lineageTag: 6079eed5-d86e-43d2-8272-998d4f18c9c5
 		summarizeBy: sum
 		sourceColumn: calibrated_oot_budget_usd
 
 	column last_click_roas
 		dataType: double
+		lineageTag: 6dadc208-39cf-4f33-bdfd-4aaeb7b225a5
 		summarizeBy: sum
 		sourceColumn: last_click_roas
 
 	column dtmc_markov_roas
 		dataType: double
+		lineageTag: 7e3b661c-c0e5-4f67-9943-6b557183cbe0
 		summarizeBy: sum
 		sourceColumn: dtmc_markov_roas
 
 	column ctmc_72h_markov_roas
 		dataType: double
+		lineageTag: 33b16664-3425-4a9f-a8ae-05514660a4a5
 		summarizeBy: sum
 		sourceColumn: ctmc_72h_markov_roas
 
 	column shapley_exact_roas
 		dataType: double
+		lineageTag: 278fd6f2-a7ae-4238-b5b4-a2014f2573ae
 		summarizeBy: sum
 		sourceColumn: shapley_exact_roas
 
 	column owen_coalitional_roas
 		dataType: double
+		lineageTag: cd476b8e-82a7-480e-89fe-1d8250637df9
 		summarizeBy: sum
 		sourceColumn: owen_coalitional_roas
 
 	partition fact_roas_sensitivity = m
 		mode: import
 		source =
-			let
-				Source = Parquet.Document(File.Contents(DataRoot & "/fact_roas_sensitivity.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
-			in
-				Source
+				let
+					RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
+					Source = Parquet.Document(File.Contents(RootClean & "/fact_roas_sensitivity.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+					Source
+

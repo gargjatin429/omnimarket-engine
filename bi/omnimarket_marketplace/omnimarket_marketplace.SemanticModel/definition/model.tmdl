@@ -1,7 +1,16 @@
 model Model
 	culture: en-US
 	defaultPowerBIDataSourceVersion: powerBI_V3
-	annotation __PBI_TimeIntelligenceEnabled = 0
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataRoot","dim_month","dim_stratum","dim_channel","fact_buy_comp_bitemporal","fact_settlement_ledger","fact_marketplace_rollups","fact_hawkes_user_scores","fact_benford_forensics","fact_attribution_channels","fact_roas_sensitivity"]
+
+annotation PBI_ProTooling = ["DevMode"]
 
 ref table dim_month
 ref table dim_stratum
@@ -17,4 +26,6 @@ ref table Param_TakeRatePct
 ref table Param_CriteoAovUSD
 ref table Param_CtmcOwenBlend
 ref table _Measures
+
 ref role StratumManagerRLS
+

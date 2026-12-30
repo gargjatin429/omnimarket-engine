@@ -1,6 +1,8 @@
 {
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
   "name": "p1_ledger_bitemporal",
   "displayName": "1. ASC 606 Ledger & Bitemporal GMV",
+  "displayOption": "FitToPage",
   "width": 1280,
   "height": 720
 }

@@ -1,19 +1,24 @@
 table dim_city
+	lineageTag: 63aca7ee-5bb9-479d-827d-ab7ab39060fd
 
 	column city_code
 		dataType: string
+		lineageTag: 56bd994c-4739-4733-a08b-9617f3d83605
 		sourceColumn: city_code
 
 	column city_name
 		dataType: string
+		lineageTag: 98a5d41d-c094-42e0-9f81-c034b1e81d4a
 		sourceColumn: city_name
 
 	column city_name_zh
 		dataType: string
+		lineageTag: f667b204-3cda-4f4c-af1e-c94a441f90c3
 		sourceColumn: city_name_zh
 
 	column tier_profile
 		dataType: string
+		lineageTag: cf453442-0d24-48b7-b5a6-ad7868fd81db
 		sourceColumn: tier_profile
 
 	partition dim_city_parquet = m
