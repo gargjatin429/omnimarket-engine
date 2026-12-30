@@ -28,7 +28,7 @@
               },
               "queryRef": "Param_CtmcOwenBlend.CtmcOwenBlend",
               "nativeQueryRef": "CtmcOwenBlend",
-              "displayName": "CTMC-Owen Blend"
+              "displayName": "Table ROAS Blend (CTMC)"
             }
           ]
         }
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'CTMC-Owen Blend'"
+                  "Value": "'Table ROAS Blend (CTMC)'"
                 }
               }
             },

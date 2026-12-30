@@ -223,7 +223,7 @@ def _build_measures() -> list[dict[str, Any]]:
             "expression": 'CALCULATE(AVERAGE(fact_conformal_eta_strata[global_winkler_score_min]), fact_conformal_eta_strata[method_key] = "mondrian_cqr_sota")',
             "formatString": "#,0.0",
             "displayFolder": "02 Conformal ETA & Tail Risk",
-            "description": "[Empirical Fact] Proper Winkler Interval Score (alpha=0.10, lower is better) on 2.22M Oct orders.",
+            "description": "[Empirical Fact] Proper Winkler Interval Score (alpha=0.10, lower is better) on 2.22M Oct orders (5-city global benchmark; intentionally constant across city/leg slices).",
         },
         {
             "name": "R-Vine OOT Log-Likelihood",
@@ -251,7 +251,7 @@ def _build_measures() -> list[dict[str, Any]]:
             "expression": "AVERAGE(fact_conformal_eta_strata[global_winkler_score_min])",
             "formatString": "#,0.0",
             "displayFolder": "02 Conformal ETA & Tail Risk",
-            "description": "[Empirical Fact] Proper Winkler Interval Score (alpha=0.10, lower is better) across selected conformal methods.",
+            "description": "[Empirical Fact] Proper Winkler Interval Score (alpha=0.10, lower is better) across selected conformal methods (5-city global benchmark; intentionally constant across city/leg slices).",
         },
         {
             "name": "ETA Ablation MAE (min)",

@@ -23,12 +23,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Criteo Owen Coalitional Share"
+                  "Property": "Owen Coalitional KPI Display"
                 }
               },
-              "queryRef": "_Measures.Criteo Owen Coalitional Share",
-              "nativeQueryRef": "Criteo Owen Coalitional Share",
-              "displayName": "Owen Coalitional Share [Causal]"
+              "queryRef": "_Measures.Owen Coalitional KPI Display",
+              "nativeQueryRef": "Owen Coalitional KPI Display",
+              "displayName": "Owen Share (Top Ch / Filtered)"
             }
           ]
         }

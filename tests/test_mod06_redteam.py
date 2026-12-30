@@ -500,3 +500,77 @@ def test_p1_pbir_v2_light_executive_theme_and_visual_bindings() -> None:
         "Param_FixedDropCost",
         "Param_GoodwillPenalty",
     }
+
+
+def test_p1_audit_filter_and_dax_bug_regressions() -> None:
+    """Regression guard for Fixes 3, 4 & 5: USERELATIONSHIP EB, dead Evaluation Split removal, ASCM REMOVEFILTERS."""
+    root = discover_repo_root()
+    sm_def = root / "bi" / "omnimarket.SemanticModel" / "definition"
+    measures_txt = (sm_def / "tables" / "_Measures.tmdl").read_text(encoding="utf-8")
+    builder_txt = (root / "src" / "omnichannel" / "bi" / "build_pbip_model.py").read_text(
+        encoding="utf-8"
+    )
+
+    # Preserve PR #18 metadata safeguards
+    db_txt = (sm_def / "database.tmdl").read_text(encoding="utf-8")
+    model_txt = (sm_def / "model.tmdl").read_text(encoding="utf-8")
+    assert "compatibilityLevel: 1567" in db_txt or "compatibilityLevel: 1606" in db_txt
+    assert "sourceQueryCulture: en-US" in model_txt
+    assert "dataAccessOptions" in model_txt
+
+    # Fix 3: All 3 Empirical Bayes store measures must activate dim_store -> dim_city via USERELATIONSHIP
+    for mname in (
+        "EB Posterior Stockout Rate",
+        "EB Confirmed Chronic Stores (95%)",
+        "SVG EB Credible Interval Whisker",
+    ):
+        m_match = re.search(rf"measure '{re.escape(mname)}' = (.+)", measures_txt)
+        assert m_match is not None, f"Missing measure {mname} in _Measures.tmdl"
+        expr = m_match.group(1)
+        assert "USERELATIONSHIP(dim_store[city_id], dim_city[city_id])" in expr, (
+            f"{mname} missing USERELATIONSHIP on dim_store[city_id] -> dim_city[city_id]"
+        )
+        if mname == "EB Confirmed Chronic Stores (95%)":
+            assert "COALESCE(" in expr
+    assert builder_txt.count("USERELATIONSHIP(dim_store[city_id], dim_city[city_id])") >= 6
+
+    # Fix 4: Dead Evaluation Split slicer removed from Page 2 & holdout window stated in header
+    p2_vis_dir = (
+        root
+        / "bi"
+        / "omnimarket.Report"
+        / "definition"
+        / "pages"
+        / "p2_forecasting_mapie"
+        / "visuals"
+    )
+    assert not (p2_vis_dir / "p2_slicer_split").exists()
+    for vf in p2_vis_dir.glob("*/visual.json"):
+        txt = vf.read_text(encoding="utf-8")
+        assert "Split Display" not in txt, f"Dead Evaluation Split slicer still present in {vf}"
+    p2_header_txt = (p2_vis_dir / "p2_header" / "visual.json").read_text(encoding="utf-8")
+    assert "7-Day Holdout Eval Window (348.7K rows)" in p2_header_txt
+
+    # Fix 5: ASCM Rainstorm Demand Surge % clears both [period] and [Period Display]
+    ascm_match = re.search(r"measure 'ASCM Rainstorm Demand Surge %' = (.+)", measures_txt)
+    assert ascm_match is not None
+    ascm_expr = ascm_match.group(1)
+    assert "REMOVEFILTERS(" in ascm_expr
+    assert "fct_ascm_rainstorm_series[Period Display]" in ascm_expr
+    assert "fct_ascm_rainstorm_series[period]" in ascm_expr
+    assert (
+        "REMOVEFILTERS(fct_ascm_rainstorm_series[period], fct_ascm_rainstorm_series[Period Display])"
+        in builder_txt
+    )
+    p3_ascm_txt = (
+        root
+        / "bi"
+        / "omnimarket.Report"
+        / "definition"
+        / "pages"
+        / "p3_causal_rainstorm"
+        / "visuals"
+        / "p3_kpi_ascm"
+        / "visual.json"
+    ).read_text(encoding="utf-8")
+    assert "Apr 18-23 Storm Surge (Fixed)" in p3_ascm_txt

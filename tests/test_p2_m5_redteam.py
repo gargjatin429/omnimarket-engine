@@ -331,3 +331,36 @@ def test_p2_m5_light_executive_theme_and_visual_bindings() -> None:
         "Param_HourlyWageUSD",
         "Param_SlaPenaltyUSD",
     }
+
+
+def test_p2_m5_audit_global_winkler_label_and_metadata_regressions() -> None:
+    """Regression guard for Fix 6: honest Global Winkler (5-City) labels & PR #18 safeguards."""
+    root = Settings.from_env().repo_root
+    sm_def = (
+        root
+        / "bi"
+        / "omnimarket_fulfillment"
+        / "omnimarket_fulfillment.SemanticModel"
+        / "definition"
+    )
+    assert "compatibilityLevel: 1606" in (sm_def / "database.tmdl").read_text(encoding="utf-8")
+    model_txt = (sm_def / "model.tmdl").read_text(encoding="utf-8")
+    assert "sourceQueryCulture: en-US" in model_txt
+    assert "dataAccessOptions" in model_txt
+
+    p2_dir = (
+        root
+        / "bi"
+        / "omnimarket_fulfillment"
+        / "omnimarket_fulfillment.Report"
+        / "definition"
+        / "pages"
+        / "p2_conformal_rvine"
+        / "visuals"
+    )
+    winkler_kpi = (p2_dir / "p2_kpi_cqr_winkler" / "visual.json").read_text(encoding="utf-8")
+    assert "Global Winkler Score (5-City)" in winkler_kpi
+    conformal_chart = (p2_dir / "p2_chart_conformal_compare" / "visual.json").read_text(
+        encoding="utf-8"
+    )
+    assert "Global Winkler (5-City)" in conformal_chart

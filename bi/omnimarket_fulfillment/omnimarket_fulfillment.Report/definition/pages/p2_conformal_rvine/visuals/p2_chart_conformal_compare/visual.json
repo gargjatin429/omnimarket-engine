@@ -62,7 +62,7 @@
               },
               "queryRef": "_Measures.Conformal Winkler Score (min)",
               "nativeQueryRef": "Conformal Winkler Score (min)",
-              "displayName": "Winkler Score (min)"
+              "displayName": "Global Winkler (5-City)"
             }
           ]
         }
@@ -262,7 +262,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'[Empirical Fact] Lower Winkler Score & tighter width at 90% nominal coverage'"
+                  "Value": "'[Empirical Fact] Lower Global 5-City Winkler & tighter city width at 90% coverage'"
                 }
               }
             },

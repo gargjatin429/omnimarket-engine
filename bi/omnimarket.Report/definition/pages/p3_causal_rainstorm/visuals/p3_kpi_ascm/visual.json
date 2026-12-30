@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.ASCM Rainstorm Demand Surge %",
               "nativeQueryRef": "ASCM Rainstorm Demand Surge %",
-              "displayName": "Apr 18-23 Storm Surge [Causal]"
+              "displayName": "Apr 18-23 Storm Surge (Fixed) [Causal]"
             }
           ]
         }
