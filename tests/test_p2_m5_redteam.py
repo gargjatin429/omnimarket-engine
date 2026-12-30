@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -175,3 +176,107 @@ def test_p2_m5_pbir_v2_shell_complete() -> None:
     _assert_valid_pbir_v2_shell(
         repo_root / "bi" / "omnimarket_fulfillment", "omnimarket_fulfillment"
     )
+    assert not list((repo_root / "bi" / "omnimarket_fulfillment").rglob("diagramLayout.json"))
+
+
+def test_p2_m5_light_executive_theme_and_visual_bindings() -> None:
+    """Verify shared Light Executive theme, 4-page PBIR visual layout, zero overlaps & exact TMDL bindings."""
+    root = Settings.from_env().repo_root
+    shared_theme = root / "bi" / "shared" / "omnimarket_light_executive.json"
+    rpt_dir = root / "bi" / "omnimarket_fulfillment" / "omnimarket_fulfillment.Report"
+    reg_theme = (
+        rpt_dir / "StaticResources" / "RegisteredResources" / "omnimarket_light_executive.json"
+    )
+    assert shared_theme.is_file()
+    assert reg_theme.is_file()
+    assert json.loads(shared_theme.read_text(encoding="utf-8")) == json.loads(
+        reg_theme.read_text(encoding="utf-8")
+    )
+
+    report_doc = json.loads((rpt_dir / "definition" / "report.json").read_text(encoding="utf-8"))
+    custom_theme = report_doc["themeCollection"]["customTheme"]
+    assert custom_theme["name"] == "omnimarket_light_executive.json"
+    assert custom_theme["type"] == "RegisteredResources"
+    reg_pkgs = [p for p in report_doc["resourcePackages"] if p["type"] == "RegisteredResources"]
+    assert len(reg_pkgs) == 1
+    assert any(
+        item["path"] == "omnimarket_light_executive.json" and item["type"] == "CustomTheme"
+        for item in reg_pkgs[0]["items"]
+    )
+
+    tables_dir = (
+        root
+        / "bi"
+        / "omnimarket_fulfillment"
+        / "omnimarket_fulfillment.SemanticModel"
+        / "definition"
+        / "tables"
+    )
+    tmdl_cols: dict[str, set[str]] = {}
+    tmdl_measures: dict[str, set[str]] = {}
+    for tfile in tables_dir.glob("*.tmdl"):
+        txt = tfile.read_text(encoding="utf-8")
+        tmdl_cols[tfile.stem] = set(re.findall(r"^\tcolumn\s+([^\s]+)", txt, flags=re.MULTILINE))
+        meas: set[str] = set()
+        for m in re.finditer(r"^\tmeasure\s+('([^']+)'|([^\s=]+))\s*=", txt, flags=re.MULTILINE):
+            meas.add(m.group(2) if m.group(2) is not None else m.group(3))
+        tmdl_measures[tfile.stem] = meas
+
+    pages_dir = rpt_dir / "definition" / "pages"
+    pages_doc = json.loads((pages_dir / "pages.json").read_text(encoding="utf-8"))
+    bound_svgs: set[str] = set()
+    bound_params: set[str] = set()
+
+    for page_id in pages_doc["pageOrder"]:
+        vfiles = sorted((pages_dir / page_id / "visuals").glob("*/visual.json"))
+        assert len(vfiles) >= 5, f"{page_id} has fewer than 5 visuals"
+        boxes: list[tuple[str, float, float, float, float]] = []
+        for vf in vfiles:
+            vdoc = json.loads(vf.read_text(encoding="utf-8"))
+            assert "visualContainer/2.7.0/schema.json" in vdoc["$schema"]
+            pos = vdoc["position"]
+            x, y, w, h = pos["x"], pos["y"], pos["width"], pos["height"]
+            assert x >= 24
+            assert y >= 24
+            assert x + w <= 1256
+            assert y + h <= 696
+            boxes.append((vf.parent.name, x, y, x + w, y + h))
+
+            q = vdoc["visual"].get("query")
+            if q:
+                for pstate in q["queryState"].values():
+                    for proj in pstate["projections"]:
+                        fld = proj["field"]
+                        if "Column" in fld:
+                            tbl = fld["Column"]["Expression"]["SourceRef"]["Entity"]
+                            col = fld["Column"]["Property"]
+                            assert col in tmdl_cols.get(tbl, set()), (
+                                f"Unbound column {tbl}[{col}] in {vf}"
+                            )
+                            if tbl.startswith("Param_"):
+                                bound_params.add(tbl)
+                        elif "Measure" in fld:
+                            tbl = fld["Measure"]["Expression"]["SourceRef"]["Entity"]
+                            mname = fld["Measure"]["Property"]
+                            assert mname in tmdl_measures.get(tbl, set()), (
+                                f"Unbound measure {tbl}[{mname}] in {vf}"
+                            )
+                            if mname.startswith("SVG_"):
+                                bound_svgs.add(mname)
+
+        for i in range(len(boxes)):
+            n1, x1a, y1a, x1b, y1b = boxes[i]
+            for j in range(i + 1, len(boxes)):
+                n2, x2a, y2a, x2b, y2b = boxes[j]
+                overlaps = x1a < x2b and x2a < x1b and y1a < y2b and y2a < y1b
+                assert not overlaps, f"Overlap on {page_id}: {n1} vs {n2}"
+
+    assert bound_svgs == {
+        "SVG_Dwell_Bullet_Chart",
+        "SVG_Conformal_ETA_Bar",
+        "SVG_EB_Shrinkage_CI_Bar",
+    }
+    assert bound_params == {
+        "Param_HourlyWageUSD",
+        "Param_SlaPenaltyUSD",
+    }

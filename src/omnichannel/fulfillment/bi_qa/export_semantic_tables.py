@@ -7,6 +7,7 @@ while asserting exact INT64 control-total parity against `gold.fact_fulfillment_
 
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 from typing import Any
@@ -129,6 +130,25 @@ def export_lade_semantic_gold(
         table_stats.append(_estimate_vertipaq_table_mb(out_path))
 
     con.close()
+
+    # Optional lean 10-gate SLA triage table (verbatim from p2_m5_bi_qa_audit.json if present)
+    audits_p2 = export_dir.parent.parent / "audits" / "p2_m5_bi_qa_audit.json"
+    if audits_p2.is_file():
+        gates = json.loads(audits_p2.read_text(encoding="utf-8"))["incident_triage"]["gates"]
+        triage_df = pl.DataFrame(
+            {
+                "gate_ordinal": list(range(1, len(gates) + 1)),
+                "gate_id": [g["gate_id"] for g in gates],
+                "module_name": [g["module"] for g in gates],
+                "status_label": [g["status"] for g in gates],
+                "passed_flag": [1 if g["passed"] else 0 for g in gates],
+                "status_hex": ["#15803D" if g["passed"] else "#B91C1C" for g in gates],
+                "diagnosis": [g["diagnosis"] for g in gates],
+            }
+        )
+        triage_path = export_dir / "fact_incident_triage_gates.parquet"
+        triage_df.write_parquet(triage_path, compression="zstd")
+        table_stats.append(_estimate_vertipaq_table_mb(triage_path))
 
     # Verify exported fact_h3_hourly_ops.parquet matches gold.fact_fulfillment_sla bit-for-bit!
     h3_exp = pl.read_parquet(

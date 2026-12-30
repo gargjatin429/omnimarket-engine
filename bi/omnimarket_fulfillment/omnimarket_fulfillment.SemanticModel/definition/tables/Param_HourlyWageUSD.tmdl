@@ -1,9 +1,7 @@
 table Param_HourlyWageUSD
-	lineageTag: 08ed66aa-9425-48c3-9f8a-8242a3369b36
 
 	column HourlyWageUSD
 		dataType: int64
-		lineageTag: 1ad79cd3-0b80-415c-a3c2-442a5fd359e5
 		summarizeBy: none
 		sourceColumn: [Value]
 

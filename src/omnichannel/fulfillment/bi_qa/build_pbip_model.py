@@ -27,6 +27,8 @@ from typing import Any
 
 import polars as pl
 
+from omnichannel.fulfillment.bi_qa.build_pbir_visuals import write_fulfillment_pbir_visuals
+
 
 def find_tabular_editor_exe() -> Path | None:
     """Locate local Windows Tabular Editor 2 CLI executable."""
@@ -187,6 +189,55 @@ def _build_measures() -> list[dict[str, Any]]:
             "displayFolder": "02 Conformal ETA & Tail Risk",
             "description": "[Empirical Fact] Mean unrounded Empirical Bayes Beta-Binomial posterior SLA breach rate across 14,292 couriers.",
         },
+        {
+            "name": "Conformal Mean Width (min)",
+            "expression": "DIVIDE(SUMX(fact_conformal_eta_strata, fact_conformal_eta_strata[mean_width_min] * fact_conformal_eta_strata[n_test_orders]), SUM(fact_conformal_eta_strata[n_test_orders]))",
+            "formatString": "#,0.0",
+            "displayFolder": "02 Conformal ETA & Tail Risk",
+            "description": "[Empirical Fact] Order-weighted mean 90% prediction interval width in minutes across selected conformal methods.",
+        },
+        {
+            "name": "Conformal Winkler Score (min)",
+            "expression": "AVERAGE(fact_conformal_eta_strata[global_winkler_score_min])",
+            "formatString": "#,0.0",
+            "displayFolder": "02 Conformal ETA & Tail Risk",
+            "description": "[Empirical Fact] Proper Winkler Interval Score (alpha=0.10, lower is better) across selected conformal methods.",
+        },
+        {
+            "name": "ETA Ablation MAE (min)",
+            "expression": "AVERAGE(fact_eta_ablation[mae_min])",
+            "formatString": "#,0.0",
+            "displayFolder": "02 Conformal ETA & Tail Risk",
+            "description": "[Empirical Fact] Held-out October ETA Mean Absolute Error (minutes) by spatial/OSM feature tier.",
+        },
+        {
+            "name": "ETA Ablation Median AE (min)",
+            "expression": "AVERAGE(fact_eta_ablation[median_ae_min])",
+            "formatString": "#,0.0",
+            "displayFolder": "02 Conformal ETA & Tail Risk",
+            "description": "[Empirical Fact] Held-out October ETA Median Absolute Error (minutes) by spatial/OSM feature tier.",
+        },
+        {
+            "name": "R-Vine 3-Way Tail Prob %",
+            "expression": "AVERAGE(fact_rvine_tail_risk[p_surge_load_dwell_3way])",
+            "formatString": "0.000%",
+            "displayFolder": "02 Conformal ETA & Tail Risk",
+            "description": "[Empirical Fact] Joint 3-way extreme surge + load + dwell tail probability across R-Vine and baseline models.",
+        },
+        {
+            "name": "R-Vine 4-Way Co-Crash Prob %",
+            "expression": "AVERAGE(fact_rvine_tail_risk[p_all_4_co_crash])",
+            "formatString": "0.0000%",
+            "displayFolder": "02 Conformal ETA & Tail Risk",
+            "description": "[Empirical Fact] Joint 4-way extreme co-crash tail probability across R-Vine and baseline models.",
+        },
+        {
+            "name": "R-Vine Model OOT LogLik",
+            "expression": "MAX(fact_rvine_tail_risk[oot_loglik])",
+            "formatString": "#,0.0",
+            "displayFolder": "02 Conformal ETA & Tail Risk",
+            "description": "[Empirical Fact] Out-of-Time Log-Likelihood on 239,605 held-out Sept-Oct H3-hours by copula model.",
+        },
         # --- [Calibrated Simulation] Erlang-X MILP Staffing & Static Re-Pricing Sliders ---
         {
             "name": "Selected Hourly Wage ($)",
@@ -222,6 +273,77 @@ def _build_measures() -> list[dict[str, Any]]:
             "formatString": "$#,0",
             "displayFolder": "03 Erlang-X Staffing Simulator",
             "description": "[Calibrated Simulation] Out-of-Time October total cost savings of SOTA Erlang-X MILP over Pointwise Stationary Erlang-C at base case ($8/hr, $10/breach).",
+        },
+        {
+            "name": "Base Case PSA Erlang-C Cost ($)",
+            "expression": "SUM(fact_staffing_erlang_milp[psa_total_cost])",
+            "formatString": "$#,0",
+            "displayFolder": "03 Erlang-X Staffing Simulator",
+            "description": "[Calibrated Simulation] Out-of-Time October total cost for Pointwise Stationary Approximation Erlang-C at base case ($8/hr, $10/breach).",
+        },
+        {
+            "name": "Base Case Flat Erlang-C Cost ($)",
+            "expression": "SUM(fact_staffing_erlang_milp[flat_total_cost])",
+            "formatString": "$#,0",
+            "displayFolder": "03 Erlang-X Staffing Simulator",
+            "description": "[Calibrated Simulation] Out-of-Time October total cost for Flat Erlang-C baseline at base case ($8/hr, $10/breach).",
+        },
+        {
+            "name": "Base Case SOTA SLA %",
+            "expression": "DIVIDE(SUMX(fact_staffing_erlang_milp, fact_staffing_erlang_milp[sota_sla_pct] * fact_staffing_erlang_milp[oct_orders]), SUM(fact_staffing_erlang_milp[oct_orders]) * 100)",
+            "formatString": "0.00%",
+            "displayFolder": "03 Erlang-X Staffing Simulator",
+            "description": "[Calibrated Simulation] Order-weighted Out-of-Time October SLA attainment for SOTA Erlang-X MILP at base case ($8/hr, $10/breach).",
+        },
+        {
+            "name": "Grid SOTA Cost ($)",
+            "expression": "SUM(fact_staffing_sensitivity_grid[sota_erlang_x_total_cost])",
+            "formatString": "$#,0",
+            "displayFolder": "03 Erlang-X Staffing Simulator",
+            "description": "[Calibrated Simulation] Exact re-solved HiGHS MILP SOTA total cost across the 6-point wage/penalty sensitivity grid.",
+        },
+        {
+            "name": "Grid Savings vs PSA ($)",
+            "expression": "SUM(fact_staffing_sensitivity_grid[sota_savings_vs_psa_usd])",
+            "formatString": "$#,0",
+            "displayFolder": "03 Erlang-X Staffing Simulator",
+            "description": "[Calibrated Simulation] Exact re-solved HiGHS MILP savings over PSA Erlang-C across the 6-point sensitivity grid.",
+        },
+        {
+            "name": "Grid Savings vs PSA %",
+            "expression": "DIVIDE(AVERAGE(fact_staffing_sensitivity_grid[sota_savings_vs_psa_pct]), 100)",
+            "formatString": "0.00%",
+            "displayFolder": "03 Erlang-X Staffing Simulator",
+            "description": "[Calibrated Simulation] Exact re-solved HiGHS MILP percentage savings over PSA Erlang-C across the 6-point sensitivity grid.",
+        },
+        {
+            "name": "Grid SOTA SLA %",
+            "expression": "DIVIDE(AVERAGE(fact_staffing_sensitivity_grid[sota_erlang_x_sla_pct]), 100)",
+            "formatString": "0.00%",
+            "displayFolder": "03 Erlang-X Staffing Simulator",
+            "description": "[Calibrated Simulation] Exact re-solved HiGHS MILP OOT SLA attainment across the 6-point sensitivity grid.",
+        },
+        # --- [Empirical Fact] Pillar 2 Governance & SLA Triage ---
+        {
+            "name": "P2 SLA Gates Passed",
+            "expression": "SUM(fact_incident_triage_gates[passed_flag])",
+            "formatString": "#,0",
+            "displayFolder": "05 Privacy & Governance",
+            "description": "[Empirical Fact] Count of Pillar 2 automated governance SLA gates passing across P2-M0 through P2-M5.",
+        },
+        {
+            "name": "P2 SLA Pass Rate",
+            "expression": "DIVIDE(SUM(fact_incident_triage_gates[passed_flag]), COUNTROWS(fact_incident_triage_gates))",
+            "formatString": "0.0%",
+            "displayFolder": "05 Privacy & Governance",
+            "description": "[Empirical Fact] Share of Pillar 2 automated SLA governance gates passing across P2-M0 through P2-M5.",
+        },
+        {
+            "name": "P2 SLA Status Color Hex",
+            "expression": 'IF(MIN(fact_incident_triage_gates[passed_flag]) = 1, "#15803D", "#B91C1C")',
+            "formatString": "@",
+            "displayFolder": "05 Privacy & Governance",
+            "description": "[Empirical Fact] Conditional status hex color (#15803D Pass, #B91C1C Fail) for Pillar 2 SLA KPI cards.",
         },
         # --- Inline DAX <svg> Micro-Visuals (ALL guarded with ISBLANK!) ---
         {
@@ -300,11 +422,13 @@ def build_fulfillment_bim(semantic_export_dir: Path) -> dict[str, Any]:
         "fact_eb_courier_sla": frozenset({"city_code"}),
         "fact_eb_h3_sla": frozenset({"city_code"}),
         "fact_trajectory_kinematics_summary": frozenset(),
+        "fact_incident_triage_gates": frozenset(),
     }
 
     for tbl_name, fks in hidden_fks.items():
         pq = semantic_export_dir / f"{tbl_name}.parquet"
-        tables.append(_build_parquet_table_bim(tbl_name, pq, hidden_cols=fks))
+        if pq.is_file():
+            tables.append(_build_parquet_table_bim(tbl_name, pq, hidden_cols=fks))
 
     # Disconnected What-If Parameter Tables (aligned cleanly to $8/$12 & $5/$10/$20 grid!)
     tables.append(
@@ -476,11 +600,19 @@ def _write_pbip_and_pbir_shell(project_dir: Path) -> None:
         encoding="utf-8",
     )
 
-    # Complete empty 4-page PBIR v2.0.0 report shell ready for Power BI Desktop 2.161+
+    # Complete 4-page PBIR v2.0.0 report with shared Light Executive theme & populated visuals
     rep_dir = project_dir / "omnimarket_fulfillment.Report"
     def_dir = rep_dir / "definition"
     pages_dir = def_dir / "pages"
     pages_dir.mkdir(parents=True, exist_ok=True)
+
+    theme_filename = "omnimarket_light_executive.json"
+    shared_theme_src = project_dir.parent / "shared" / theme_filename
+    reg_res_dir = rep_dir / "StaticResources" / "RegisteredResources"
+    reg_res_dir.mkdir(parents=True, exist_ok=True)
+    if shared_theme_src.is_file():
+        shutil.copy2(shared_theme_src, reg_res_dir / theme_filename)
+
     (rep_dir / ".platform").write_text(
         json.dumps(
             {
@@ -533,7 +665,16 @@ def _write_pbip_and_pbir_shell(project_dir: Path) -> None:
                             "page": "2.4.0",
                         },
                         "type": "SharedResources",
-                    }
+                    },
+                    "customTheme": {
+                        "name": theme_filename,
+                        "reportVersionAtImport": {
+                            "visual": "2.16.0",
+                            "report": "3.5.0",
+                            "page": "2.4.0",
+                        },
+                        "type": "RegisteredResources",
+                    },
                 },
                 "resourcePackages": [
                     {
@@ -546,7 +687,18 @@ def _write_pbip_and_pbir_shell(project_dir: Path) -> None:
                                 "type": "BaseTheme",
                             }
                         ],
-                    }
+                    },
+                    {
+                        "name": "RegisteredResources",
+                        "type": "RegisteredResources",
+                        "items": [
+                            {
+                                "name": theme_filename,
+                                "path": theme_filename,
+                                "type": "CustomTheme",
+                            }
+                        ],
+                    },
                 ],
                 "settings": {
                     "useStylableVisualContainerHeader": True,
@@ -597,6 +749,7 @@ def _write_pbip_and_pbir_shell(project_dir: Path) -> None:
             + "\n",
             encoding="utf-8",
         )
+    write_fulfillment_pbir_visuals(pages_dir)
 
     # Ready-to-run DAX Studio query & VertiPaq DMV templates
     dax_dir = project_dir / "dax"

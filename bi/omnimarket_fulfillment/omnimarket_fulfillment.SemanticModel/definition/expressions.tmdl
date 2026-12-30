@@ -1,5 +1,2 @@
 expression SemanticExportRoot = "C:/dev/omnichannel-marketplace-engine/data/gold/lade_semantic" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
-	lineageTag: 072d508b-edc2-4240-bdf4-bc1e6167cccd
-
-	annotation PBI_ResultType = Text
 
