@@ -62,6 +62,7 @@ def write_p1_expressions_tmdl(
         [
             "/// Parameterized directory containing lean DuckDB-exported Gold Parquet tables (data/bi/gold_parquet).",
             f'expression GoldDataRoot = "{normalized}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
+            "\tannotation PBI_ResultType = Text",
             "",
         ]
     )
@@ -1052,7 +1053,10 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
             "relationships": relationships,
             "roles": roles,
             "annotations": [
-                {"name": "PBI_QueryOrder", "value": '["GoldDataRoot"]'},
+                {
+                    "name": "PBI_QueryOrder",
+                    "value": '["GoldDataRoot","dim_fiscal_calendar","dim_city","dim_store","dim_product","dim_rls_city_access","fct_store_sku_daily","fct_city_sku_daily","fct_forecasts_store_sku","fct_milp_allocation_eval","fct_causal_elasticity_summary","fct_ascm_rainstorm_series","fct_qmc_convergence_ladder"]',
+                },
                 {"name": "__PBI_TimeIntelligenceEnabled", "value": "0"},
                 {
                     "name": "OME_EpistemicHygiene",

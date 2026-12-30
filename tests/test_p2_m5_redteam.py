@@ -181,19 +181,49 @@ def test_p2_m5_pbir_v2_shell_complete() -> None:
     sm_def = project_dir / "omnimarket_fulfillment.SemanticModel" / "definition"
     expr_text = (sm_def / "expressions.tmdl").read_text(encoding="utf-8")
     assert "<SET_LOCAL_DATA_ROOT>/data/gold/lade_semantic" in expr_text
+    assert "annotation PBI_ResultType = Text" in expr_text
     assert "C:/" not in expr_text
     assert "C:\\" not in expr_text
+
+    model_text = (sm_def / "model.tmdl").read_text(encoding="utf-8")
+    assert 'annotation PBI_QueryOrder = ["SemanticExportRoot",' in model_text
+
     parquet_tmdls = [
         p
-        for p in (sm_def / "tables").glob("*.tmdl")
+        for p in sorted((sm_def / "tables").glob("*.tmdl"))
         if "File.Contents(" in p.read_text(encoding="utf-8")
     ]
     assert len(parquet_tmdls) == 13
-    assert all(
-        'Text.TrimEnd(Text.Replace(Text.Trim(SemanticExportRoot), "\\", "/"), "/")'
-        in p.read_text(encoding="utf-8")
-        and 'File.Contents(RootClean & "/' in p.read_text(encoding="utf-8")
-        for p in parquet_tmdls
+    for p in parquet_tmdls:
+        txt = p.read_text(encoding="utf-8")
+        assert 'Text.TrimEnd(Text.Replace(Text.Trim(SemanticExportRoot), "\\", "/"), "/")' in txt
+        assert 'File.Contents(RootClean & "/' in txt
+        _assert_valid_m_let_block(txt, query_name=p.stem, param_name="SemanticExportRoot")
+
+
+def _assert_valid_m_let_block(tmdl_text: str, *, query_name: str, param_name: str) -> None:
+    """Verify every Power Query M `let ... in ...` block has zero duplicate/cyclic/shadowed steps."""
+    m_block = re.search(r"(?ms)\blet\b(.*?)\bin\b\s*([^\s]+)", tmdl_text)
+    assert m_block is not None, f"Missing M let..in block in {query_name}"
+    body, final_ident = m_block.group(1), m_block.group(2).strip()
+    step_names: list[str] = []
+    for raw_line in body.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("//"):
+            continue
+        m_step = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$", line)
+        assert m_step is not None, f"Unparseable M step in {query_name}: {line}"
+        lhs, rhs = m_step.group(1), m_step.group(2)
+        assert lhs not in step_names, f"Duplicate M step '{lhs}' in {query_name}"
+        assert lhs not in {query_name, param_name}, (
+            f"M step '{lhs}' shadows query/parameter in {query_name}"
+        )
+        assert not re.search(rf"\b{re.escape(lhs)}\b", rhs), (
+            f"Self-referencing M step '{lhs}' in {query_name}: {rhs}"
+        )
+        step_names.append(lhs)
+    assert final_ident in step_names, (
+        f"M 'in {final_ident}' not defined in let steps {step_names} for {query_name}"
     )
 
 

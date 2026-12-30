@@ -2,11 +2,12 @@ model Model
 	culture: en-US
 	defaultPowerBIDataSourceVersion: powerBI_V3
 	discourageImplicitMeasures
+	sourceQueryCulture: en-US
 	dataAccessOptions
 		legacyRedirects
 		returnErrorValuesAsNull
 
-annotation PBI_QueryOrder = ["GoldDataRoot"]
+annotation PBI_QueryOrder = ["GoldDataRoot","dim_fiscal_calendar","dim_city","dim_store","dim_product","dim_rls_city_access","fct_store_sku_daily","fct_city_sku_daily","fct_forecasts_store_sku","fct_milp_allocation_eval","fct_causal_elasticity_summary","fct_ascm_rainstorm_series","fct_qmc_convergence_ladder"]
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 

@@ -1,1 +1,2 @@
 expression SemanticExportRoot = "<SET_LOCAL_DATA_ROOT>/data/gold/lade_semantic" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	annotation PBI_ResultType = Text

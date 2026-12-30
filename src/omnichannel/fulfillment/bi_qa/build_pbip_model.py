@@ -70,6 +70,7 @@ def write_p2_expressions_tmdl(
     expr_text = "\n".join(
         [
             f'expression SemanticExportRoot = "{normalized}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
+            "\tannotation PBI_ResultType = Text",
             "",
         ]
     )
@@ -574,18 +575,27 @@ def build_fulfillment_bim(
     ]
 
     export_posix = resolve_p2_semantic_root(semantic_export_dir, portable=portable_dataroot)
+    query_order = json.dumps(
+        ["SemanticExportRoot", *[t["name"] for t in tables if t["name"] in hidden_fks]],
+        separators=(",", ":"),
+    )
     return {
         "name": "omnimarket_fulfillment",
-        "compatibilityLevel": 1601,
+        "compatibilityLevel": 1606,
         "model": {
             "culture": "en-US",
             "defaultPowerBIDataSourceVersion": "powerBI_V3",
             "discourageImplicitMeasures": True,
+            "dataAccessOptions": {
+                "legacyRedirects": True,
+                "returnErrorValuesAsNull": True,
+            },
             "expressions": [
                 {
                     "name": "SemanticExportRoot",
                     "kind": "m",
                     "expression": f'"{export_posix}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
+                    "annotations": [{"name": "PBI_ResultType", "value": "Text"}],
                 }
             ],
             "tables": tables,
@@ -603,8 +613,9 @@ def build_fulfillment_bim(
                 }
             ],
             "annotations": [
-                {"name": "PBI_ProTooling", "value": '["TabularEditor2"]'},
+                {"name": "PBI_ProTooling", "value": '["TabularEditor2","DevMode"]'},
                 {"name": "__PBI_TimeIntelligenceEnabled", "value": "0"},
+                {"name": "PBI_QueryOrder", "value": query_order},
             ],
         },
     }
