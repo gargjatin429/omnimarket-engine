@@ -6,7 +6,7 @@
     "y": 24,
     "z": 1000,
     "height": 64,
-    "width": 760,
+    "width": 916,
     "tabOrder": 1000
   },
   "visual": {
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "348.7K 7-day holdout forecasts | City IDs are anonymized in source data | MinT + KKT WLS vs. SeasonalNaive",
+                    "value": "7-Day Holdout Eval Window (348.7K rows) | City IDs are anonymized in source data | MinT + KKT WLS vs. SeasonalNaive",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.Mondrian CQR Winkler Score",
               "nativeQueryRef": "Mondrian CQR Winkler Score",
-              "displayName": "Mondrian Winkler Score [Empirical]"
+              "displayName": "Global Winkler Score (5-City)"
             }
           ]
         }

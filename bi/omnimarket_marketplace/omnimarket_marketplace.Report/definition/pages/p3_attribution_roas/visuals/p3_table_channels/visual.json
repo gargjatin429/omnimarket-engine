@@ -258,7 +258,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Shares are [Causal Estimate]; Dollar ROAS uses AOV & $100K budget sliders [Calibrated Simulation]'"
+                  "Value": "'Shares are [Causal Estimate]; ROAS uses AOV, Blend & $100K allocated spend [Calibrated Simulation]'"
                 }
               }
             },

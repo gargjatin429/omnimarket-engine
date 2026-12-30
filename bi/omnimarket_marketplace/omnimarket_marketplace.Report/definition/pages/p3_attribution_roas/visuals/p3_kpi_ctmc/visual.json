@@ -23,12 +23,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Criteo CTMC 72h Share"
+                  "Property": "CTMC 72h KPI Display"
                 }
               },
-              "queryRef": "_Measures.Criteo CTMC 72h Share",
-              "nativeQueryRef": "Criteo CTMC 72h Share",
-              "displayName": "CTMC 72h Share [Causal Estimate]"
+              "queryRef": "_Measures.CTMC 72h KPI Display",
+              "nativeQueryRef": "CTMC 72h KPI Display",
+              "displayName": "CTMC 72h Share (Top Ch / Filtered)"
             }
           ]
         }

@@ -319,3 +319,77 @@ def test_p3_m5_light_executive_theme_and_visual_bindings() -> None:
         "Param_CriteoAovUSD",
         "Param_CtmcOwenBlend",
     }
+
+
+def test_p3_m5_audit_dax_and_kpi_bug_regressions() -> None:
+    """Regression guard for Fixes 1 & 2: SVG ledger row scope, proportional ROAS spend & contextual share KPIs."""
+    root = discover_repo_root()
+    sm_def = (
+        root
+        / "bi"
+        / "omnimarket_marketplace"
+        / "omnimarket_marketplace.SemanticModel"
+        / "definition"
+    )
+    measures_txt = (sm_def / "tables" / "_Measures.tmdl").read_text(encoding="utf-8")
+    builder_txt = (
+        root / "src" / "omnichannel" / "marketplace" / "bi_qa" / "build_pbip_model.py"
+    ).read_text(encoding="utf-8")
+
+    # Preserve PR #18 metadata safeguards
+    assert "compatibilityLevel: 1606" in (sm_def / "database.tmdl").read_text(encoding="utf-8")
+    model_txt = (sm_def / "model.tmdl").read_text(encoding="utf-8")
+    assert "sourceQueryCulture: en-US" in model_txt
+    assert "dataAccessOptions" in model_txt
+    assert 'annotation PBI_QueryOrder = ["DataRoot",' in model_txt
+    expr_txt = (sm_def / "expressions.tmdl").read_text(encoding="utf-8")
+    assert "annotation PBI_ResultType = Text" in expr_txt
+
+    # Fix 1: SVG Ledger Balance Badge guards individual account rows with ISINSCOPE/HASONEVALUE
+    svg_match = re.search(r"measure 'SVG Ledger Balance Badge' = (.+)", measures_txt)
+    assert svg_match is not None
+    svg_expr = svg_match.group(1)
+    assert "ISINSCOPE(fact_settlement_ledger[Account Display])" in svg_expr
+    assert "HASONEVALUE(fact_settlement_ledger[account_code])" in svg_expr
+    assert "ISBLANK(" in svg_expr
+    assert "NET DEBIT" in svg_expr
+    assert "NET CREDIT" in svg_expr
+    assert "BALANCED 0c" in svg_expr
+    assert "ISINSCOPE(fact_settlement_ledger[Account Display])" in builder_txt
+
+    # Fix 2a: Simulated Blended OOT ROAS uses filtered allocated spend, never hardcoded `, 100000)` denominator
+    roas_match = re.search(r"measure 'Simulated Blended OOT ROAS' = (.+)", measures_txt)
+    assert roas_match is not None
+    roas_expr = roas_match.group(1)
+    assert ", 100000)" not in roas_expr
+    assert "fact_attribution_channels[oot_scaled_cost]" in roas_expr
+    assert "ALL(dim_channel)" in roas_expr
+    assert "alloc_cost_usd" in roas_expr
+    assert ", 100000)" not in builder_txt
+
+    # Fix 2b: Contextual CTMC & Owen KPI display measures prevent meaningless unfiltered 100.00%
+    for mname in ("CTMC 72h KPI Display", "Owen Coalitional KPI Display"):
+        m_match = re.search(rf"measure '{re.escape(mname)}' = (.+)", measures_txt)
+        assert m_match is not None, f"Missing {mname} in Pillar 3 _Measures.tmdl"
+        assert "ISFILTERED(dim_channel)" in m_match.group(1)
+        assert "dim_channel[channel_rank] = 1" in m_match.group(1)
+
+    p3_vis_dir = (
+        root
+        / "bi"
+        / "omnimarket_marketplace"
+        / "omnimarket_marketplace.Report"
+        / "definition"
+        / "pages"
+        / "p3_attribution_roas"
+        / "visuals"
+    )
+    assert "CTMC 72h KPI Display" in (p3_vis_dir / "p3_kpi_ctmc" / "visual.json").read_text(
+        encoding="utf-8"
+    )
+    assert "Owen Coalitional KPI Display" in (p3_vis_dir / "p3_kpi_owen" / "visual.json").read_text(
+        encoding="utf-8"
+    )
+    assert "Table ROAS Blend (CTMC)" in (p3_vis_dir / "p3_slicer_blend" / "visual.json").read_text(
+        encoding="utf-8"
+    )

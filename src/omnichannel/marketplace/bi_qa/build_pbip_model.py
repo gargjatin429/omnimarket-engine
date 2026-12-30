@@ -336,10 +336,24 @@ def _build_measures_tmdl() -> str:
             None,
         ),
         (
+            "CTMC 72h KPI Display",
+            'IF(ISFILTERED(dim_channel), FORMAT([Criteo CTMC 72h Share], "0.00%"), "Top Ch: " & FORMAT(CALCULATE([Criteo CTMC 72h Share], dim_channel[channel_rank] = 1), "0.0%"))',
+            "@",
+            "[Causal Estimate] Contextual KPI display for CTMC 72h share: shows filtered union/channel share when dim_channel is sliced, or top-ranked channel share when unfiltered.",
+            None,
+        ),
+        (
+            "Owen Coalitional KPI Display",
+            'IF(ISFILTERED(dim_channel), FORMAT([Criteo Owen Coalitional Share], "0.00%"), "Top Ch: " & FORMAT(CALCULATE([Criteo Owen Coalitional Share], dim_channel[channel_rank] = 1), "0.0%"))',
+            "@",
+            "[Causal Estimate] Contextual KPI display for Owen coalitional share: shows filtered union/channel share when dim_channel is sliced, or top-ranked channel share when unfiltered.",
+            None,
+        ),
+        (
             "Simulated Blended OOT ROAS",
-            "DIVIDE(SUM(fact_attribution_channels[oot_empirical_last_convs]) * [Selected Criteo AOV ($)], 100000)",
+            "VAR budget_usd = 100000 VAR tot_cost = CALCULATE(SUM(fact_attribution_channels[oot_scaled_cost]), ALL(dim_channel)) VAR alloc_cost_usd = DIVIDE(SUM(fact_attribution_channels[oot_scaled_cost]), tot_cost) * budget_usd RETURN DIVIDE(SUM(fact_attribution_channels[oot_empirical_last_convs]) * [Selected Criteo AOV ($)], alloc_cost_usd)",
             "0.00x",
-            "[Calibrated Simulation] Calibrated OOT ROAS under user-selected AOV slider on normalized $100K test budget.",
+            "[Calibrated Simulation] Calibrated OOT ROAS under user-selected AOV slider divided by filtered allocated spend share of the normalized $100K test budget.",
             None,
         ),
         (
@@ -380,9 +394,9 @@ def _build_measures_tmdl() -> str:
         # 3 ISBLANK-guarded inline <svg> micro-visuals
         (
             "SVG Ledger Balance Badge",
-            "VAR imb = [Ledger Imbalance (Cents)] RETURN IF(ISBLANK(imb), BLANK(), \"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='24'><rect rx='4' width='120' height='24' fill='\" & IF(imb = 0, \"%2316a34a\", \"%23dc2626\") & \"'/><text x='60' y='16' font-size='11' fill='white' text-anchor='middle' font-family='Segoe UI'>\" & IF(imb = 0, \"BALANCED 0c\", \"DRIFT\") & \"</text></svg>\")",
+            "VAR imb = [Ledger Imbalance (Cents)] VAR is_acct_row = ISINSCOPE(fact_settlement_ledger[Account Display]) || ISINSCOPE(fact_settlement_ledger[account_code]) || HASONEVALUE(fact_settlement_ledger[account_code]) VAR pill_fill = IF(is_acct_row, \"%2364748b\", IF(imb = 0, \"%2316a34a\", \"%23dc2626\")) VAR pill_txt = IF(is_acct_row, IF(imb >= 0, \"NET DEBIT\", \"NET CREDIT\"), IF(imb = 0, \"BALANCED 0c\", \"DRIFT\")) RETURN IF(ISBLANK(imb), BLANK(), \"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='24'><rect rx='4' width='120' height='24' fill='\" & pill_fill & \"'/><text x='60' y='16' font-size='11' fill='white' text-anchor='middle' font-family='Segoe UI'>\" & pill_txt & \"</text></svg>\")",
             "",
-            "[Calibrated Simulation] Inline SVG conservation badge showing 0-cent double-entry balance status.",
+            "[Calibrated Simulation] Inline SVG conservation badge showing neutral normal balance side on individual accounts and 0-cent double-entry balance status on the Grand Total row.",
             "ImageUrl",
         ),
         (

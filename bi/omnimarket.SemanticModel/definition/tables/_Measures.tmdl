@@ -36,13 +36,13 @@ table _Measures
 		formatString: 0.00%
 		displayFolder: 01_Empirical_Facts
 
-	/// [Empirical Fact] Empirical Bayes Beta-Binomial shrunken store stockout rate fitted via MMLE on train.
-	measure 'EB Posterior Stockout Rate' = AVERAGE(dim_store[eb_posterior_mean])
+	/// [Empirical Fact] Empirical Bayes Beta-Binomial shrunken store stockout rate fitted via MMLE on train (propagates dim_city via inactive store-to-city relationship).
+	measure 'EB Posterior Stockout Rate' = CALCULATE(AVERAGE(dim_store[eb_posterior_mean]), USERELATIONSHIP(dim_store[city_id], dim_city[city_id]))
 		formatString: 0.00%
 		displayFolder: 01_Empirical_Facts
 
-	/// [Empirical Fact] Count of stores exceeding 55% stockout threshold with >= 95% Beta-Binomial posterior probability.
-	measure 'EB Confirmed Chronic Stores (95%)' = CALCULATE(COUNTROWS(dim_store), dim_store[is_chronic_confirmed_95] = 1)
+	/// [Empirical Fact] Count of stores exceeding 55% stockout threshold with >= 95% Beta-Binomial posterior probability (propagates dim_city via inactive store-to-city relationship).
+	measure 'EB Confirmed Chronic Stores (95%)' = COALESCE(CALCULATE(COUNTROWS(dim_store), dim_store[is_chronic_confirmed_95] = 1, USERELATIONSHIP(dim_store[city_id], dim_city[city_id])), 0)
 		formatString: #,##0
 		displayFolder: 01_Empirical_Facts
 
@@ -101,8 +101,8 @@ table _Measures
 		formatString: 0.0000
 		displayFolder: 02_Causal_Estimates
 
-	/// [Causal Estimate] April 18-23 Southern rainstorm delivery demand surge estimated via Ridge ASCM + CUPAC on clean 13-city donor pool.
-	measure 'ASCM Rainstorm Demand Surge %' = VAR _logLift = CALCULATE(AVERAGE(fct_ascm_rainstorm_series[gap_log_points]), fct_ascm_rainstorm_series[period] = "storm") RETURN EXP(_logLift) - 1
+	/// [Causal Estimate] April 18-23 Southern rainstorm delivery demand surge estimated via Ridge ASCM + CUPAC on clean 13-city donor pool (fixed to Apr 18-23 window regardless of Period Display slicer).
+	measure 'ASCM Rainstorm Demand Surge %' = VAR _logLift = CALCULATE(AVERAGE(fct_ascm_rainstorm_series[gap_log_points]), REMOVEFILTERS(fct_ascm_rainstorm_series[period], fct_ascm_rainstorm_series[Period Display]), fct_ascm_rainstorm_series[period] = "storm") RETURN EXP(_logLift) - 1
 		formatString: +0.00%;-0.00%;0.00%
 		displayFolder: 02_Causal_Estimates
 
@@ -216,8 +216,8 @@ table _Measures
 		displayFolder: 04_Inline_SVG_MicroVisuals
 		dataCategory: ImageUrl
 
-	/// [Empirical Fact] Inline DAX SVG whisker plot comparing Empirical Bayes 95% credible interval against Naive MLE rate (returns BLANK on empty filter context).
-	measure 'SVG EB Credible Interval Whisker' = VAR _rawEb = AVERAGE(dim_store[eb_posterior_mean]) RETURN IF(ISBLANK(_rawEb), BLANK(), VAR _lo = MIN(MAX(AVERAGE(dim_store[eb_ci95_low]), 0), 1) VAR _hi = MIN(MAX(AVERAGE(dim_store[eb_ci95_high]), 0), 1) VAR _eb = MIN(MAX(_rawEb, 0), 1) VAR _mle = MIN(MAX(AVERAGE(dim_store[eb_naive_mle_rate]), 0), 1) VAR _xLo = ROUND(10 + _lo * 120, 1) VAR _xHi = ROUND(10 + _hi * 120, 1) VAR _xEb = ROUND(10 + _eb * 120, 1) VAR _xMle = ROUND(10 + _mle * 120, 1) RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='20' viewBox='0 0 140 20'>" & "<line x1='10' y1='10' x2='130' y2='10' stroke='#D1D5DB' stroke-width='2'/>" & "<line x1='76' y1='2' x2='76' y2='18' stroke='#EF4444' stroke-width='1' stroke-dasharray='2,2'/>" & "<line x1='" & _xLo & "' y1='10' x2='" & _xHi & "' y2='10' stroke='#1D4ED8' stroke-width='3'/>" & "<circle cx='" & _xMle & "' cy='10' r='3' fill='#FFFFFF' stroke='#6B7280' stroke-width='1.5'/>" & "<circle cx='" & _xEb & "' cy='10' r='4' fill='#1D4ED8'/>" & "</svg>")
+	/// [Empirical Fact] Inline DAX SVG whisker plot comparing Empirical Bayes 95% credible interval against Naive MLE rate via inactive store-to-city relationship (returns BLANK on empty filter context).
+	measure 'SVG EB Credible Interval Whisker' = VAR _rawEb = CALCULATE(AVERAGE(dim_store[eb_posterior_mean]), USERELATIONSHIP(dim_store[city_id], dim_city[city_id])) RETURN IF(ISBLANK(_rawEb), BLANK(), VAR _lo = MIN(MAX(CALCULATE(AVERAGE(dim_store[eb_ci95_low]), USERELATIONSHIP(dim_store[city_id], dim_city[city_id])), 0), 1) VAR _hi = MIN(MAX(CALCULATE(AVERAGE(dim_store[eb_ci95_high]), USERELATIONSHIP(dim_store[city_id], dim_city[city_id])), 0), 1) VAR _eb = MIN(MAX(_rawEb, 0), 1) VAR _mle = MIN(MAX(CALCULATE(AVERAGE(dim_store[eb_naive_mle_rate]), USERELATIONSHIP(dim_store[city_id], dim_city[city_id])), 0), 1) VAR _xLo = ROUND(10 + _lo * 120, 1) VAR _xHi = ROUND(10 + _hi * 120, 1) VAR _xEb = ROUND(10 + _eb * 120, 1) VAR _xMle = ROUND(10 + _mle * 120, 1) RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='20' viewBox='0 0 140 20'>" & "<line x1='10' y1='10' x2='130' y2='10' stroke='#D1D5DB' stroke-width='2'/>" & "<line x1='76' y1='2' x2='76' y2='18' stroke='#EF4444' stroke-width='1' stroke-dasharray='2,2'/>" & "<line x1='" & _xLo & "' y1='10' x2='" & _xHi & "' y2='10' stroke='#1D4ED8' stroke-width='3'/>" & "<circle cx='" & _xMle & "' cy='10' r='3' fill='#FFFFFF' stroke='#6B7280' stroke-width='1.5'/>" & "<circle cx='" & _xEb & "' cy='10' r='4' fill='#1D4ED8'/>" & "</svg>")
 		displayFolder: 04_Inline_SVG_MicroVisuals
 		dataCategory: ImageUrl
 

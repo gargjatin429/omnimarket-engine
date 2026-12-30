@@ -385,16 +385,16 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
         {
             "name": "EB Posterior Stockout Rate",
             "displayFolder": "01_Empirical_Facts",
-            "description": "[Empirical Fact] Empirical Bayes Beta-Binomial shrunken store stockout rate fitted via MMLE on train.",
+            "description": "[Empirical Fact] Empirical Bayes Beta-Binomial shrunken store stockout rate fitted via MMLE on train (propagates dim_city via inactive store-to-city relationship).",
             "formatString": "0.00%",
-            "expression": "AVERAGE(dim_store[eb_posterior_mean])",
+            "expression": "CALCULATE(AVERAGE(dim_store[eb_posterior_mean]), USERELATIONSHIP(dim_store[city_id], dim_city[city_id]))",
         },
         {
             "name": "EB Confirmed Chronic Stores (95%)",
             "displayFolder": "01_Empirical_Facts",
-            "description": "[Empirical Fact] Count of stores exceeding 55% stockout threshold with >= 95% Beta-Binomial posterior probability.",
+            "description": "[Empirical Fact] Count of stores exceeding 55% stockout threshold with >= 95% Beta-Binomial posterior probability (propagates dim_city via inactive store-to-city relationship).",
             "formatString": "#,##0",
-            "expression": "CALCULATE(COUNTROWS(dim_store), dim_store[is_chronic_confirmed_95] = 1)",
+            "expression": "COALESCE(CALCULATE(COUNTROWS(dim_store), dim_store[is_chronic_confirmed_95] = 1, USERELATIONSHIP(dim_store[city_id], dim_city[city_id])), 0)",
         },
         # --- 02_Causal_Estimates ---
         {
@@ -477,9 +477,9 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
         {
             "name": "ASCM Rainstorm Demand Surge %",
             "displayFolder": "02_Causal_Estimates",
-            "description": "[Causal Estimate] April 18-23 Southern rainstorm delivery demand surge estimated via Ridge ASCM + CUPAC on clean 13-city donor pool.",
+            "description": "[Causal Estimate] April 18-23 Southern rainstorm delivery demand surge estimated via Ridge ASCM + CUPAC on clean 13-city donor pool (fixed to Apr 18-23 window regardless of Period Display slicer).",
             "formatString": "+0.00%;-0.00%;0.00%",
-            "expression": 'VAR _logLift = CALCULATE(AVERAGE(fct_ascm_rainstorm_series[gap_log_points]), fct_ascm_rainstorm_series[period] = "storm") RETURN EXP(_logLift) - 1',
+            "expression": 'VAR _logLift = CALCULATE(AVERAGE(fct_ascm_rainstorm_series[gap_log_points]), REMOVEFILTERS(fct_ascm_rainstorm_series[period], fct_ascm_rainstorm_series[Period Display]), fct_ascm_rainstorm_series[period] = "storm") RETURN EXP(_logLift) - 1',
         },
         # --- 03_Calibrated_Simulation_WhatIf ---
         {
@@ -616,15 +616,15 @@ def build_tmsl_model_dict(gold_data_root_default: str) -> dict[str, Any]:
         {
             "name": "SVG EB Credible Interval Whisker",
             "displayFolder": "04_Inline_SVG_MicroVisuals",
-            "description": "[Empirical Fact] Inline DAX SVG whisker plot comparing Empirical Bayes 95% credible interval against Naive MLE rate (returns BLANK on empty filter context).",
+            "description": "[Empirical Fact] Inline DAX SVG whisker plot comparing Empirical Bayes 95% credible interval against Naive MLE rate via inactive store-to-city relationship (returns BLANK on empty filter context).",
             "dataCategory": "ImageUrl",
             "expression": (
-                "VAR _rawEb = AVERAGE(dim_store[eb_posterior_mean]) "
+                "VAR _rawEb = CALCULATE(AVERAGE(dim_store[eb_posterior_mean]), USERELATIONSHIP(dim_store[city_id], dim_city[city_id])) "
                 "RETURN IF(ISBLANK(_rawEb), BLANK(), "
-                "VAR _lo = MIN(MAX(AVERAGE(dim_store[eb_ci95_low]), 0), 1) "
-                "VAR _hi = MIN(MAX(AVERAGE(dim_store[eb_ci95_high]), 0), 1) "
+                "VAR _lo = MIN(MAX(CALCULATE(AVERAGE(dim_store[eb_ci95_low]), USERELATIONSHIP(dim_store[city_id], dim_city[city_id])), 0), 1) "
+                "VAR _hi = MIN(MAX(CALCULATE(AVERAGE(dim_store[eb_ci95_high]), USERELATIONSHIP(dim_store[city_id], dim_city[city_id])), 0), 1) "
                 "VAR _eb = MIN(MAX(_rawEb, 0), 1) "
-                "VAR _mle = MIN(MAX(AVERAGE(dim_store[eb_naive_mle_rate]), 0), 1) "
+                "VAR _mle = MIN(MAX(CALCULATE(AVERAGE(dim_store[eb_naive_mle_rate]), USERELATIONSHIP(dim_store[city_id], dim_city[city_id])), 0), 1) "
                 "VAR _xLo = ROUND(10 + _lo * 120, 1) "
                 "VAR _xHi = ROUND(10 + _hi * 120, 1) "
                 "VAR _xEb = ROUND(10 + _eb * 120, 1) "

@@ -50,7 +50,7 @@ table _Measures
 		formatString: #,0.0
 		displayFolder: 02 Conformal ETA & Tail Risk
 
-	/// [Empirical Fact] Proper Winkler Interval Score (alpha=0.10, lower is better) on 2.22M Oct orders.
+	/// [Empirical Fact] Proper Winkler Interval Score (alpha=0.10, lower is better) on 2.22M Oct orders (5-city global benchmark; intentionally constant across city/leg slices).
 	measure 'Mondrian CQR Winkler Score' = CALCULATE(AVERAGE(fact_conformal_eta_strata[global_winkler_score_min]), fact_conformal_eta_strata[method_key] = "mondrian_cqr_sota")
 		formatString: #,0.0
 		displayFolder: 02 Conformal ETA & Tail Risk
@@ -70,7 +70,7 @@ table _Measures
 		formatString: #,0.0
 		displayFolder: 02 Conformal ETA & Tail Risk
 
-	/// [Empirical Fact] Proper Winkler Interval Score (alpha=0.10, lower is better) across selected conformal methods.
+	/// [Empirical Fact] Proper Winkler Interval Score (alpha=0.10, lower is better) across selected conformal methods (5-city global benchmark; intentionally constant across city/leg slices).
 	measure 'Conformal Winkler Score (min)' = AVERAGE(fact_conformal_eta_strata[global_winkler_score_min])
 		formatString: #,0.0
 		displayFolder: 02 Conformal ETA & Tail Risk
