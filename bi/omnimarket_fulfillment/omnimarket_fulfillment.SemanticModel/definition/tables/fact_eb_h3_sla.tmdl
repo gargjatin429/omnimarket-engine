@@ -1,52 +1,65 @@
 table fact_eb_h3_sla
+	lineageTag: 595ad7dc-5f1c-4cde-9ec2-762a48590789
 
 	column h3_key
 		dataType: string
+		lineageTag: e657a3bf-5d11-4bac-9441-07c205b679bb
 		sourceColumn: h3_key
 
 	column city_code
 		dataType: string
 		isHidden
+		lineageTag: 5c0f93b9-bcd3-4fef-9e65-300b9caa4d37
 		sourceColumn: city_code
 
 	column h3_res8
 		dataType: string
+		lineageTag: d21f1dd9-5f6b-486a-8cbf-fe82283e20b2
 		sourceColumn: h3_res8
 
 	column n_train
 		dataType: int64
+		lineageTag: 17616c9a-57ca-4d85-9a9b-cb3d1765502c
 		sourceColumn: n_train
 
 	column k_train
 		dataType: int64
+		lineageTag: 3d03e1d5-28c0-434d-b238-64efbe63ebcb
 		sourceColumn: k_train
 
 	column n_oct
 		dataType: int64
+		lineageTag: 79312725-01dc-481e-a508-d8daab86ec6c
 		sourceColumn: n_oct
 
 	column k_oct
 		dataType: int64
+		lineageTag: 5cf1182e-e761-4d0e-bdcf-9f468b35b261
 		sourceColumn: k_oct
 
 	column naive_mle_rate
 		dataType: double
+		lineageTag: 13b8ea01-469e-44ab-ae89-629f3fca9705
 		sourceColumn: naive_mle_rate
 
 	column eb_posterior_rate
 		dataType: double
+		lineageTag: da8358af-782b-43c5-881a-896c91383558
 		sourceColumn: eb_posterior_rate
 
 	column eb_ci90_low
 		dataType: double
+		lineageTag: db27cea7-cc46-4ab6-8485-7fe78b8e91ed
 		sourceColumn: eb_ci90_low
 
 	column eb_ci90_high
 		dataType: double
+		lineageTag: 9d23045c-317b-4ede-9fec-7cd15fa41dc2
 		sourceColumn: eb_ci90_high
 
 	column shrinkage_weight
 		dataType: double
+		lineageTag: 4f4b46fe-5bd3-4587-a2b1-4c5f1a52b2f8
 		sourceColumn: shrinkage_weight
 
 	partition fact_eb_h3_sla_parquet = m

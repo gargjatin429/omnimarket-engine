@@ -1,59 +1,74 @@
 table fact_trajectory_kinematics_summary
+	lineageTag: 0d3d7be4-e3b6-49b5-969d-e1b049e16fc5
 
 	column dataset_scope
 		dataType: string
+		lineageTag: a2b6c01d-b19a-49ab-931c-61ce1b1bd1fe
 		sourceColumn: dataset_scope
 
 	column total_pings
 		dataType: int64
+		lineageTag: 5f64a501-5d6c-4335-9e09-375687f45033
 		sourceColumn: total_pings
 
 	column distinct_postmen
 		dataType: int64
+		lineageTag: 91f26e37-c40c-4958-b4b1-ea8ab14970e9
 		sourceColumn: distinct_postmen
 
 	column distinct_days
 		dataType: int64
+		lineageTag: 20ce71ab-e32d-4996-bdc0-28da8181a733
 		sourceColumn: distinct_days
 
 	column valid_clean_intervals
 		dataType: int64
+		lineageTag: ea6f169e-391f-4dce-a5a6-432792fa6b5c
 		sourceColumn: valid_clean_intervals
 
 	column teleport_spike_intervals
 		dataType: int64
+		lineageTag: c46d8be8-967c-42cb-a524-55807f2ccd9f
 		sourceColumn: teleport_spike_intervals
 
 	column stationary_sec
 		dataType: double
+		lineageTag: 4aa415b4-f60b-48ee-b9f8-adc9d98bb966
 		sourceColumn: stationary_sec
 
 	column slow_walk_sec
 		dataType: double
+		lineageTag: 26f8e553-5414-4626-83f6-2c16c46edcbd
 		sourceColumn: slow_walk_sec
 
 	column active_transit_sec
 		dataType: double
+		lineageTag: 1d62c82b-a405-4c2a-89ac-e125007583aa
 		sourceColumn: active_transit_sec
 
 	column stationary_dwell_pct
 		dataType: double
+		lineageTag: 3723c4d7-96ae-4881-b2f2-f82f9673614f
 		sourceColumn: stationary_dwell_pct
 
 	column slow_walk_pct
 		dataType: double
+		lineageTag: dfd531e6-5985-4f81-b942-cff5f75831ae
 		sourceColumn: slow_walk_pct
 
 	column active_transit_pct
 		dataType: double
+		lineageTag: ed26c949-b1d0-4a5f-b0fd-0f310e0e694f
 		sourceColumn: active_transit_pct
 
 	column median_active_transit_kmh
 		dataType: double
+		lineageTag: da37e4fc-50c7-44f8-9c67-e9ead3ca81cd
 		sourceColumn: median_active_transit_kmh
 
 	column p90_active_transit_kmh
 		dataType: double
+		lineageTag: d028ddca-3576-4ab9-a8ea-45b6ae3a47fc
 		sourceColumn: p90_active_transit_kmh
 
 	partition fact_trajectory_kinematics_summary_parquet = m

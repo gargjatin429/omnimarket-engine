@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -151,3 +153,58 @@ def test_p3_m5_marketplace_tmdl_governance_and_epistemic_hygiene() -> None:
     assert res["all_svgs_guarded"] is True
     assert res["dynamic_rls_present"] is True
     assert res["zero_hardcoded_paths"] is True
+    assert res["dataroot_not_relative"] is True
+    assert res["m_partitions_normalized"] is True
+
+
+def test_p3_m5_pbir_v2_shell_complete() -> None:
+    root = discover_repo_root()
+    project_dir = root / "bi" / "omnimarket_marketplace"
+    name = "omnimarket_marketplace"
+
+    pbip = json.loads((project_dir / f"{name}.pbip").read_text(encoding="utf-8"))
+    assert pbip["version"] == "1.0"
+    assert pbip["artifacts"][0]["report"]["path"] == f"{name}.Report"
+
+    sm_dir = project_dir / f"{name}.SemanticModel"
+    sm_plat = json.loads((sm_dir / ".platform").read_text(encoding="utf-8"))
+    assert sm_plat["metadata"]["type"] == "SemanticModel"
+    pbism = json.loads((sm_dir / "definition.pbism").read_text(encoding="utf-8"))
+    assert pbism["version"] in {"4.0", "4.2"}
+
+    # Option B portability guard: zero local drive paths committed in Pillar 3 expressions.tmdl
+    expr_text = (sm_dir / "definition" / "expressions.tmdl").read_text(encoding="utf-8")
+    assert "<SET_LOCAL_DATA_ROOT>/data/gold/marketplace/semantic" in expr_text
+    assert "C:/" not in expr_text
+    assert "C:\\" not in expr_text
+
+    rpt_dir = project_dir / f"{name}.Report"
+    rpt_plat = json.loads((rpt_dir / ".platform").read_text(encoding="utf-8"))
+    assert rpt_plat["metadata"]["type"] == "Report"
+    assert rpt_plat["config"]["logicalId"] != sm_plat["config"]["logicalId"]
+
+    pbir = json.loads((rpt_dir / "definition.pbir").read_text(encoding="utf-8"))
+    assert pbir["version"] == "4.0"
+    assert pbir["datasetReference"]["byPath"]["path"] == f"../{name}.SemanticModel"
+    assert pbir["datasetReference"].get("byConnection") is None
+
+    def_dir = rpt_dir / "definition"
+    version_doc = json.loads((def_dir / "version.json").read_text(encoding="utf-8"))
+    assert "versionMetadata/1.0.0/schema.json" in version_doc["$schema"]
+    assert version_doc["version"] == "2.0.0"
+
+    report_doc = json.loads((def_dir / "report.json").read_text(encoding="utf-8"))
+    assert "report/definition/report/3." in report_doc["$schema"]
+    base_theme = report_doc["themeCollection"]["baseTheme"]
+    assert base_theme["type"] == "SharedResources"
+    assert {"visual", "report", "page"} <= set(base_theme["reportVersionAtImport"])
+
+    pages_dir = def_dir / "pages"
+    pages_doc = json.loads((pages_dir / "pages.json").read_text(encoding="utf-8"))
+    assert "pagesMetadata/1.1.0/schema.json" in pages_doc["$schema"]
+    assert pages_doc["activePageName"] in pages_doc["pageOrder"]
+    for page_id in pages_doc["pageOrder"]:
+        page_doc = json.loads((pages_dir / page_id / "page.json").read_text(encoding="utf-8"))
+        assert "report/definition/page/2.0.0/schema.json" in page_doc["$schema"]
+        assert page_doc["name"] == page_id
+        assert page_doc["displayOption"] in {"FitToPage", "FitToWidth", "ActualSize"}

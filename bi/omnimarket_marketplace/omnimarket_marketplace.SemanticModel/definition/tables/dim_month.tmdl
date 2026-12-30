@@ -1,23 +1,30 @@
 table dim_month
+	lineageTag: c2e37083-3dff-4c5c-9f5e-0e95f1cedd70
+
 	column month_key
 		dataType: string
+		lineageTag: 23153b99-97c6-4c05-a2b6-1e108fe3f002
 		summarizeBy: none
 		sourceColumn: month_key
 
 	column month_label
 		dataType: string
+		lineageTag: c35d9b95-327c-4e8e-aab1-09a09c5e4708
 		summarizeBy: none
 		sourceColumn: month_label
 
 	column month_ordinal
 		dataType: int64
+		lineageTag: 6073f3df-4d28-43c8-b7d2-13071a6568a8
 		summarizeBy: none
 		sourceColumn: month_ordinal
 
 	partition dim_month = m
 		mode: import
 		source =
-			let
-				Source = Parquet.Document(File.Contents(DataRoot & "/dim_month.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
-			in
-				Source
+				let
+					RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
+					Source = Parquet.Document(File.Contents(RootClean & "/dim_month.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+					Source
+

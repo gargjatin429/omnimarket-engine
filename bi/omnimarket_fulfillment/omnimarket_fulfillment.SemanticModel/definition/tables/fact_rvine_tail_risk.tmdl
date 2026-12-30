@@ -1,31 +1,39 @@
 table fact_rvine_tail_risk
+	lineageTag: 790d741a-60ec-4e1f-a923-120ea334b959
 
 	column model_name
 		dataType: string
+		lineageTag: 0d0b1a2a-957f-4294-a5f4-468c3d965270
 		sourceColumn: model_name
 
 	column quantile_threshold
 		dataType: double
+		lineageTag: 55f46c0f-3285-4698-bfea-d7c150fab87d
 		sourceColumn: quantile_threshold
 
 	column p_load_and_dwell
 		dataType: double
+		lineageTag: 66e17745-5e7e-4fa2-9061-68c3e853d110
 		sourceColumn: p_load_and_dwell
 
 	column p_surge_and_dwell
 		dataType: double
+		lineageTag: 4baf9e44-ad19-49c6-9643-004655843094
 		sourceColumn: p_surge_and_dwell
 
 	column p_surge_load_dwell_3way
 		dataType: double
+		lineageTag: e22bc4c4-5a6b-4198-b242-fe3315b5c911
 		sourceColumn: p_surge_load_dwell_3way
 
 	column p_all_4_co_crash
 		dataType: double
+		lineageTag: 54d916d0-92e1-49b1-8224-c238ba5e9b0c
 		sourceColumn: p_all_4_co_crash
 
 	column oot_loglik
 		dataType: double
+		lineageTag: d2573682-70a7-44ea-b3a9-b31f9acacaf7
 		sourceColumn: oot_loglik
 
 	partition fact_rvine_tail_risk_parquet = m

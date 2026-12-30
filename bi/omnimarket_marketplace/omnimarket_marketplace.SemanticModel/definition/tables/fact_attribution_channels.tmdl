@@ -1,94 +1,115 @@
 table fact_attribution_channels
+	lineageTag: 8c5e0194-6d25-43de-9623-7823fb7dafd9
+
 	column channel_rank
 		dataType: int64
+		lineageTag: c2dc2b76-2de7-48b5-950f-387ac2355af2
 		summarizeBy: sum
 		sourceColumn: channel_rank
 
 	column channel_key
 		dataType: string
 		isHidden
+		lineageTag: 45fd6a25-cb64-4650-8939-02d1d14883be
 		summarizeBy: none
 		sourceColumn: channel_key
 
 	column owen_union
 		dataType: string
+		lineageTag: ebf5d72a-c1e3-49b9-a305-8f31a7962ea9
 		summarizeBy: none
 		sourceColumn: owen_union
 
 	column train_scaled_cost
 		dataType: double
+		lineageTag: 76248aeb-7a8d-49c2-841c-89572b9db93a
 		summarizeBy: sum
 		sourceColumn: train_scaled_cost
 
 	column oot_scaled_cost
 		dataType: double
+		lineageTag: bb02748f-36ed-4e66-9d04-c5b144455f53
 		summarizeBy: sum
 		sourceColumn: oot_scaled_cost
 
 	column oot_empirical_last_convs
 		dataType: double
+		lineageTag: 602fa47b-82e6-4797-8b68-ed48eea4c170
 		summarizeBy: sum
 		sourceColumn: oot_empirical_last_convs
 
 	column last_click_share
 		dataType: double
+		lineageTag: a4d7ee0b-07d7-41cc-a124-a697d7581842
 		summarizeBy: sum
 		sourceColumn: last_click_share
 
 	column first_click_share
 		dataType: double
+		lineageTag: 610ee9ba-e9e7-4c51-bcdd-94ce2ec67457
 		summarizeBy: sum
 		sourceColumn: first_click_share
 
 	column linear_share
 		dataType: double
+		lineageTag: f04dff0a-f1bb-4fb9-a9bc-1cbd35c58642
 		summarizeBy: sum
 		sourceColumn: linear_share
 
 	column dtmc_share
 		dataType: double
+		lineageTag: 7f4046ff-fb9c-4538-a119-e66144fdd942
 		summarizeBy: sum
 		sourceColumn: dtmc_share
 
 	column ctmc_24h_share
 		dataType: double
+		lineageTag: 997f67a0-3182-4a49-b0a0-0c2b9f90eb1d
 		summarizeBy: sum
 		sourceColumn: ctmc_24h_share
 
 	column ctmc_72h_share
 		dataType: double
+		lineageTag: ac2b7012-22f7-4ecb-97b4-5e4314912adc
 		summarizeBy: sum
 		sourceColumn: ctmc_72h_share
 
 	column ctmc_168h_share
 		dataType: double
+		lineageTag: 357bffd8-be8f-4d04-8110-fd41b7d257bf
 		summarizeBy: sum
 		sourceColumn: ctmc_168h_share
 
 	column shapley_share
 		dataType: double
+		lineageTag: c3be283b-7cec-4b2e-87f2-7edca5e97301
 		summarizeBy: sum
 		sourceColumn: shapley_share
 
 	column owen_share
 		dataType: double
+		lineageTag: d07b359c-ff72-47bf-a9df-46b9d5f4be9b
 		summarizeBy: sum
 		sourceColumn: owen_share
 
 	column ctmc_72h_attributed_convs
 		dataType: double
+		lineageTag: 59880081-c540-42d7-8419-539975e091a1
 		summarizeBy: sum
 		sourceColumn: ctmc_72h_attributed_convs
 
 	column owen_attributed_convs
 		dataType: double
+		lineageTag: 9d09c61f-2586-46e6-8081-32b62d8d6f4c
 		summarizeBy: sum
 		sourceColumn: owen_attributed_convs
 
 	partition fact_attribution_channels = m
 		mode: import
 		source =
-			let
-				Source = Parquet.Document(File.Contents(DataRoot & "/fact_attribution_channels.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
-			in
-				Source
+				let
+					RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
+					Source = Parquet.Document(File.Contents(RootClean & "/fact_attribution_channels.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+					Source
+

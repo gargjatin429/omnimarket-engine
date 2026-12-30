@@ -1,13 +1,18 @@
 table Param_TakeRatePct
+	lineageTag: 7eb47f15-0576-4268-aabd-8976b3a58f2d
+
 	/// [Calibrated Simulation] What-If platform commission take-rate slider (5% to 20%).
 	measure 'Selected Take Rate Pct' = SELECTEDVALUE('Param_TakeRatePct'[TakeRatePct], 0.1)
 		formatString: 0.0%
+		lineageTag: 59e44219-d442-4b53-8c88-bc01049ff3a9
 
 	column TakeRatePct
 		dataType: double
+		lineageTag: 5489fe15-6157-4188-a707-6c18e750b2e8
 		summarizeBy: none
 		sourceColumn: [Value]
 
 	partition Param_TakeRatePct = calculated
 		mode: import
 		source = GENERATESERIES(0.05, 0.2, 0.01)
+

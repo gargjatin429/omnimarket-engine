@@ -1,45 +1,56 @@
 table fact_marketplace_rollups
+	lineageTag: f5fb77cc-d700-47fc-9f69-9df380c76ca5
+
 	column month_key
 		dataType: string
 		isHidden
+		lineageTag: ad2c2d00-d25e-4198-93d8-f662ea7b0b9d
 		summarizeBy: none
 		sourceColumn: month_key
 
 	column stratum_key
 		dataType: string
 		isHidden
+		lineageTag: 30b9da45-0ae9-4afd-92c2-3fd3ee1555a6
 		summarizeBy: none
 		sourceColumn: stratum_key
 
 	column c0_name
 		dataType: string
+		lineageTag: 88a8796f-36e2-4ce3-aa3b-cd3ef22fd768
 		summarizeBy: none
 		sourceColumn: c0_name
 
 	column grouping_id
 		dataType: int64
+		lineageTag: e2a2c579-d842-4170-8c72-20272a261d55
 		summarizeBy: none
 		sourceColumn: grouping_id
 
 	column total_events
 		dataType: int64
+		lineageTag: 493ab834-b1e4-4689-b07c-795511f2c1b7
 		summarizeBy: sum
 		sourceColumn: total_events
 
 	column buy_comp_events
 		dataType: int64
+		lineageTag: 7c8e87a1-08f9-46f1-bdc4-fa52869fc0e7
 		summarizeBy: sum
 		sourceColumn: buy_comp_events
 
 	column buy_comp_gmv_cents
 		dataType: int64
+		lineageTag: 2255c70b-6189-4b47-8ad0-75b298e5a154
 		summarizeBy: sum
 		sourceColumn: buy_comp_gmv_cents
 
 	partition fact_marketplace_rollups = m
 		mode: import
 		source =
-			let
-				Source = Parquet.Document(File.Contents(DataRoot & "/fact_marketplace_rollups.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
-			in
-				Source
+				let
+					RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
+					Source = Parquet.Document(File.Contents(RootClean & "/fact_marketplace_rollups.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+					Source
+

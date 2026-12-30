@@ -1,113 +1,136 @@
 table _Measures
+	lineageTag: 5d7593cb-f4f3-443b-9fa1-1c45330fcc6d
 
 	/// [Empirical Fact] Exact INT64 total clean orders across all 5 LaDe cities (10,650,805).
 	measure 'Total Fulfillment Orders' = SUM(fact_h3_hourly_ops[order_count])
 		formatString: #,0
 		displayFolder: 01 Fulfillment Ops
+		lineageTag: ea8f1ce0-c44f-4351-b7f9-7ccaa08fed1d
 
 	/// [Empirical Fact] Mean operating dwell minutes under the primary 08:00-20:00 7-day clock.
 	measure 'Mean Active Dwell (min)' = DIVIDE(SUM(fact_h3_hourly_ops[sum_active_dwell_sec]), SUM(fact_h3_hourly_ops[order_count]) * 60)
 		formatString: #,0.00
 		displayFolder: 01 Fulfillment Ops
+		lineageTag: 85b25d8e-8cff-48fc-a052-79add6072550
 
 	/// [Empirical Fact] Naive wall-clock elapsed minutes including overnight sleep hours.
 	measure 'Mean Naive Raw Elapsed (min)' = DIVIDE(SUM(fact_h3_hourly_ops[sum_raw_elapsed_sec]), SUM(fact_h3_hourly_ops[order_count]) * 60)
 		formatString: #,0.00
 		displayFolder: 01 Fulfillment Ops
+		lineageTag: 08948bab-d821-4c96-a030-3a0980a2dafc
 
 	/// [Empirical Fact] Ratio of naive wall-clock elapsed time to primary 08:00-20:00 active dwell.
 	measure 'Naive vs Active Dwell Ratio' = DIVIDE([Mean Naive Raw Elapsed (min)], [Mean Active Dwell (min)])
 		formatString: 0.00"x"
 		displayFolder: 01 Fulfillment Ops
+		lineageTag: 32b8dbef-3b07-4cce-a652-a43ebdde6c58
 
 	/// [Empirical Fact] True late pickup SLA breach rate (finish_ts > time_window_end_ts); early pickups excluded.
 	measure 'Pickup Late SLA Breach %' = DIVIDE(CALCULATE(SUM(fact_h3_hourly_ops[late_breach_count]), fact_h3_hourly_ops[scenario] = "pickup"), CALCULATE(SUM(fact_h3_hourly_ops[order_count]), fact_h3_hourly_ops[scenario] = "pickup"))
 		formatString: 0.00%
 		displayFolder: 01 Fulfillment Ops
+		lineageTag: 90f220a2-fdad-4cad-8f9f-c2772ec64603
 
 	/// [Empirical Fact] Share of LaDe-P pickups completed prior to promised time_window_start_ts.
 	measure 'Pickup Early Completion %' = DIVIDE(CALCULATE(SUM(fact_h3_hourly_ops[early_pickup_count]), fact_h3_hourly_ops[scenario] = "pickup"), CALCULATE(SUM(fact_h3_hourly_ops[order_count]), fact_h3_hourly_ops[scenario] = "pickup"))
 		formatString: 0.00%
 		displayFolder: 01 Fulfillment Ops
+		lineageTag: 3e16ce5d-096d-494f-9fc1-ae49d8096000
 
 	/// [Empirical Fact] Share of orders located in H3 Res-8 hexagons matched to 5-city EPSG:3857 OSM road segments.
 	measure 'Order-Weighted OSM Road Coverage %' = DIVIDE(CALCULATE(SUM(dim_h3_zone[total_orders]), dim_h3_zone[road_segment_count] > 0), SUM(dim_h3_zone[total_orders]))
 		formatString: 0.00%
 		displayFolder: 01 Fulfillment Ops
+		lineageTag: a52b6c36-e964-44c9-befa-0057fb1e8a69
 
 	/// [Empirical Fact] Independent 51.12M-ping 20s trajectory benchmark (Mar-Apr, zero fake joins): stationary share (< 0.5 m/s).
 	measure 'Trajectory Stationary Dwell %' = DIVIDE(AVERAGE(fact_trajectory_kinematics_summary[stationary_dwell_pct]), 100)
 		formatString: 0.00%
 		displayFolder: 01 Fulfillment Ops
+		lineageTag: 2cd469a7-906f-4a0c-ab01-9953fa2359a0
 
 	/// [Empirical Fact] Order-weighted Out-of-Time October 90% Mondrian CQR coverage across 2.22M held-out orders.
 	measure 'Mondrian CQR Coverage %' = DIVIDE(CALCULATE(SUMX(fact_conformal_eta_strata, fact_conformal_eta_strata[coverage_pct] * fact_conformal_eta_strata[n_test_orders]), fact_conformal_eta_strata[method_key] = "mondrian_cqr_sota"), CALCULATE(SUM(fact_conformal_eta_strata[n_test_orders]), fact_conformal_eta_strata[method_key] = "mondrian_cqr_sota") * 100)
 		formatString: 0.00%
 		displayFolder: 02 Conformal ETA & Tail Risk
+		lineageTag: 1b51acbb-655d-4ea8-b7c6-1bb38d63524e
 
 	/// [Empirical Fact] Order-weighted mean 90% Mondrian CQR prediction interval width in minutes.
 	measure 'Mondrian CQR Mean Width (min)' = DIVIDE(CALCULATE(SUMX(fact_conformal_eta_strata, fact_conformal_eta_strata[mean_width_min] * fact_conformal_eta_strata[n_test_orders]), fact_conformal_eta_strata[method_key] = "mondrian_cqr_sota"), CALCULATE(SUM(fact_conformal_eta_strata[n_test_orders]), fact_conformal_eta_strata[method_key] = "mondrian_cqr_sota"))
 		formatString: #,0.0
 		displayFolder: 02 Conformal ETA & Tail Risk
+		lineageTag: cd0615e8-9185-4943-8f60-27cd5dada2b7
 
 	/// [Empirical Fact] Proper Winkler Interval Score (alpha=0.10, lower is better) on 2.22M Oct orders.
 	measure 'Mondrian CQR Winkler Score' = CALCULATE(AVERAGE(fact_conformal_eta_strata[global_winkler_score_min]), fact_conformal_eta_strata[method_key] = "mondrian_cqr_sota")
 		formatString: #,0.0
 		displayFolder: 02 Conformal ETA & Tail Risk
+		lineageTag: 7316230e-e313-4d9b-bb9b-ec21bf0c3faa
 
 	/// [Empirical Fact] Out-of-Time Log-Likelihood of 4D R-Vine Copula on 239,605 held-out Sept-Oct H3-hours.
 	measure 'R-Vine OOT Log-Likelihood' = CALCULATE(MAX(fact_rvine_tail_risk[oot_loglik]), fact_rvine_tail_risk[model_name] = "SOTA R-Vine Pair-Copula")
 		formatString: #,0.0
 		displayFolder: 02 Conformal ETA & Tail Risk
+		lineageTag: 9fac32e4-0b2a-458b-908f-a6d887be6074
 
 	/// [Empirical Fact] Mean unrounded Empirical Bayes Beta-Binomial posterior SLA breach rate across 14,292 couriers.
 	measure 'EB Mean Courier Breach %' = AVERAGE(fact_eb_courier_sla[eb_posterior_rate])
 		formatString: 0.00%
 		displayFolder: 02 Conformal ETA & Tail Risk
+		lineageTag: fa82521c-78c6-4cfb-b794-b08f8a6ec3ee
 
 	/// [Calibrated Simulation] Disconnected What-If courier hourly wage slider (default $8/hr; step $2 covering $8/$12 grid).
 	measure 'Selected Hourly Wage ($)' = SELECTEDVALUE(Param_HourlyWageUSD[HourlyWageUSD], 8)
 		formatString: $#,0
 		displayFolder: 03 Erlang-X Staffing Simulator
+		lineageTag: ff212520-023e-4f77-aea1-ee6cffc230e1
 
 	/// [Calibrated Simulation] Disconnected What-If per-breach SLA penalty slider (default $10; step $5 covering $5/$10/$20 grid).
 	measure 'Selected SLA Penalty ($)' = SELECTEDVALUE(Param_SlaPenaltyUSD[SlaPenaltyUSD], 10)
 		formatString: $#,0
 		displayFolder: 03 Erlang-X Staffing Simulator
+		lineageTag: ae215ebd-c8f1-4552-a070-4921ccafe2a0
 
 	/// [Calibrated Simulation] Static re-pricing of frozen base-case ($8/hr, $10/breach) Erlang-X MILP shifts at selected What-If sliders (for exact re-optimized schedules, slice fact_staffing_sensitivity_grid).
 	measure 'What-If SOTA Total Cost ($)' = VAR _wage_mult = DIVIDE([Selected Hourly Wage ($)], 8) VAR _pen_mult = DIVIDE([Selected SLA Penalty ($)], 10) RETURN SUMX(fact_staffing_erlang_milp, fact_staffing_erlang_milp[sota_wage_cost] * _wage_mult + fact_staffing_erlang_milp[sota_penalty_cost] * _pen_mult)
 		formatString: $#,0
 		displayFolder: 03 Erlang-X Staffing Simulator
+		lineageTag: 14c26072-84c0-48c0-be8f-383f74037313
 
 	/// [Calibrated Simulation] Out-of-Time October total cost (wage + SLA penalty) for SOTA Erlang-X MILP at base case ($8/hr, $10/breach).
 	measure 'Base Case SOTA Total Cost ($)' = SUM(fact_staffing_erlang_milp[sota_total_cost])
 		formatString: $#,0
 		displayFolder: 03 Erlang-X Staffing Simulator
+		lineageTag: 8ee123e4-5997-470b-8db8-1e86e31742e0
 
 	/// [Calibrated Simulation] Out-of-Time October total cost savings of SOTA Erlang-X MILP over Pointwise Stationary Erlang-C at base case ($8/hr, $10/breach).
 	measure 'Base Case Savings vs PSA Erlang-C ($)' = SUM(fact_staffing_erlang_milp[psa_total_cost]) - SUM(fact_staffing_erlang_milp[sota_total_cost])
 		formatString: $#,0
 		displayFolder: 03 Erlang-X Staffing Simulator
+		lineageTag: bf2a202a-03f0-48a3-9c84-64e0f62f538f
 
 	/// [Empirical Fact] ISBLANK-guarded inline SVG bullet chart comparing 08:00-20:00 active dwell (blue) vs. naive wall-clock elapsed (red marker).
 	measure SVG_Dwell_Bullet_Chart = VAR _eff = [Mean Active Dwell (min)] VAR _raw = [Mean Naive Raw Elapsed (min)] RETURN IF(ISBLANK(_eff) || ISBLANK(_raw) || _raw <= 0, BLANK(), VAR _w = INT(MIN(100, MAX(4, DIVIDE(_eff, _raw) * 100))) RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='18'>" & "<rect x='0' y='4' width='100' height='10' fill='#E2E8F0' rx='2'/>" & "<rect x='0' y='4' width='" & _w & "' height='10' fill='#2563EB' rx='2'/>" & "<line x1='100' y1='2' x2='100' y2='16' stroke='#DC2626' stroke-width='2'/>" & "</svg>")
 		displayFolder: 04 Inline SVG Micro-Visuals
+		lineageTag: 386b1778-a235-4526-82f0-3650a66f22e5
 		dataCategory: ImageUrl
 
 	/// [Empirical Fact] ISBLANK-guarded inline SVG coverage bar for 90% Mondrian CQR vs. 90% nominal target line.
 	measure SVG_Conformal_ETA_Bar = VAR _cov = [Mondrian CQR Coverage %] RETURN IF(ISBLANK(_cov), BLANK(), VAR _w = INT(MIN(100, MAX(2, _cov * 100))) VAR _col = IF(_cov >= 0.88 && _cov <= 0.92, "#16A34A", "#D97706") RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='18'>" & "<rect x='0' y='4' width='100' height='10' fill='#E2E8F0' rx='2'/>" & "<rect x='0' y='4' width='" & _w & "' height='10' fill='" & _col & "' rx='2'/>" & "<line x1='90' y1='1' x2='90' y2='17' stroke='#0F172A' stroke-width='2'/>" & "</svg>")
 		displayFolder: 04 Inline SVG Micro-Visuals
+		lineageTag: e50caeca-479f-4e0f-93cf-bb2f3564b074
 		dataCategory: ImageUrl
 
 	/// [Empirical Fact] ISBLANK-guarded inline SVG 90% Empirical Bayes Beta credible interval & posterior mean dot.
 	measure SVG_EB_Shrinkage_CI_Bar = VAR _lo = AVERAGE(fact_eb_courier_sla[eb_ci90_low]) VAR _hi = AVERAGE(fact_eb_courier_sla[eb_ci90_high]) VAR _pt = AVERAGE(fact_eb_courier_sla[eb_posterior_rate]) RETURN IF(ISBLANK(_lo) || ISBLANK(_hi) || ISBLANK(_pt), BLANK(), VAR _x1 = INT(MIN(100, MAX(0, _lo * 500))) VAR _x2 = INT(MIN(100, MAX(_x1 + 2, _hi * 500))) VAR _cx = INT(MIN(100, MAX(0, _pt * 500))) RETURN "data:image/svg+xml;utf8," & "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='18'>" & "<line x1='" & _x1 & "' y1='9' x2='" & _x2 & "' y2='9' stroke='#64748B' stroke-width='3'/>" & "<circle cx='" & _cx & "' cy='9' r='4' fill='#2563EB'/>" & "</svg>")
 		displayFolder: 04 Inline SVG Micro-Visuals
+		lineageTag: b6ea47b1-784c-4427-823c-94a807e6551e
 		dataCategory: ImageUrl
 
 	column MeasureGroupKey
 		dataType: int64
 		isHidden
+		lineageTag: ca8af1d3-8f2d-4b64-ad0d-3baad6a2a1eb
 		summarizeBy: none
 		sourceColumn: [Value]
 

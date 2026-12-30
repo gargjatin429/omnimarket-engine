@@ -434,10 +434,11 @@ def build_fulfillment_bim(semantic_export_dir: Path) -> dict[str, Any]:
 
 
 def _write_pbip_and_pbir_shell(project_dir: Path) -> None:
-    """Write Git-native `.pbip` manifest, empty 4-page PBIR report shell, and DAX templates."""
+    """Write Git-native `.pbip` manifest, complete 4-page PBIR v2.0.0 shell, and DAX templates."""
     project_dir.mkdir(parents=True, exist_ok=True)
 
     pbip_payload = {
+        "$schema": "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json",
         "version": "1.0",
         "artifacts": [{"report": {"path": "omnimarket_fulfillment.Report"}}],
         "settings": {"enableAutoRecovery": True},
@@ -448,22 +449,111 @@ def _write_pbip_and_pbir_shell(project_dir: Path) -> None:
 
     sm_dir = project_dir / "omnimarket_fulfillment.SemanticModel"
     sm_dir.mkdir(parents=True, exist_ok=True)
+    (sm_dir / ".platform").write_text(
+        json.dumps(
+            {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+                "metadata": {"type": "SemanticModel", "displayName": "omnimarket_fulfillment"},
+                "config": {
+                    "version": "2.0",
+                    "logicalId": "00000000-0000-0000-0000-000000000301",
+                },
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     (sm_dir / "definition.pbism").write_text(
-        json.dumps({"version": "4.0", "settings": {}}, indent=2) + "\n", encoding="utf-8"
+        json.dumps(
+            {
+                "version": "4.2",
+                "settings": {},
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
     )
 
-    # Honest empty 4-page PBIR report shell ready for Power BI Desktop visual authoring
+    # Complete empty 4-page PBIR v2.0.0 report shell ready for Power BI Desktop 2.161+
     rep_dir = project_dir / "omnimarket_fulfillment.Report"
-    pages_dir = rep_dir / "definition" / "pages"
+    def_dir = rep_dir / "definition"
+    pages_dir = def_dir / "pages"
     pages_dir.mkdir(parents=True, exist_ok=True)
+    (rep_dir / ".platform").write_text(
+        json.dumps(
+            {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+                "metadata": {"type": "Report", "displayName": "omnimarket_fulfillment"},
+                "config": {
+                    "version": "2.0",
+                    "logicalId": "00000000-0000-0000-0000-000000000302",
+                },
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     (rep_dir / "definition.pbir").write_text(
         json.dumps(
             {
                 "version": "4.0",
                 "datasetReference": {
                     "byPath": {"path": "../omnimarket_fulfillment.SemanticModel"},
-                    "byConnection": None,
                 },
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (def_dir / "version.json").write_text(
+        json.dumps(
+            {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+                "version": "2.0.0",
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (def_dir / "report.json").write_text(
+        json.dumps(
+            {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.5.0/schema.json",
+                "themeCollection": {
+                    "baseTheme": {
+                        "name": "CY24SU10",
+                        "reportVersionAtImport": {
+                            "visual": "2.16.0",
+                            "report": "3.5.0",
+                            "page": "2.4.0",
+                        },
+                        "type": "SharedResources",
+                    }
+                },
+                "resourcePackages": [
+                    {
+                        "name": "SharedResources",
+                        "type": "SharedResources",
+                        "items": [
+                            {
+                                "name": "CY24SU10",
+                                "path": "BaseThemes/CY24SU10.json",
+                                "type": "BaseTheme",
+                            }
+                        ],
+                    }
+                ],
+                "settings": {
+                    "useStylableVisualContainerHeader": True,
+                    "exportDataMode": "AllowSummarized",
+                    "useEnhancedTooltips": False,
+                },
+                "linguisticSchemaSyncVersion": 2,
             },
             indent=2,
         )
@@ -480,7 +570,7 @@ def _write_pbip_and_pbir_shell(project_dir: Path) -> None:
     (pages_dir / "pages.json").write_text(
         json.dumps(
             {
-                "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
                 "pageOrder": [p[0] for p in pages],
                 "activePageName": pages[0][0],
             },
@@ -495,7 +585,7 @@ def _write_pbip_and_pbir_shell(project_dir: Path) -> None:
         (p_dir / "page.json").write_text(
             json.dumps(
                 {
-                    "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/1.3.0/schema.json",
+                    "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
                     "name": page_id,
                     "displayName": display_name,
                     "displayOption": "FitToPage",

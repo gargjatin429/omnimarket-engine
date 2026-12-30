@@ -1,85 +1,106 @@
 table fact_h3_hourly_ops
+	lineageTag: 899fe44f-ad77-424f-b65a-abda93316b82
 
 	column scenario
 		dataType: string
+		lineageTag: f9e3934a-5db1-4c2c-834e-b6f52eaff06b
 		sourceColumn: scenario
 
 	column city_code
 		dataType: string
 		isHidden
+		lineageTag: ca7b3747-c25a-4070-8ab7-70fc82277115
 		sourceColumn: city_code
 
 	column h3_res7
 		dataType: string
+		lineageTag: d23a242e-42ec-4509-b2e0-3ef108927da9
 		sourceColumn: h3_res7
 
 	column ds
 		dataType: string
+		lineageTag: 6aac7bd0-dbca-4afe-baae-c3d9221aef6e
 		sourceColumn: ds
 
 	column accept_hour
 		dataType: int64
+		lineageTag: 811830c9-5afa-46e3-b749-99d6bd215388
 		summarizeBy: none
 		sourceColumn: accept_hour
 
 	column is_weekend_2022
 		dataType: boolean
+		lineageTag: f83fab65-5d3f-42da-b3f4-b8558e3b1e4e
 		sourceColumn: is_weekend_2022
 
 	column is_china_holiday_2022
 		dataType: boolean
+		lineageTag: 837aaf43-7b17-4a0c-912a-eb25634cde62
 		sourceColumn: is_china_holiday_2022
 
 	column order_count
 		dataType: int64
+		lineageTag: b9db5a58-239d-4992-93c7-aad1fde2169d
 		sourceColumn: order_count
 
 	column active_couriers
 		dataType: int64
+		lineageTag: 2ba66fea-72ba-485b-8b4c-7c6d93908343
 		sourceColumn: active_couriers
 
 	column sum_raw_elapsed_sec
 		dataType: int64
+		lineageTag: 81e6691f-4e4d-4fb2-80c1-8deed4954cc5
 		sourceColumn: sum_raw_elapsed_sec
 
 	column sum_active_dwell_sec
 		dataType: int64
+		lineageTag: 273955a4-4094-4cc9-8391-072b24327fce
 		sourceColumn: sum_active_dwell_sec
 
 	column sum_off_hours_elapsed_sec
 		dataType: int64
+		lineageTag: f3178d9b-9d90-453b-93cf-113c88bfba70
 		sourceColumn: sum_off_hours_elapsed_sec
 
 	column overnight_count
 		dataType: int64
+		lineageTag: 45c080cf-8d45-431f-ad8c-3eaf852a4f79
 		sourceColumn: overnight_count
 
 	column off_hours_only_count
 		dataType: int64
+		lineageTag: e447660d-0cd5-4d23-b080-6bcc3c601e09
 		sourceColumn: off_hours_only_count
 
 	column benign_gps_skew_count
 		dataType: int64
+		lineageTag: 926eaf04-9bd4-400b-8640-e15e38beedef
 		sourceColumn: benign_gps_skew_count
 
 	column early_pickup_count
 		dataType: int64
+		lineageTag: ff652c46-292c-44e7-ab89-59704eb59eb6
 		sourceColumn: early_pickup_count
 
 	column late_breach_count
 		dataType: int64
+		lineageTag: 62aa0c76-179f-4aeb-af5a-048d43673a70
 		sourceColumn: late_breach_count
 
 	column p50_effective_dwell_min
 		dataType: double
+		lineageTag: b9991bec-3025-4d0a-8649-95fd1afaf14c
 		sourceColumn: p50_effective_dwell_min
 
 	column p95_effective_dwell_min
 		dataType: double
+		lineageTag: 759b9a19-4b43-4580-8105-b38a1c7c09d5
 		sourceColumn: p95_effective_dwell_min
 
 	column mean_accept_to_stop_km
 		dataType: double
+		lineageTag: 95a009d1-57ae-4970-8e75-b1faa33d75a1
 		sourceColumn: mean_accept_to_stop_km
 
 	partition fact_h3_hourly_ops_parquet = m

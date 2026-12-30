@@ -8,6 +8,7 @@ with Tabular Editor 2.29.0 Best Practice Analyzer (target: 0 BPA violations).
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import subprocess
@@ -78,7 +79,8 @@ def _format_table_tmdl(
             "\t\tmode: import",
             "\t\tsource =",
             "\t\t\tlet",
-            f'\t\t\t\tSource = Parquet.Document(File.Contents(DataRoot & "/{table_name}.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])',
+            '\t\t\t\tRootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\\", "/"), "/"),',
+            f'\t\t\t\tSource = Parquet.Document(File.Contents(RootClean & "/{table_name}.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])',
             "\t\t\tin",
             "\t\t\t\tSource",
             "",
@@ -305,9 +307,61 @@ def _build_measures_tmdl() -> str:
     return "\n".join(lines)
 
 
+PORTABLE_DATAROOT_PLACEHOLDER = "<SET_LOCAL_DATA_ROOT>/data/gold/marketplace/semantic"
+
+
+def resolve_marketplace_data_root(
+    settings: MarketplaceSettings,
+    *,
+    portable: bool = False,
+) -> str:
+    """Return POSIX absolute path for local Power BI Refresh, or an OS-agnostic placeholder."""
+    if portable:
+        return PORTABLE_DATAROOT_PLACEHOLDER
+    return (settings.gold_dir / "semantic").resolve().as_posix()
+
+
+def write_marketplace_expressions_tmdl(
+    settings: MarketplaceSettings | None = None,
+    *,
+    data_root: str | None = None,
+    portable: bool = False,
+) -> str:
+    """Write `expressions.tmdl` for `bi/omnimarket_marketplace/` with validated `DataRoot`."""
+    cfg = settings or MarketplaceSettings.from_env()
+    sm_def = (
+        cfg.repo_root
+        / "bi"
+        / "omnimarket_marketplace"
+        / "omnimarket_marketplace.SemanticModel"
+        / "definition"
+    )
+    resolved = data_root or resolve_marketplace_data_root(cfg, portable=portable)
+    normalized = resolved.strip().replace("\\", "/").rstrip("/")
+    if not portable and not (
+        normalized.startswith("/")
+        or (len(normalized) >= 3 and normalized[0].isalpha() and normalized[1:3] == ":/")
+    ):
+        raise ValueError(
+            f"Power BI File.Contents() requires an absolute DataRoot path, got {normalized!r}"
+        )
+
+    expr_text = "\n".join(
+        [
+            f'expression DataRoot = "{normalized}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
+            "\tannotation PBI_ResultType = Text",
+            "",
+        ]
+    )
+    sm_def.mkdir(parents=True, exist_ok=True)
+    (sm_def / "expressions.tmdl").write_text(expr_text, encoding="utf-8")
+    return normalized
+
+
 def build_marketplace_pbip_project(
     settings: MarketplaceSettings | None = None,
     *,
+    portable_dataroot: bool = False,
     console: Console | None = None,
 ) -> dict[str, Any]:
     """Generate `bi/omnimarket_marketplace/` PBIP/TMDL/PBIR & run Tabular Editor 2.29.0 BPA."""
@@ -328,6 +382,7 @@ def build_marketplace_pbip_project(
     (bi_dir / "omnimarket_marketplace.pbip").write_text(
         json.dumps(
             {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json",
                 "version": "1.0",
                 "artifacts": [{"report": {"path": "omnimarket_marketplace.Report"}}],
                 "settings": {"enableAutoRecovery": True},
@@ -338,19 +393,38 @@ def build_marketplace_pbip_project(
         encoding="utf-8",
     )
 
-    # 2. SemanticModel definition.pbism & core TMDL files
+    # 2. SemanticModel .platform, definition.pbism & core TMDL files
+    (sm_def.parent / ".platform").write_text(
+        json.dumps(
+            {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+                "metadata": {"type": "SemanticModel", "displayName": "omnimarket_marketplace"},
+                "config": {
+                    "version": "2.0",
+                    "logicalId": "00000000-0000-0000-0000-000000000401",
+                },
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     (sm_def.parent / "definition.pbism").write_text(
-        json.dumps({"version": "4.0", "settings": {}}, indent=2) + "\n",
+        json.dumps(
+            {
+                "version": "4.2",
+                "settings": {},
+            },
+            indent=2,
+        )
+        + "\n",
         encoding="utf-8",
     )
     (sm_def / "database.tmdl").write_text(
         "database\n\tcompatibilityLevel: 1567\n",
         encoding="utf-8",
     )
-    (sm_def / "expressions.tmdl").write_text(
-        'expression DataRoot = "data/gold/marketplace/semantic" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]\n',
-        encoding="utf-8",
-    )
+    resolved_data_root = write_marketplace_expressions_tmdl(cfg, portable=portable_dataroot)
 
     table_order = [
         "dim_month",
@@ -373,6 +447,7 @@ def build_marketplace_pbip_project(
         "\tculture: en-US",
         "\tdefaultPowerBIDataSourceVersion: powerBI_V3",
         "\tannotation __PBI_TimeIntelligenceEnabled = 0",
+        '\tannotation PBI_QueryOrder = ["DataRoot"]',
         "",
     ]
     for t in table_order:
@@ -507,12 +582,80 @@ def build_marketplace_pbip_project(
     )
     (tables_dir / "_Measures.tmdl").write_text(_build_measures_tmdl(), encoding="utf-8")
 
-    # 7. Empty 4-page PBIR report shell ready for visual authoring in Power BI Desktop
+    # 7. Complete empty 4-page PBIR v2.0.0 report shell ready for Power BI Desktop 2.161+
+    (rpt_dir.parent / ".platform").write_text(
+        json.dumps(
+            {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+                "metadata": {"type": "Report", "displayName": "omnimarket_marketplace"},
+                "config": {
+                    "version": "2.0",
+                    "logicalId": "00000000-0000-0000-0000-000000000402",
+                },
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     (rpt_dir.parent / "definition.pbir").write_text(
         json.dumps(
             {
                 "version": "4.0",
-                "datasetReference": {"byPath": {"path": "../omnimarket_marketplace.SemanticModel"}},
+                "datasetReference": {
+                    "byPath": {"path": "../omnimarket_marketplace.SemanticModel"},
+                },
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (rpt_dir / "version.json").write_text(
+        json.dumps(
+            {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/versionMetadata/1.0.0/schema.json",
+                "version": "2.0.0",
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (rpt_dir / "report.json").write_text(
+        json.dumps(
+            {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.5.0/schema.json",
+                "themeCollection": {
+                    "baseTheme": {
+                        "name": "CY24SU10",
+                        "reportVersionAtImport": {
+                            "visual": "2.16.0",
+                            "report": "3.5.0",
+                            "page": "2.4.0",
+                        },
+                        "type": "SharedResources",
+                    }
+                },
+                "resourcePackages": [
+                    {
+                        "name": "SharedResources",
+                        "type": "SharedResources",
+                        "items": [
+                            {
+                                "name": "CY24SU10",
+                                "path": "BaseThemes/CY24SU10.json",
+                                "type": "BaseTheme",
+                            }
+                        ],
+                    }
+                ],
+                "settings": {
+                    "useStylableVisualContainerHeader": True,
+                    "exportDataMode": "AllowSummarized",
+                    "useEnhancedTooltips": False,
+                },
+                "linguisticSchemaSyncVersion": 2,
             },
             indent=2,
         )
@@ -526,7 +669,14 @@ def build_marketplace_pbip_project(
         ("p4_governance_triage", "4. Pillar 3 Governance & Triage"),
     ]
     (pages_dir / "pages.json").write_text(
-        json.dumps({"pageOrder": [p[0] for p in pages], "activePageName": pages[0][0]}, indent=2)
+        json.dumps(
+            {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+                "pageOrder": [p[0] for p in pages],
+                "activePageName": pages[0][0],
+            },
+            indent=2,
+        )
         + "\n",
         encoding="utf-8",
     )
@@ -535,7 +685,15 @@ def build_marketplace_pbip_project(
         pdir.mkdir(parents=True, exist_ok=True)
         (pdir / "page.json").write_text(
             json.dumps(
-                {"name": pid, "displayName": display, "width": 1280, "height": 720}, indent=2
+                {
+                    "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+                    "name": pid,
+                    "displayName": display,
+                    "displayOption": "FitToPage",
+                    "width": 1280,
+                    "height": 720,
+                },
+                indent=2,
             )
             + "\n",
             encoding="utf-8",
@@ -606,7 +764,46 @@ def build_marketplace_pbip_project(
     tmdl_files = sorted(sm_def.rglob("*.tmdl"))
     return {
         "pbip_dir": str(bi_dir),
+        "data_root": resolved_data_root,
+        "portable_dataroot": portable_dataroot,
         "tmdl_file_count": len(tmdl_files),
         "pbir_page_count": len(pages),
         "tabular_editor_bpa": bpa_result,
     }
+
+
+def _main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Build or configure local DataRoot for bi/omnimarket_marketplace/."
+    )
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--set-local-dataroot",
+        action="store_true",
+        help="Write this machine's resolved POSIX semantic path into expressions.tmdl.",
+    )
+    group.add_argument(
+        "--portable-dataroot",
+        action="store_true",
+        help="Write OS-agnostic placeholder token into expressions.tmdl (zero local paths).",
+    )
+    parser.add_argument(
+        "--data-root",
+        type=str,
+        default=None,
+        help="Explicit absolute DataRoot path to write when using --set-local-dataroot.",
+    )
+    args = parser.parse_args()
+    cfg = MarketplaceSettings.from_env()
+    if args.set_local_dataroot:
+        written = write_marketplace_expressions_tmdl(cfg, data_root=args.data_root, portable=False)
+        print(f"Updated expressions.tmdl DataRoot -> {written}")
+    elif args.portable_dataroot:
+        written = write_marketplace_expressions_tmdl(cfg, portable=True)
+        print(f"Reset expressions.tmdl DataRoot -> {written}")
+    else:
+        print(json.dumps(build_marketplace_pbip_project(cfg), indent=2))
+
+
+if __name__ == "__main__":
+    _main()

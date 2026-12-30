@@ -67,6 +67,36 @@ def validate_marketplace_tmdl(repo_root: Path) -> dict[str, Any]:
         else 0
     )
 
+    expr_file = sm_def / "expressions.tmdl"
+    dataroot_value = ""
+    dataroot_is_relative = True
+    if expr_file.is_file():
+        m_root = re.search(
+            r'expression\s+DataRoot\s*=\s*"([^"]+)"', expr_file.read_text(encoding="utf-8")
+        )
+        if m_root:
+            dataroot_value = m_root.group(1)
+            dataroot_is_relative = not (
+                dataroot_value.startswith(("/", "<SET_LOCAL_DATA_ROOT>"))
+                or (
+                    len(dataroot_value) >= 3
+                    and dataroot_value[0].isalpha()
+                    and dataroot_value[1:3] == ":/"
+                )
+            )
+
+    parquet_tables = [
+        p
+        for p in sorted((sm_def / "tables").glob("*.tmdl"))
+        if "File.Contents(" in p.read_text(encoding="utf-8")
+    ]
+    m_partitions_normalized = bool(parquet_tables) and all(
+        'Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\\", "/"), "/")'
+        in p.read_text(encoding="utf-8")
+        and 'File.Contents(RootClean & "/' in p.read_text(encoding="utf-8")
+        for p in parquet_tables
+    )
+
     return {
         "pbip_exists": pbip_file.is_file(),
         "tmdl_file_count": len(tmdl_files),
@@ -80,6 +110,9 @@ def validate_marketplace_tmdl(repo_root: Path) -> dict[str, Any]:
         "dynamic_rls_present": has_rls,
         "hardcoded_drive_paths": hardcoded_c_paths,
         "zero_hardcoded_paths": len(hardcoded_c_paths) == 0,
+        "dataroot_value": dataroot_value,
+        "dataroot_not_relative": not dataroot_is_relative,
+        "m_partitions_normalized": m_partitions_normalized,
     }
 
 

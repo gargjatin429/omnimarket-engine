@@ -1,60 +1,77 @@
 table fact_settlement_ledger
+	lineageTag: f956dcd6-f6f3-4d3d-9289-b5ce69c900e4
+
 	column ledger_entry_id
 		dataType: int64
+		lineageTag: 1fdd794e-54df-4434-8000-d1cd5a706824
 		summarizeBy: none
 		sourceColumn: ledger_entry_id
 
 	column order_id
 		dataType: int64
+		lineageTag: 13188b78-6842-4e61-836e-551919252008
 		summarizeBy: none
 		sourceColumn: order_id
 
 	column journal_type
 		dataType: string
+		lineageTag: a97184fb-7331-48ab-98f5-edb8aac935b0
 		summarizeBy: none
 		sourceColumn: journal_type
 
 	column month_key
 		dataType: string
 		isHidden
+		lineageTag: 2759995c-7a8f-4cc3-a0b0-0e954e343042
 		summarizeBy: none
 		sourceColumn: month_key
 
 	column stratum_key
 		dataType: string
 		isHidden
+		lineageTag: cf9306d8-b858-4cec-b815-92ef0ec3b8d7
 		summarizeBy: none
 		sourceColumn: stratum_key
 
 	column valid_date
 		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 4117db25-7079-408d-85b3-d7a11ae5ece3
 		summarizeBy: none
 		sourceColumn: valid_date
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column account_code
 		dataType: string
+		lineageTag: 080aaaa5-010e-4626-8a32-5cf8acba7f18
 		summarizeBy: none
 		sourceColumn: account_code
 
 	column entry_side
 		dataType: string
+		lineageTag: 7a2fcaaf-5120-4d9d-ba2b-3743a33c6d77
 		summarizeBy: none
 		sourceColumn: entry_side
 
 	column amount_cents
 		dataType: int64
+		lineageTag: 50c3c1e5-ea22-4e73-b6f9-107af6c0db2d
 		summarizeBy: sum
 		sourceColumn: amount_cents
 
 	column currency
 		dataType: string
+		lineageTag: 9a9244aa-fde8-4e10-9980-45c30a348e3b
 		summarizeBy: none
 		sourceColumn: currency
 
 	partition fact_settlement_ledger = m
 		mode: import
 		source =
-			let
-				Source = Parquet.Document(File.Contents(DataRoot & "/fact_settlement_ledger.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
-			in
-				Source
+				let
+					RootClean = Text.TrimEnd(Text.Replace(Text.Trim(DataRoot), "\", "/"), "/"),
+					Source = Parquet.Document(File.Contents(RootClean & "/fact_settlement_ledger.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+					Source
+
