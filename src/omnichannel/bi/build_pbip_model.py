@@ -25,6 +25,7 @@ from typing import Any
 
 from rich.console import Console
 
+from omnichannel.bi.build_pbir_visuals import write_p1_pbir_report
 from omnichannel.config import Settings
 
 
@@ -1071,71 +1072,7 @@ def _write_pbip_and_report_shell(bi_root: Path) -> None:
     }
     (sm_dir / "definition.pbism").write_text(json.dumps(pbism, indent=2) + "\n", encoding="utf-8")
 
-    rep_platform = {
-        "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
-        "metadata": {"type": "Report", "displayName": "omnimarket"},
-        "config": {"version": "2.0", "logicalId": "00000000-0000-0000-0000-000000000202"},
-    }
-    (rep_dir / ".platform").write_text(json.dumps(rep_platform, indent=2) + "\n", encoding="utf-8")
-
-    pbir = {
-        "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
-        "version": "4.0",
-        "datasetReference": {
-            "byPath": {"path": "../omnimarket.SemanticModel"},
-            "byConnection": None,
-        },
-    }
-    (rep_dir / "definition.pbir").write_text(json.dumps(pbir, indent=2) + "\n", encoding="utf-8")
-
-    # 4-Page Executive Report Architecture (PBIR report.json bound cleanly to TMDL semantic model)
-    report_json = {
-        "config": json.dumps(
-            {
-                "version": "5.59",
-                "themeCollection": {
-                    "baseTheme": {"name": "CY24SU10", "version": "5.59", "type": 2}
-                },
-                "activeSectionIndex": 0,
-            }
-        ),
-        "layoutOptimization": 0,
-        "sections": [
-            {
-                "name": "Page1_ExecutiveOverview",
-                "displayName": "1. Executive Demand & Stockout Physics [Empirical + MNAR]",
-                "ordinal": 0,
-                "width": 1280,
-                "height": 720,
-                "visualContainers": [],
-            },
-            {
-                "name": "Page2_ForecastingAndMAPIE",
-                "displayName": "2. Two-Tier Reconciliation & MAPIE Conformal [Empirical + MNAR]",
-                "ordinal": 1,
-                "width": 1280,
-                "height": 720,
-                "visualContainers": [],
-            },
-            {
-                "name": "Page3_CausalAndRainstorm",
-                "displayName": "3. DoubleML Elasticity & Rainstorm ASCM [Causal]",
-                "ordinal": 2,
-                "width": 1280,
-                "height": 720,
-                "visualContainers": [],
-            },
-            {
-                "name": "Page4_MILPWhatIfAndRisk",
-                "displayName": "4. HiGHS MILP What-If Sliders & Sobol QMC [Calibrated Sim]",
-                "ordinal": 3,
-                "width": 1280,
-                "height": 720,
-                "visualContainers": [],
-            },
-        ],
-    }
-    (rep_dir / "report.json").write_text(json.dumps(report_json, indent=2) + "\n", encoding="utf-8")
+    write_p1_pbir_report(bi_root)
 
 
 def build_pbip_and_run_bpa(

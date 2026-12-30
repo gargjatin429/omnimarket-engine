@@ -89,7 +89,9 @@ def validate_tmdl_semantic_model(repo_root: Path) -> dict[str, Any]:
         bi_root / "omnimarket.SemanticModel" / "definition.pbism",
         bi_root / "omnimarket.Report" / ".platform",
         bi_root / "omnimarket.Report" / "definition.pbir",
-        bi_root / "omnimarket.Report" / "report.json",
+        bi_root / "omnimarket.Report" / "definition" / "version.json",
+        bi_root / "omnimarket.Report" / "definition" / "report.json",
+        bi_root / "omnimarket.Report" / "definition" / "pages" / "pages.json",
         bi_root / "bpa" / "omnimarket_bpa_rules.json",
     ]
     for jf in required_json_files:

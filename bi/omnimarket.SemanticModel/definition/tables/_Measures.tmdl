@@ -106,6 +106,41 @@ table _Measures
 		formatString: +0.00%;-0.00%;0.00%
 		displayFolder: 02_Causal_Estimates
 
+	/// [Causal Estimate] Conditional status hex color (#15803D Pass 88-92%, #B45309 Warning) for MAPIE 90% PI coverage card.
+	measure 'MAPIE Coverage Status Hex' = IF([MAPIE 90% PI Empirical Coverage] >= 0.88 && [MAPIE 90% PI Empirical Coverage] <= 0.92, "#15803D", "#B45309")
+		formatString: @
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Conditional status hex color (#15803D Pass p > 0.05, #B91C1C Fail) for DoubleML placebo refutation card.
+	measure 'DoubleML Placebo Status Hex' = IF([DoubleML Placebo p-Value] > 0.05, "#15803D", "#B91C1C")
+		formatString: @
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Semi-elasticity point estimate theta across DoubleML PLR and Naive OLS specifications.
+	measure 'Causal Elasticity Theta' = AVERAGE(fct_causal_elasticity_summary[theta])
+		formatString: 0.0000
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Implied unit demand lift from a 10% price discount across DoubleML PLR and Naive OLS specifications.
+	measure 'Implied 10% Discount Lift %' = DIVIDE(AVERAGE(fct_causal_elasticity_summary[implied_10pct_discount_lift_pct]), 100)
+		formatString: +0.00%;-0.00%;0.00%
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Statistical p-value across DoubleML PLR, Naive OLS, and placebo specifications.
+	measure 'Causal p-Value' = AVERAGE(fct_causal_elasticity_summary[p_value])
+		formatString: 0.0000
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Observed daily log-demand series for treated Southern rainstorm cities.
+	measure 'ASCM Treated Actual' = AVERAGE(fct_ascm_rainstorm_series[treated_actual])
+		formatString: #,##0.000
+		displayFolder: 02_Causal_Estimates
+
+	/// [Causal Estimate] Ridge ASCM + CUPAC synthetic counterfactual daily log-demand series from clean 13-city donor pool.
+	measure 'ASCM Synthetic Counterfactual' = AVERAGE(fct_ascm_rainstorm_series[ascm_counterfactual])
+		formatString: #,##0.000
+		displayFolder: 02_Causal_Estimates
+
 	/// [Calibrated Simulation] Active Power BI What-If slider for fresh perishable crate price (default $18.00).
 	measure 'WhatIf Unit Price ($)' = SELECTEDVALUE(Param_UnitPrice[Unit Price], 18.0)
 		formatString: $#,##0.00
@@ -164,6 +199,16 @@ table _Measures
 	/// [Calibrated Simulation] Audited variance reduction factor of Scrambled Sobol QMC vs. Naive PRNG MC at N=8,192 trials.
 	measure 'Sim Sobol QMC Variance Reduction (8192)' = CALCULATE(MAX(fct_qmc_convergence_ladder[variance_reduction_factor]), fct_qmc_convergence_ladder[n_trials] = 8192)
 		formatString: 0.0"x"
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] 24-replicate Scrambled Sobol QMC estimator standard error by trial count N.
+	measure 'Sobol QMC Standard Error' = AVERAGE(fct_qmc_convergence_ladder[sobol_estimator_se])
+		formatString: $#,##0.00
+		displayFolder: 03_Calibrated_Simulation_WhatIf
+
+	/// [Calibrated Simulation] 24-replicate Naive PRNG Monte Carlo estimator standard error by trial count N.
+	measure 'PRNG MC Standard Error' = AVERAGE(fct_qmc_convergence_ladder[prng_estimator_se])
+		formatString: $#,##0.00
 		displayFolder: 03_Calibrated_Simulation_WhatIf
 
 	/// [Empirical Fact] Inline DAX SVG bullet bar rendering Open-Hour Stockout Rate vs. 55% chronic threshold line (returns BLANK on empty filter context).

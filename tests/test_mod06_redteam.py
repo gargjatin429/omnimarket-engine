@@ -20,6 +20,9 @@ Runs offline on both Windows and Ubuntu Linux GitHub Actions CI:
 
 from __future__ import annotations
 
+import json
+import re
+
 import numpy as np
 import polars as pl
 from hypothesis import HealthCheck, given
@@ -342,4 +345,122 @@ def test_automated_incident_triage_healthy_and_adversarial_fault_injection() -> 
         "L2_BRONZE_MICRO_CONSERVATION",
         "L5A_MAPIE_CONFORMAL_COVERAGE",
         "L6_VERTIPAQ_RAM_BUDGET",
+    }
+
+
+def test_p1_pbir_v2_light_executive_theme_and_visual_bindings() -> None:
+    """Verify Pillar 1 migrated cleanly to PBIR v2.0.0, shared Light Executive theme, 4 pages & exact TMDL bindings."""
+    root = discover_repo_root()
+    bi_dir = root / "bi"
+    rpt_dir = bi_dir / "omnimarket.Report"
+    sm_dir = bi_dir / "omnimarket.SemanticModel"
+
+    # Legacy root report.json must be removed; zero diagramLayout.json committed
+    assert not (rpt_dir / "report.json").exists()
+    assert not list(sm_dir.rglob("diagramLayout.json"))
+
+    # Unique .platform logicalIds
+    sm_plat = json.loads((sm_dir / ".platform").read_text(encoding="utf-8"))
+    rpt_plat = json.loads((rpt_dir / ".platform").read_text(encoding="utf-8"))
+    assert sm_plat["config"]["logicalId"] != rpt_plat["config"]["logicalId"]
+
+    # PBIR v2.0.0 shell + registered shared Light Executive theme
+    def_dir = rpt_dir / "definition"
+    version_doc = json.loads((def_dir / "version.json").read_text(encoding="utf-8"))
+    assert version_doc["version"] == "2.0.0"
+
+    shared_theme = bi_dir / "shared" / "omnimarket_light_executive.json"
+    reg_theme = (
+        rpt_dir / "StaticResources" / "RegisteredResources" / "omnimarket_light_executive.json"
+    )
+    assert shared_theme.is_file()
+    assert reg_theme.is_file()
+    assert json.loads(shared_theme.read_text(encoding="utf-8")) == json.loads(
+        reg_theme.read_text(encoding="utf-8")
+    )
+
+    report_doc = json.loads((def_dir / "report.json").read_text(encoding="utf-8"))
+    assert "report/definition/report/3." in report_doc["$schema"]
+    custom_theme = report_doc["themeCollection"]["customTheme"]
+    assert custom_theme["name"] == "omnimarket_light_executive.json"
+    assert custom_theme["type"] == "RegisteredResources"
+
+    # Parse actual Pillar 1 TMDL tables, columns, and measures
+    tables_dir = sm_dir / "definition" / "tables"
+    tmdl_cols: dict[str, set[str]] = {}
+    tmdl_measures: dict[str, set[str]] = {}
+    for tfile in tables_dir.glob("*.tmdl"):
+        txt = tfile.read_text(encoding="utf-8")
+        cols: set[str] = set()
+        for m in re.finditer(r"^\tcolumn\s+('([^']+)'|([^\s=]+))", txt, flags=re.MULTILINE):
+            cols.add(m.group(2) if m.group(2) is not None else m.group(3))
+        meas: set[str] = set()
+        for m in re.finditer(r"^\tmeasure\s+('([^']+)'|([^\s=]+))\s*=", txt, flags=re.MULTILINE):
+            meas.add(m.group(2) if m.group(2) is not None else m.group(3))
+        tmdl_cols[tfile.stem] = cols
+        tmdl_measures[tfile.stem] = meas
+
+    pages_dir = def_dir / "pages"
+    pages_doc = json.loads((pages_dir / "pages.json").read_text(encoding="utf-8"))
+    assert len(pages_doc["pageOrder"]) == 4
+    bound_svgs: set[str] = set()
+    bound_params: set[str] = set()
+
+    for page_id in pages_doc["pageOrder"]:
+        page_doc = json.loads((pages_dir / page_id / "page.json").read_text(encoding="utf-8"))
+        assert page_doc["displayOption"] == "FitToPage"
+        vfiles = sorted((pages_dir / page_id / "visuals").glob("*/visual.json"))
+        assert len(vfiles) >= 5, f"{page_id} has fewer than 5 visuals"
+        boxes: list[tuple[str, float, float, float, float]] = []
+        for vf in vfiles:
+            vdoc = json.loads(vf.read_text(encoding="utf-8"))
+            assert "visualContainer/2.7.0/schema.json" in vdoc["$schema"]
+            pos = vdoc["position"]
+            x, y, w, h = pos["x"], pos["y"], pos["width"], pos["height"]
+            assert x >= 24
+            assert y >= 24
+            assert x + w <= 1256
+            assert y + h <= 696
+            boxes.append((vf.parent.name, x, y, x + w, y + h))
+
+            q = vdoc["visual"].get("query")
+            if q:
+                for pstate in q["queryState"].values():
+                    for proj in pstate["projections"]:
+                        fld = proj["field"]
+                        if "Column" in fld:
+                            tbl = fld["Column"]["Expression"]["SourceRef"]["Entity"]
+                            col = fld["Column"]["Property"]
+                            assert col in tmdl_cols.get(tbl, set()), (
+                                f"Unbound column {tbl}[{col}] in {vf}"
+                            )
+                            if tbl.startswith("Param_"):
+                                bound_params.add(tbl)
+                        elif "Measure" in fld:
+                            tbl = fld["Measure"]["Expression"]["SourceRef"]["Entity"]
+                            mname = fld["Measure"]["Property"]
+                            assert mname in tmdl_measures.get(tbl, set()), (
+                                f"Unbound measure {tbl}[{mname}] in {vf}"
+                            )
+                            if mname.startswith("SVG "):
+                                bound_svgs.add(mname)
+
+        for i in range(len(boxes)):
+            n1, x1a, y1a, x1b, y1b = boxes[i]
+            for j in range(i + 1, len(boxes)):
+                n2, x2a, y2a, x2b, y2b = boxes[j]
+                overlaps = x1a < x2b and x2a < x1b and y1a < y2b and y2a < y1b
+                assert not overlaps, f"Overlap on {page_id}: {n1} vs {n2}"
+
+    assert bound_svgs == {
+        "SVG Stockout Risk Bullet",
+        "SVG EB Credible Interval Whisker",
+        "SVG MILP vs Naive Margin Bar",
+    }
+    assert bound_params == {
+        "Param_UnitPrice",
+        "Param_GrossMarginPct",
+        "Param_SpoilageSalvagePct",
+        "Param_FixedDropCost",
+        "Param_GoodwillPenalty",
     }
