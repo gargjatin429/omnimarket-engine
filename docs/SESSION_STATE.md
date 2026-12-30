@@ -3,24 +3,26 @@
 Short, live handoff file updated after every milestone/commit so any fresh chat can resume with zero quality loss if quota runs out.
 
 - **Updated:** 2026-12-30
-- **Active Phase:** **Pillar 3 Part 1 (`P3-M0`–`P3-M2`) Complete — Ready for Ubuntu CI PR & `P3-M3`**
-- **Current Branch:** `feat/p3-m2-marketplace-warehouse` (stacked cleanly on `main` @ `d607b00`: `docs/pillar3-marketplace-plan` → `P3-M0` → `P3-M1` → `P3-M2`)
-- **Last Commit:** `feat(p3-m2): isolated SQLMesh bitemporal ASOF warehouse, Gap-and-Island & ASC 606 double-entry ledger`
-- **Open PR:** None yet — ready to push `feat/p3-m2-marketplace-warehouse` and open Pillar 3 Part 1 PR (`P3-M0`–`P3-M2`) for Ubuntu Linux CI (`77/77` tests incl. `delta_3x`)
+- **Active Phase:** **Pillar 3 (`P3-M3` Complete, Building `P3-M4` Multi-Touch Attribution)**
+- **Current Branch:** `feat/p3-m4-marketplace-attribution` (stacked cleanly on `feat/p3-m3-marketplace-forensics` on `main` @ `93eb868`)
+- **Last Commit:** `feat(p3-m3): MinHash LSH, Splink 5 EM linkage, 8-core Hawkes MLE, Nigrini Benford & temporal motifs`
+- **Open PR:** None (PR #11 Pillar 3 Part 1 squash-merged into `main` @ `93eb868`)
 - **Untracked Files (DO NOT COMMIT):** `GEMINI_AUDIT_REPORT.md`
 
 ## Completed
 - Pillar 1 (Modules 0–6 + PR #8): complete & merged on `main` (`18d9113`).
 - Pillar 2 (`P2-M0`–`P2-M5`, PR #9 + PR #10): complete & merged on `main` (`d607b00`).
-- **Pillar 3 Part 1 (`P3-M0`–`P3-M2`):**
-  - `P3-M0` (`916265d`): 6-month stratified `merrec` (`76` shards, `5.92 GB`, `45.34M` raw -> `35.84M` clean) + full `Criteo` (`653 MB`, `16.47M` rows) SHA-256 pinned & audited.
-  - `P3-M1` (`033d6cb`): `52.31M` clean Bronze rows streamed in `1m25s` under `4GB` cap (`2.10 GB` ZSTD, `0` drift), `6.35M` bitemporal `product_id` price events (`+5.00%` 3–14d late restatements), SHA-256 Merkle tree verified, `(product_id, stime)` ZSTD = `98.57%` row-group pruning (`5.89x` faster).
-  - `P3-M2` (`feat/p3-m2-marketplace-warehouse`): Isolated `warehouse_marketplace/` SQLMesh VDE (`dev` → zero-copy `prod`, `10` models, `3` blocking audits, `0` SQLFluff violations, `0` AST leakage); Bitemporal `ASOF JOIN` exposes `91.80%` (`28,907/31,490`) Naive latest-price drift (`$532.7K` abs drift) & `1,500` restated orders; ASC 606 / IFRS 15 Double-Entry Ledger (`162,480` entries, `$1,659,583.78` Debits == Credits, `0` cent imbalance, `292` real `$1–$5` Seller-shipping negative payouts honestly in `seller_receivable` [`$656.03` gross / `$644.80` net], `1,006` 3% refunds with `$1,547.10` non-refundable processing fee expense, `$140,518.04` net commission revenue); `5.31M` Gap-and-Island sessions (`715.7K` stitching multiple raw IDs); `74/74` local pytest PASS.
+- Pillar 3 Part 1 (`P3-M0`–`P3-M2`, PR #11): complete & merged on `main` (`93eb868`, Ubuntu Linux CI `77/77` PASS).
+- **Pillar 3 `P3-M3` (`feat/p3-m3-marketplace-forensics`):**
+  - Built `src/omnichannel/marketplace/forensics/` (`minhash_lsh.py`, `splink_linkage.py`, `hawkes_bots.py`, `benford_and_motifs.py`, `pipeline.py`) + `tests/test_p3_m3_forensics.py` (`6/6` PASS, `ruff` green).
+  - Full-scale local CPU run (`1m08s`, `data/audits/marketplace/p3_m3_forensics_audit.json`):
+    - **MinHash LSH (`225,106` real high-intent items, `18.12s`, `1,842.6x` faster than projected `9.3`h $O(N^2)$):** `81,356` items matched (`36.14%` vs. `14.47%` exact, `+48,779` additional items, `325,416` non-exact pairs, `1.00` recall on 1,200-item exact slice).
+    - **Splink 5.0 EM:** Compresses `31,392` real `buy_comp` items (`30,139` exact) → `23,089` canonical clusters (`+7,050` merges, `26.45%` compression); controlled `2,000`-record benchmark hits `0.9565` F1 vs. `0.9021` Levenshtein / `0.3292` Exact (`0.0229` Brier).
+    - **Hawkes 8-Core Ogata MLE (`155,848` Poisson users, `3,354` `>=2,000`-event users / `14.95M` events in `31.53s`):** Synthetic rate-matched AUC `1.000` vs. `0.447` Poisson; isolates `85` (`2.53%`) extreme burst accounts (`15.29%` buyer rate vs. `19.33%` steady power-shoppers, sparing `3,269` steady shoppers).
+    - **Nigrini Benford & Temporal Motifs:** `merrec` F2D MAD `0.0070` / `0.0063` (Summation bin `10` = `4.63%`); Criteo `16.47M` Second-Order MAD `0.000495`/`0.000390`; `85` 1h hot items, `15` bipartite $C_4$ motifs; 20-edge causal 3-cycle proof `1.00` vs. `0.50` static precision.
 
-## Exact Next Steps
-1. User reviews `P3-M2` check-in; push `feat/p3-m2-marketplace-warehouse` & open Pillar 3 Part 1 PR (`P3-M0`–`P3-M2`) for Ubuntu Linux CI verification.
-2. Start **`P3-M3`** (`feat/p3-m3-marketplace-forensics`): MinHash LSH near-duplicate listing detection, Splink Fellegi-Sunter EM linkage, Hawkes self-exciting bot-burst scoring, Nigrini 2nd-Order/Summation Benford, and Temporal Graph Motifs.
+## In Progress (`P3-M4` — Continuous-Time Absorbing Markov & Shapley-Owen ROAS on Full `16.47M` Criteo)
+- Build `src/omnichannel/marketplace/attribution/` (`journeys.py`, `markov_ctmc.py`, `shapley_owen.py`, `roas_eval.py`, `pipeline.py`) + `tests/test_p3_m4_attribution.py`.
 
 ## Known Environment Notes
 - DuckDB capped at `4GB` / `8` threads; `OPENBLAS_NUM_THREADS=4`; local pytest: `.venv\Scripts\pytest.exe -k "not delta_3x" -q`.
-- Network commands (`git pull/push`, HF downloads, `gh`) & Windows `.git/*.lock` commits require unsandboxed execution when blocked.
