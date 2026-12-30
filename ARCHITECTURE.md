@@ -151,10 +151,10 @@ omnichannel-marketplace-engine/
 │       ├── tmdl_validator.py          # OS-agnostic TMDL, RLS, SVG & Epistemic Hygiene audit
 │       ├── incident_triage.py         # 12-gate SLA triage engine across Modules 0-6
 │       └── pipeline.py                # End-to-end Module 6 CLI orchestrator
-├── bi/                            # Git-native Windows Power BI Project (PBIP / TMDL / PBIR)
-│   ├── omnimarket.pbip                # Opens natively in Power BI Desktop
-│   ├── omnimarket.SemanticModel/      # 25 TabularEditor-compiled TMDL files (20 tables, 36 measures, 0 BPA violations)
-│   ├── omnimarket.Report/             # Empty 4-page PBIR report shell ready for visual authoring
+├── bi/                            # Git-native Windows Power BI Projects (PBIP / TMDL / PBIR v2.0.0 — 12 pages, 113 visuals, 25 controls)
+│   ├── omnimarket.pbip                # Opens natively in Power BI Desktop (portable <SET_LOCAL_DATA_ROOT> in Git)
+│   ├── omnimarket.SemanticModel/      # 25 TMDL files (20 tables, 45 measures, 6 * Display cols, compat 1567, 0 BPA violations)
+│   ├── omnimarket.Report/             # Populated 4-page PBIR v2.0.0 Light Executive dashboard (39 visuals)
 │   ├── bpa/omnimarket_bpa_rules.json  # 8 custom Tabular Editor 2 Best Practice Analyzer rules
 │   ├── scripts/*.csx                  # 3 C# automation & epistemic governance scripts
 │   └── dax/vertipaq_and_benchmark_queries.dax  # Ready-to-run DAX Studio VertiPaq DMV & timing templates
@@ -175,13 +175,15 @@ omnichannel-marketplace-engine/
     └── test_mod06_redteam.py      # Module 6 tests: Hypothesis properties, metamorphic MILP, TMDL, triage
 ```
 
-**All 3 Pillars are complete end-to-end with strict directory, database, SQLMesh, BI, and test isolation:**
+**All 3 Pillars are complete end-to-end with strict directory, database, SQLMesh, BI, and test isolation (`99` collected tests across `19` modules; `99/99` Ubuntu CI, `96/96` local Windows `-k "not delta_3x"`):**
 
 | Pillar | Source Package | SQLMesh Project & DuckDB | Power BI Project (`PBIP/TMDL`) | Manifests & Tests |
 | :--- | :--- | :--- | :--- | :--- |
-| **Pillar 1 (`FreshRetailNet-50K`)** | `src/omnichannel/{data,bronze,warehouse,forecasting,causal,optimization,bi,qa}/` | `warehouse/` → `data/warehouse/omnimarket.duckdb` | `bi/omnimarket.pbip` (`170.3 MB` VertiPaq, `0` BPA) | `manifests/freshretailnet_50k.sha256.json`, `tests/test_mod0*.py` |
-| **Pillar 2 (`Cainiao-AI/LaDe`)** | `src/omnichannel/fulfillment/` | `warehouse_lade/` → `data/warehouse/lade.duckdb` | `bi/omnimarket_fulfillment/` (`86.96 MB` VertiPaq, `0` BPA) | `manifests/lade_10m.sha256.json`, `tests/test_p2_m*.py` |
-| **Pillar 3 (`merrec` + `Criteo`)** | `src/omnichannel/marketplace/` | `warehouse_marketplace/` → `data/warehouse/marketplace.duckdb` | `bi/omnimarket_marketplace/` (`6.31 MB` VertiPaq, `0` BPA) | `manifests/merrec_6mo_stratified.sha256.json`, `manifests/criteo_attribution.sha256.json`, `tests/test_p3_m*.py` |
+| **Pillar 1 (`FreshRetailNet-50K`)** | `src/omnichannel/{data,bronze,warehouse,forecasting,causal,optimization,bi,qa}/` | `warehouse/` → `data/warehouse/omnimarket.duckdb` | `bi/omnimarket.pbip` (`170.3 MB` VertiPaq, `45` measures, `39` visuals, `compat 1567`, `0` BPA) | `manifests/freshretailnet_50k.sha256.json`, `tests/test_mod0*.py` |
+| **Pillar 2 (`Cainiao-AI/LaDe`)** | `src/omnichannel/fulfillment/` | `warehouse_lade/` → `data/warehouse/lade.duckdb` | `bi/omnimarket_fulfillment/` (`86.96 MB` VertiPaq, `38` measures, `37` visuals, `compat 1606`, `0` BPA) | `manifests/lade_10m.sha256.json`, `tests/test_p2_m*.py` |
+| **Pillar 3 (`merrec` + `Criteo`)** | `src/omnichannel/marketplace/` | `warehouse_marketplace/` → `data/warehouse/marketplace.duckdb` | `bi/omnimarket_marketplace/` (`6.31 MB` VertiPaq, `44` measures, `37` visuals, `compat 1606`, `0` BPA) | `manifests/merrec_6mo_stratified.sha256.json`, `manifests/criteo_attribution.sha256.json`, `tests/test_p3_m*.py` |
+
+All three `build_pbip_model.py` scripts are synced to committed `.tmdl` files (`15/15` PR #19 `* Display` columns, `45/45` Pillar 1 measures, `sourceQueryCulture: en-US`, `PBI_ResultType = Text`, parameter-first `PBI_QueryOrder`, and portable `<SET_LOCAL_DATA_ROOT>` via `--set-local-dataroot` / `--portable-dataroot`, PR #18–#21). Note: committed `.tmdl` metadata/DAX is CI-verified; P1 P2 and P1 P3 are live-verified in Desktop, while P3 P1 pills, P3 P3 ROAS/`Top Ch` cards, P1 P1 City EB columns, P2 P2 `Global Winkler Score (5-City)` label, and RLS `View As` await final live Desktop click-testing.
 
 ---
 
