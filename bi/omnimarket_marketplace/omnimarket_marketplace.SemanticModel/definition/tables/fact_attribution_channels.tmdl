@@ -1,0 +1,94 @@
+table fact_attribution_channels
+	column channel_rank
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: channel_rank
+
+	column channel_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: channel_key
+
+	column owen_union
+		dataType: string
+		summarizeBy: none
+		sourceColumn: owen_union
+
+	column train_scaled_cost
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: train_scaled_cost
+
+	column oot_scaled_cost
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: oot_scaled_cost
+
+	column oot_empirical_last_convs
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: oot_empirical_last_convs
+
+	column last_click_share
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: last_click_share
+
+	column first_click_share
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: first_click_share
+
+	column linear_share
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: linear_share
+
+	column dtmc_share
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: dtmc_share
+
+	column ctmc_24h_share
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: ctmc_24h_share
+
+	column ctmc_72h_share
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: ctmc_72h_share
+
+	column ctmc_168h_share
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: ctmc_168h_share
+
+	column shapley_share
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: shapley_share
+
+	column owen_share
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: owen_share
+
+	column ctmc_72h_attributed_convs
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: ctmc_72h_attributed_convs
+
+	column owen_attributed_convs
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: owen_attributed_convs
+
+	partition fact_attribution_channels = m
+		mode: import
+		source =
+			let
+				Source = Parquet.Document(File.Contents(DataRoot & "/fact_attribution_channels.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

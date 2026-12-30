@@ -1,0 +1,24 @@
+// Pillar 3 Control Tower — DAX Studio Verification & VertiPaq DMV Queries
+
+// 1. Exact ASC 606 Double-Entry Trial Balance & 0-Cent Imbalance Check
+EVALUATE
+SUMMARIZECOLUMNS(
+    fact_settlement_ledger[account_code],
+    "Debits ($)", [Ledger Total Debits ($)],
+    "Credits ($)", [Ledger Total Credits ($)],
+    "Imbalance (Cents)", [Ledger Imbalance (Cents)]
+)
+
+// 2. Continuous-Time Markov (72h) vs. Owen vs. Last-Click Attribution by Union
+EVALUATE
+SUMMARIZECOLUMNS(
+    dim_channel[owen_union],
+    "Last-Click", [Criteo Last-Click Share],
+    "CTMC 72h", [Criteo CTMC 72h Share],
+    "Owen", [Criteo Owen Coalitional Share]
+)
+
+// 3. VertiPaq Memory Footprint DMV
+SELECT TABLE_ID, DIMENSION_NAME, DICTIONARY_SIZE, USED_SIZE
+FROM $SYSTEM.DISCOVER_STORAGE_TABLE_COLUMNS
+ORDER BY USED_SIZE DESC;

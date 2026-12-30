@@ -1,0 +1,13 @@
+table Param_CtmcOwenBlend
+	/// [Causal Estimate] Interactive weight (0=100% Owen, 1=100% CTMC 72h) for attribution blend.
+	measure 'Selected CTMC-Owen Blend' = SELECTEDVALUE('Param_CtmcOwenBlend'[CtmcOwenBlend], 0.5)
+		formatString: 0.0
+
+	column CtmcOwenBlend
+		dataType: double
+		summarizeBy: none
+		sourceColumn: [Value]
+
+	partition Param_CtmcOwenBlend = calculated
+		mode: import
+		source = GENERATESERIES(0.0, 1.0, 0.1)

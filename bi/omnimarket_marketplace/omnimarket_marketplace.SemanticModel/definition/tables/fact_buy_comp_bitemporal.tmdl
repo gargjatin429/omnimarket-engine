@@ -1,0 +1,80 @@
+table fact_buy_comp_bitemporal
+	column order_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column user_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: user_id
+
+	column stratum_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: stratum_key
+
+	column month_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: month_key
+
+	column order_date
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: order_date
+
+	column product_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column c0_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: c0_name
+
+	column shipper_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: shipper_name
+
+	column observed_gmv_cents
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: observed_gmv_cents
+
+	column bitemporal_initial_mkt_cents
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: bitemporal_initial_mkt_cents
+
+	column bitemporal_restated_mkt_cents
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: bitemporal_restated_mkt_cents
+
+	column naive_latest_price_cents
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: naive_latest_price_cents
+
+	column naive_vs_initial_drift_cents
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: naive_vs_initial_drift_cents
+
+	column restatement_delta_cents
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: restatement_delta_cents
+
+	partition fact_buy_comp_bitemporal = m
+		mode: import
+		source =
+			let
+				Source = Parquet.Document(File.Contents(DataRoot & "/fact_buy_comp_bitemporal.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

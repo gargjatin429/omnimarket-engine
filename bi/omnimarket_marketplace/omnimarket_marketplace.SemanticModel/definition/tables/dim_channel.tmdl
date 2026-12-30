@@ -1,0 +1,23 @@
+table dim_channel
+	column channel_key
+		dataType: string
+		summarizeBy: none
+		sourceColumn: channel_key
+
+	column channel_rank
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: channel_rank
+
+	column owen_union
+		dataType: string
+		summarizeBy: none
+		sourceColumn: owen_union
+
+	partition dim_channel = m
+		mode: import
+		source =
+			let
+				Source = Parquet.Document(File.Contents(DataRoot & "/dim_channel.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

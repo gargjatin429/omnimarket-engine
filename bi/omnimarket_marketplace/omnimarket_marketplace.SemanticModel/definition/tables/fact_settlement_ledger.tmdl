@@ -1,0 +1,60 @@
+table fact_settlement_ledger
+	column ledger_entry_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: ledger_entry_id
+
+	column order_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column journal_type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: journal_type
+
+	column month_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: month_key
+
+	column stratum_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: stratum_key
+
+	column valid_date
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: valid_date
+
+	column account_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: account_code
+
+	column entry_side
+		dataType: string
+		summarizeBy: none
+		sourceColumn: entry_side
+
+	column amount_cents
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: amount_cents
+
+	column currency
+		dataType: string
+		summarizeBy: none
+		sourceColumn: currency
+
+	partition fact_settlement_ledger = m
+		mode: import
+		source =
+			let
+				Source = Parquet.Document(File.Contents(DataRoot & "/fact_settlement_ledger.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

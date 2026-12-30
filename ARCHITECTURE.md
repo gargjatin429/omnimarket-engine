@@ -175,7 +175,13 @@ omnichannel-marketplace-engine/
     └── test_mod06_redteam.py      # Module 6 tests: Hypothesis properties, metamorphic MILP, TMDL, triage
 ```
 
-Pillar 1 (Modules 0–6) and **Pillar 2 (`Cainiao-AI/LaDe`, `P2-M0`–`P2-M5`)** are complete end-to-end. Pillar 2 lives cleanly isolated in `src/omnichannel/fulfillment/`, `warehouse_lade/` (`data/warehouse/lade.duckdb`), `manifests/lade_10m.sha256.json`, `bi/omnimarket_fulfillment/` (`86.96 MB` est. VertiPaq, `0` BPA violations), and `tests/test_p2_m*.py` so Pillar 1 artifacts remain untouched. Pillar 3 (`mercari-us/merrec` + `Criteo Attribution`) remains queued on a clean separate milestone.
+**All 3 Pillars are complete end-to-end with strict directory, database, SQLMesh, BI, and test isolation:**
+
+| Pillar | Source Package | SQLMesh Project & DuckDB | Power BI Project (`PBIP/TMDL`) | Manifests & Tests |
+| :--- | :--- | :--- | :--- | :--- |
+| **Pillar 1 (`FreshRetailNet-50K`)** | `src/omnichannel/{data,bronze,warehouse,forecasting,causal,optimization,bi,qa}/` | `warehouse/` → `data/warehouse/omnimarket.duckdb` | `bi/omnimarket.pbip` (`170.3 MB` VertiPaq, `0` BPA) | `manifests/freshretailnet_50k.sha256.json`, `tests/test_mod0*.py` |
+| **Pillar 2 (`Cainiao-AI/LaDe`)** | `src/omnichannel/fulfillment/` | `warehouse_lade/` → `data/warehouse/lade.duckdb` | `bi/omnimarket_fulfillment/` (`86.96 MB` VertiPaq, `0` BPA) | `manifests/lade_10m.sha256.json`, `tests/test_p2_m*.py` |
+| **Pillar 3 (`merrec` + `Criteo`)** | `src/omnichannel/marketplace/` | `warehouse_marketplace/` → `data/warehouse/marketplace.duckdb` | `bi/omnimarket_marketplace/` (`6.31 MB` VertiPaq, `0` BPA) | `manifests/merrec_6mo_stratified.sha256.json`, `manifests/criteo_attribution.sha256.json`, `tests/test_p3_m*.py` |
 
 ---
 

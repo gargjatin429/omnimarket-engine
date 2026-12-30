@@ -1,0 +1,74 @@
+table fact_hawkes_user_scores
+	column user_id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: user_id
+
+	column stratum_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: stratum_key
+
+	column total_events
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: total_events
+
+	column buy_comp_events
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: buy_comp_events
+
+	column naive_poisson_rate_per_active_min
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: naive_poisson_rate_per_active_min
+
+	column sub_2s_event_pct
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: sub_2s_event_pct
+
+	column hawkes_mu
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: hawkes_mu
+
+	column hawkes_alpha
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: hawkes_alpha
+
+	column hawkes_beta
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: hawkes_beta
+
+	column hawkes_branching_ratio
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: hawkes_branching_ratio
+
+	column hawkes_llr_stat
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: hawkes_llr_stat
+
+	column is_hawkes_burst_flagged
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_hawkes_burst_flagged
+
+	column is_naive_p95_volume_flagged
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_naive_p95_volume_flagged
+
+	partition fact_hawkes_user_scores = m
+		mode: import
+		source =
+			let
+				Source = Parquet.Document(File.Contents(DataRoot & "/fact_hawkes_user_scores.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

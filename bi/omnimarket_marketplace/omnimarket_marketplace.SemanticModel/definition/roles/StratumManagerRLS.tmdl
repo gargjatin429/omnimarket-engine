@@ -1,0 +1,4 @@
+role StratumManagerRLS
+	modelPermission: read
+
+	tablePermission dim_stratum = dim_stratum[stratum_key] = LOWER(LEFT(USERPRINCIPALNAME(), FIND("@", USERPRINCIPALNAME() & "@") - 1)) || CONTAINSSTRING(LOWER(USERPRINCIPALNAME()), "admin")

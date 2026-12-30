@@ -1,0 +1,43 @@
+table fact_roas_sensitivity
+	column aov_usd
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: aov_usd
+
+	column calibrated_oot_budget_usd
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: calibrated_oot_budget_usd
+
+	column last_click_roas
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: last_click_roas
+
+	column dtmc_markov_roas
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: dtmc_markov_roas
+
+	column ctmc_72h_markov_roas
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: ctmc_72h_markov_roas
+
+	column shapley_exact_roas
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: shapley_exact_roas
+
+	column owen_coalitional_roas
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: owen_coalitional_roas
+
+	partition fact_roas_sensitivity = m
+		mode: import
+		source =
+			let
+				Source = Parquet.Document(File.Contents(DataRoot & "/fact_roas_sensitivity.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+			in
+				Source

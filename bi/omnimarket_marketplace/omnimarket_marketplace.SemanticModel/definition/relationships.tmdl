@@ -1,0 +1,31 @@
+relationship rel_bitemp_month
+	fromColumn: fact_buy_comp_bitemporal.month_key
+	toColumn: dim_month.month_key
+
+relationship rel_bitemp_stratum
+	fromColumn: fact_buy_comp_bitemporal.stratum_key
+	toColumn: dim_stratum.stratum_key
+
+relationship rel_ledger_month
+	fromColumn: fact_settlement_ledger.month_key
+	toColumn: dim_month.month_key
+
+relationship rel_ledger_stratum
+	fromColumn: fact_settlement_ledger.stratum_key
+	toColumn: dim_stratum.stratum_key
+
+relationship rel_rollups_month
+	fromColumn: fact_marketplace_rollups.month_key
+	toColumn: dim_month.month_key
+
+relationship rel_rollups_stratum
+	fromColumn: fact_marketplace_rollups.stratum_key
+	toColumn: dim_stratum.stratum_key
+
+relationship rel_hawkes_stratum
+	fromColumn: fact_hawkes_user_scores.stratum_key
+	toColumn: dim_stratum.stratum_key
+
+relationship rel_attr_channel
+	fromColumn: fact_attribution_channels.channel_key
+	toColumn: dim_channel.channel_key
