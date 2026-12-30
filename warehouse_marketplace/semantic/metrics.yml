@@ -1,0 +1,46 @@
+version: 1
+domain: pillar3_marketplace
+accounting_standard: >
+  ASC 606 / IFRS 15 Agent (Net) Revenue Recognition: gross buy_comp GMV flows through
+  cash_clearing and seller_payable; only platform_commission_revenue is recognized as
+  net platform revenue. Negative net seller payouts on $1-$5 seller-paid-shipping items
+  post honestly to seller_receivable (no $0 clamping). Payment processing fees
+  (2.9% + $0.30, deterministic integer-cent half-up rounding) are non-refundable on
+  3% post-settlement refund reversals and absorbed in refund_processing_fee_expense.
+
+metrics:
+  - name: observed_buy_comp_gmv_cents
+    model: gold.fact_buy_comp_bitemporal
+    expression: SUM(observed_gmv_cents)
+    unit: INT64_CENTS
+    epistemic_tag: "[Empirical Fact]"
+    description: Exact observed USD GMV in integer cents across all 31,490 real buy_comp orders.
+
+  - name: net_platform_commission_revenue_cents
+    model: gold.fact_settlement_ledger
+    expression: >
+      SUM(CASE WHEN account_code = 'platform_commission_revenue' AND entry_side = 'CREDIT'
+               THEN amount_cents ELSE 0 END)
+      - SUM(CASE WHEN account_code = 'platform_commission_revenue' AND entry_side = 'DEBIT'
+                 THEN amount_cents ELSE 0 END)
+    unit: INT64_CENTS
+    epistemic_tag: "[Calibrated Simulation]"
+    description: Net ASC 606 / IFRS 15 platform commission revenue after 3% refund reversals.
+
+  - name: seller_receivable_negative_payout_cents
+    model: gold.fact_settlement_ledger
+    expression: >
+      SUM(CASE WHEN account_code = 'seller_receivable' AND entry_side = 'DEBIT'
+               THEN amount_cents ELSE 0 END)
+      - SUM(CASE WHEN account_code = 'seller_receivable' AND entry_side = 'CREDIT'
+                 THEN amount_cents ELSE 0 END)
+    unit: INT64_CENTS
+    epistemic_tag: "[Calibrated Simulation]"
+    description: Honest net receivable owed by sellers on $1-$5 seller-paid-shipping items.
+
+  - name: criteo_unique_conversions
+    model: gold.fact_criteo_campaign_daily
+    expression: SUM(unique_conversions)
+    unit: COUNT
+    epistemic_tag: "[Empirical Fact]"
+    description: Total unique conversions across full 16.47M Criteo Attribution impressions.
